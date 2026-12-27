@@ -15,7 +15,7 @@ SEARCH_SIDE = np.arange(-10.0, 10.1, 0.5)
 STEP = 0.25
 BASES = np.arange(-6.0, 6.01, STEP)
 SIDEWAYS = np.arange(-3.0, 3.01, 0.5)
-WIDER = np.arange(-1.0, 1.01, 0.5)
+WIDER = np.arange(-1.0, 1.01, 0.25)
 WALLS = np.arange(8.0, 32.01, 0.25)
 HIGHEST = 34.0
 LOWEST_ROOF = 0.5
@@ -25,6 +25,8 @@ GIRDER_DEPTH = 1.2
 BASE_WEIGHT, GIRDER_WEIGHT, RIM_WEIGHT = 0.5, 0.35, 0.25
 DRIFT_COST = 0.002
 RIVAL_GAP = 2.0
+SURE_WALL = 0.04
+SURE_ROOF = 0.3
 
 
 @dataclass(frozen=True)
@@ -68,15 +70,21 @@ def lead(scores: np.ndarray, heights: np.ndarray, best: int) -> float:
 
 
 def read(
-    picture: np.ndarray, radius: float, layover: float, offset: tuple[float, float] = (0, 0)
+    picture: np.ndarray,
+    radius: float,
+    layover: float,
+    offset: tuple[float, float] = (0, 0),
+    known_wall: float | None = None,
 ) -> Reading:
+    walls = WALLS if known_wall is None else np.array([known_wall])
+    widths = WIDER if known_wall is None else np.zeros(1)
     ups = np.arange(BASES[0], BASES[-1] + layover * HIGHEST + STEP, STEP)
     start = np.arange(len(BASES))[:, None]
-    girder = start + np.rint(layover * (WALLS - GIRDER_DEPTH) / STEP).astype(int)
-    rim = start + np.rint(layover * WALLS / STEP).astype(int)
+    girder = start + np.rint(layover * (walls - GIRDER_DEPTH) / STEP).astype(int)
+    rim = start + np.rint(layover * walls / STEP).astype(int)
     drift = DRIFT_COST * BASES[:, None, None] ** 2 + DRIFT_COST * SIDEWAYS**2
-    best, ladder = None, np.full(len(WALLS), -np.inf)
-    for wider in WIDER:
+    best, ladder = None, np.full(len(walls), -np.inf)
+    for wider in widths:
         front, back = (
             arc(picture, radius + wider, offset[0] + ups, offset[1] + SIDEWAYS, sign)
             for sign in (1, -1)
@@ -92,7 +100,7 @@ def read(
         if best is None or score[place] > best[0]:
             best = (float(score[place]), wider, *place, back[:, place[2]])
     _, wider, low, high, across, far = best
-    wall = float(WALLS[high])
+    wall = float(walls[high])
     levels = np.arange(LOWEST_ROOF, wall - RIM_GAP, 0.1)
     strength = np.interp(BASES[low] + layover * levels, ups, far)
     top = int(strength.argmax())
@@ -102,8 +110,18 @@ def read(
         radius=float(radius + wider),
         wall=wall,
         roof=float(levels[top]),
-        wall_margin=lead(ladder, WALLS, high),
+        wall_margin=lead(ladder, walls, high),
         roof_margin=lead(strength, levels, top),
+    )
+
+
+def settle(readings: list[Reading]) -> tuple[float, float] | None:
+    sure = [reading for reading in readings if reading.wall_margin >= SURE_WALL]
+    if not sure:
+        return None
+    return (
+        float(np.median([reading.radius for reading in sure])),
+        float(np.median([reading.wall for reading in sure])),
     )
 
 

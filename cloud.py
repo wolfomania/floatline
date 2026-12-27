@@ -24,6 +24,7 @@ heavy = (
 EMPTY_SHARE = 0.5
 MIN_SEEN = 0.9
 GUIDES = 40
+SURE_WALL = 0.04
 AUGMENTATION = {
     "HorizontalFlip": {"p": 0.5},
     "RandomBrightnessContrast": {"brightness_limit": 0.15, "contrast_limit": 0.2, "p": 0.5},
@@ -226,11 +227,15 @@ def measure(scene: dict, tanks: list[dict]) -> list[dict]:
         amplitude, layover = saved["amplitude"].astype("float32"), saved["layover"]
     seen = np.flatnonzero((amplitude > 0).mean((1, 2)) > MIN_SEEN)
     radius = np.array([float(tank["diameter"]) / 2 for tank in tanks])
+    walls = [float(tank["wall"]) if tank.get("wall") else None for tank in tanks]
     with ProcessPoolExecutor(8) as pool:
         pictures = dict(zip(seen, pool.map(rings.contrast, amplitude[seen]), strict=True))
         guides = sorted(seen, key=lambda index: -radius[index])[:GUIDES]
         offset = rings.align([pictures[i] for i in guides], [radius[i] for i in guides])
-        jobs = [pool.submit(rings.read, pictures[i], radius[i], layover[i], offset) for i in seen]
+        jobs = [
+            pool.submit(rings.read, pictures[i], radius[i], layover[i], offset, walls[i])
+            for i in seen
+        ]
         readings = [job.result() for job in jobs]
     return [
         {
@@ -302,8 +307,8 @@ def search(name: str, role: str):
 
 
 @app.local_entrypoint()
-def zoom(only: str, tanks: str):
-    chosen = [scene for scene in read("data/scenes.csv") if re.search(only, scene["scene"])]
+def zoom(only: str, tanks: str, scenes: str = "data/scenes.csv"):
+    chosen = [scene for scene in read(scenes) if re.search(only, scene["scene"])]
     wanted = read(tanks)
     for scene, packed in zip(chosen, close_ups.map(chosen, kwargs={"tanks": wanted}), strict=True):
         target = Path("cache/close_ups") / f"{scene['scene']}.npz"
@@ -312,13 +317,27 @@ def zoom(only: str, tanks: str):
         print(target.name, round(len(packed) / 1e6), "MB")
 
 
+def settled(rows: list[dict], tanks: list[dict]) -> list[dict]:
+    from statistics import median
+
+    sizes = []
+    for tank in tanks:
+        sure = [r for r in rows if r["osm_id"] == tank["osm_id"] and r["wall_margin"] >= SURE_WALL]
+        if sure:
+            width, wall = (median(row[key] for row in sure) for key in ("radius", "wall"))
+            sizes.append({**tank, "diameter": 2 * width, "wall": wall})
+    return sizes
+
+
 @app.local_entrypoint()
-def gauge(only: str, tanks: str, output: str):
-    chosen = [scene for scene in read("data/scenes.csv") if re.search(only, scene["scene"])]
-    answers = measure.map(chosen, kwargs={"tanks": read(tanks)}, return_exceptions=True)
-    rows = []
-    for scene, answer in zip(chosen, answers, strict=True):
-        failed = isinstance(answer, Exception)
-        print(scene["scene"], repr(answer)[:200] if failed else f"{len(answer)} tanks")
-        rows += [] if failed else answer
-    write(output, rows)
+def gauge(only: str, tanks: str, output: str, scenes: str = "data/scenes.csv"):
+    chosen = [scene for scene in read(scenes) if re.search(only, scene["scene"])]
+
+    wanted = read(tanks)
+    for name in ("single", "settled"):
+        answers = list(measure.map(chosen, kwargs={"tanks": wanted}, return_exceptions=True))
+        failed = [repr(answer)[:200] for answer in answers if isinstance(answer, Exception)]
+        rows = [row for answer in answers if not isinstance(answer, Exception) for row in answer]
+        print(name, len(answers) - len(failed), "images,", len(rows), "readings", *failed)
+        write(output.replace(".csv", f"_{name}.csv"), rows)
+        wanted = settled(rows, wanted)

@@ -45,6 +45,21 @@ def test_a_wrong_map_width_is_corrected():
     assert reading.wall == pytest.approx(18, abs=0.5)
 
 
+def test_known_wall_is_kept():
+    reading = rings.read(drawing(), radius=30, layover=1.4, known_wall=18.0)
+    assert (reading.wall, reading.radius) == (18.0, 30.0)
+    assert reading.roof == pytest.approx(7, abs=0.3)
+
+
+def test_one_size_is_settled_from_the_sure_readings():
+    def reading(radius, wall, margin):
+        return rings.Reading(0, 0, radius, wall, 5, margin, 1)
+
+    readings = [reading(30, 18, 0.2), reading(31, 19, 0.2), reading(40, 30, 0.01)]
+    assert rings.settle(readings) == (30.5, 18.5)
+    assert rings.settle(readings[2:]) is None
+
+
 def test_clear_rings_lead_by_more_than_noise():
     noise = rings.contrast(np.random.default_rng(1).rayleigh(1.0, (SIZE, SIZE)))
     clear = rings.read(drawing(), radius=30, layover=1.4)
