@@ -1,0 +1,31 @@
+[project]
+name = "tank-fill"
+version = "0.1.0"
+description = "Find oil tanks in radar satellite images and measure how full they are"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.2",
+    "pandas>=2.2",
+    "rasterio>=1.4",
+    "scipy>=1.15",
+    "matplotlib>=3.10",
+    "pillow>=11",
+    "pyarrow>=27.0.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-cov>=6", "ruff>=0.9", "jupyterlab>=4.3", "nbconvert>=7.16", "ipykernel>=6.29"]
+remote = ["modal>=1.5"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
