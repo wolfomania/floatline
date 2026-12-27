@@ -101,11 +101,11 @@ def ground_pixel(transformer, frame: Frame, height: float) -> float:
     return 200 * frame.pixel / float(np.hypot(*(end - start)))
 
 
-def render(path: str, box, ground: GroundHeight, target: Path, pixel: float = PIXEL) -> Frame:
+def render(path: str, box, ground: GroundHeight, target: Path, frame: Frame | None = None) -> Frame:
     with rasterio.open(path) as source, RPCTransformer(source.rpcs) as transformer:
-        frame = frame_for(source, box, ground, pixel)
+        frame = frame or frame_for(source, box, ground)
         height = float(ground(frame.lon, frame.lat))
-        factor = max(1, round(pixel / ground_pixel(transformer, frame, height)))
+        factor = max(1, round(frame.pixel / ground_pixel(transformer, frame, height)))
         overview = source.read(1, out_shape=(1024, 1024), resampling=Resampling.average)
         floor, reference = brightness_range(overview)
         profile = {

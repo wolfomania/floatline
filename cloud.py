@@ -77,6 +77,19 @@ def redraw(scene: dict) -> dict:
     return result
 
 
+@app.function(image=light, cpu=4, memory=8192, timeout=1800)
+def north_up(scene: dict, lon: float, lat: float, size: int, pixel: float) -> bytes:
+    from tanks.frame import Frame
+    from tanks.render import render
+    from tanks.terrain import Ground
+
+    box = tuple(float(scene[side]) for side in ("west", "south", "east", "north"))
+    frame = Frame(lon, lat, bearing=0, layover=0, size=size, pixel=pixel)
+    target = Path("/tmp/picture.tif")
+    render(f"/vsicurl/{scene['url']}", box, Ground(box), target, frame)
+    return target.read_bytes()
+
+
 @app.function(
     image=light, volumes={ROOT: volume}, cpu=2, memory=8192, timeout=900, max_containers=20
 )
@@ -368,6 +381,17 @@ def search(name: str, role: str):
     rows = [row for part in find.starmap([(name, [scene]) for scene in chosen]) for row in part]
     write(f"cache/finds_{name}_{role}.csv", rows)
     print(len(rows), "boxes in", len(chosen), "images")
+
+
+@app.local_entrypoint()
+def picture(only: str, lon: float, lat: float, size: int = 4096, pixel: float = 1.0):
+    chosen = [scene for scene in read("data/scenes.csv") if re.search(only, scene["scene"])]
+    view = {"lon": lon, "lat": lat, "size": size, "pixel": pixel}
+    for scene, picture in zip(chosen, north_up.map(chosen, kwargs=view), strict=True):
+        target = Path("cache/pictures") / f"{scene['scene']}.tif"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(picture)
+        print(target.name, round(len(picture) / 1e6), "MB")
 
 
 @app.local_entrypoint()
