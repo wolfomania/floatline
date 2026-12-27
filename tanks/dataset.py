@@ -8,11 +8,17 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 
+from tanks import rings
 from tanks.frame import Frame
+from tanks.render import BYTES_PER_DOUBLING
 from tanks.tiles import TILE, area, clip, corners, typical_height
 
 SMALLEST = 8.0
 MIN_PICTURE = 0.5
+GUIDE_DIAMETER = 15.0
+MIN_GUIDES = 5
+MAX_GUIDES = 80
+REACH = 90.0
 
 
 @dataclass(frozen=True)
@@ -27,6 +33,28 @@ def boxes(frame: Frame, tanks: pd.DataFrame) -> np.ndarray:
     height = typical_height(tanks["diameter"].to_numpy(), tanks["height"].to_numpy())
     sides = frame.box(tanks["lon"], tanks["lat"], tanks["diameter"].to_numpy(), height)
     return np.column_stack(sides)
+
+
+def locate(image: np.ndarray, frame: Frame, tanks: pd.DataFrame) -> tuple[float, float]:
+    guides = tanks[tanks["diameter"] >= GUIDE_DIAMETER].nlargest(MAX_GUIDES, "diameter")
+    rows, cols = frame.to_pixel(guides["lon"], guides["lat"])
+    reach = round(REACH / frame.pixel)
+    pictures, radii = [], []
+    for row, col, diameter in zip(rows, cols, guides["diameter"], strict=True):
+        top, left = round(row) - reach, round(col) - reach
+        cutout = image[max(top, 0) : top + 2 * reach + 1, max(left, 0) : left + 2 * reach + 1]
+        if cutout.shape == (2 * reach + 1, 2 * reach + 1) and (cutout > 0).mean() > MIN_PICTURE:
+            level = 2.0 ** (cutout.astype("float32") / BYTES_PER_DOUBLING)
+            pictures.append(rings.contrast(level, frame.pixel))
+            radii.append(diameter / 2)
+    if len(pictures) < MIN_GUIDES:
+        return 0.0, 0.0
+    return rings.align(pictures, radii, frame.pixel)
+
+
+def move(boxes: np.ndarray, shift: tuple[float, float], pixel: float) -> np.ndarray:
+    up, side = shift[0] / pixel, shift[1] / pixel
+    return boxes + [side, -up, side, -up]
 
 
 def base(found: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

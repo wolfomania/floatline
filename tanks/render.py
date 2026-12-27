@@ -18,6 +18,7 @@ BLOCK = 2048
 KNOTS = 33
 PROBE_HEIGHT = 50.0
 DARKEST, BRIGHTEST = -3.0, 6.0
+BYTES_PER_DOUBLING = 254 / (BRIGHTEST - DARKEST)
 
 os.environ.setdefault("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")
 
@@ -44,7 +45,7 @@ def look(transformer: RPCTransformer, lon: float, lat: float, height: float) -> 
 
 def to_byte(amplitude: np.ndarray, reference: float) -> np.ndarray:
     level = np.log2(np.maximum(amplitude, reference * 2.0**DARKEST) / reference)
-    scaled = 1 + 254 * (level - DARKEST) / (BRIGHTEST - DARKEST)
+    scaled = 1 + BYTES_PER_DOUBLING * (level - DARKEST)
     return np.where(amplitude > 0, np.clip(scaled, 1, 255), 0).astype("uint8")
 
 

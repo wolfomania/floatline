@@ -91,9 +91,11 @@ def cut_tiles(scene: dict, outlines: str) -> tuple[str, int, int]:
 
     frame = load_frame(scene["scene"])
     tanks = pd.read_csv(io.StringIO(outlines))
-    labels = dataset.boxes(frame, tanks[tanks["diameter"] >= dataset.SMALLEST])
     with rasterio.open(ROOT / "scenes" / f"{scene['scene']}.tif") as source:
-        tiles = dataset.cut(source.read(1), labels, EMPTY_SHARE, seed=0)
+        image = source.read(1)
+    shift = dataset.locate(image, frame, tanks)
+    labels = dataset.boxes(frame, tanks[tanks["diameter"] >= dataset.SMALLEST])
+    tiles = dataset.cut(image, dataset.move(labels, shift, frame.pixel), EMPTY_SHARE, seed=0)
     target = ROOT / "tiles" / f"{scene['scene']}.npz"
     target.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(

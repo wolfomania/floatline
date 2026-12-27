@@ -21,6 +21,30 @@ def test_boxes_cover_base_and_rim():
     np.testing.assert_allclose(boxes, [[560, 532, 640, 640]], atol=0.01)
 
 
+def test_a_shifted_picture_is_located():
+    rng = np.random.default_rng(2)
+    places = [(300, 300), (300, 800), (800, 300), (800, 800), (550, 550), (500, 950)]
+    table = tanks(*[(row, col, 30, 12, False) for row, col in places])
+    rows, cols = np.indices((1200, 1200))
+    image = rng.normal(90, 10, rows.shape)
+    for row, col in places:
+        gap = np.hypot(rows - (row + 12), cols - (col - 6))
+        image[(np.abs(gap - 30) < 1.5) & (rows < row)] = 230
+    shift = dataset.locate(image.clip(1, 255).astype("uint8"), VIEW, table)
+    assert shift == pytest.approx((-6, -3), abs=0.6)
+
+
+def test_too_few_tanks_leave_the_place_unchanged():
+    assert dataset.locate(
+        np.full((1200, 1200), 90, "uint8"), VIEW, tanks((600, 600, 40, 10, False))
+    ) == (0, 0)
+
+
+def test_boxes_move_with_the_picture():
+    moved = dataset.move(np.array([[10, 10, 20, 20]], float), (5, -2), pixel=0.5)
+    assert moved.tolist() == [[6, 0, 16, 10]]
+
+
 def test_base_is_recovered_from_the_box():
     row, col, radius = dataset.base(np.array([[560, 532, 640, 640]], float))
     assert (row[0], col[0], radius[0]) == pytest.approx((600, 600, 40))

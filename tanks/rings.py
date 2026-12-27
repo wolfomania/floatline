@@ -40,24 +40,28 @@ class Reading:
     roof_margin: float
 
 
-def contrast(amplitude: np.ndarray) -> np.ndarray:
-    level = np.log(gaussian_filter(amplitude.astype(float), 1.0) + 1e-3)
-    local = uniform_filter1d(level, round(BACKGROUND / PIXEL), axis=0)
+def contrast(amplitude: np.ndarray, pixel: float = PIXEL) -> np.ndarray:
+    level = np.log(gaussian_filter(amplitude.astype(float), PIXEL / pixel) + 1e-3)
+    local = uniform_filter1d(level, round(BACKGROUND / pixel), axis=0)
     return np.clip(level - local, *CLIP)
 
 
-def arc(picture: np.ndarray, radius: float, up, side, sign: int) -> np.ndarray:
+def arc(
+    picture: np.ndarray, radius: float, up, side, sign: int, pixel: float = PIXEL
+) -> np.ndarray:
     angle = np.radians(np.arange(-HALF_ANGLE, HALF_ANGLE + 1, 3))
     middle = (picture.shape[0] - 1) / 2
     shift, across, phi = np.meshgrid(up, side, angle, indexing="ij")
-    row = middle - (shift + sign * radius * np.cos(phi)) / PIXEL
-    col = middle + (across + radius * np.sin(phi)) / PIXEL
+    row = middle - (shift + sign * radius * np.cos(phi)) / pixel
+    col = middle + (across + radius * np.sin(phi)) / pixel
     return map_coordinates(picture, [row, col], order=1, mode="nearest").mean(2)
 
 
-def align(pictures: list[np.ndarray], radii: list[float]) -> tuple[float, float]:
+def align(
+    pictures: list[np.ndarray], radii: list[float], pixel: float = PIXEL
+) -> tuple[float, float]:
     total = sum(
-        arc(picture, radius, SEARCH_UP, SEARCH_SIDE, 1)
+        arc(picture, radius, SEARCH_UP, SEARCH_SIDE, 1, pixel)
         for picture, radius in zip(pictures, radii, strict=True)
     )
     up, side = np.unravel_index(total.argmax(), total.shape)
