@@ -34,7 +34,9 @@ def base(found: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return found[:, 3] - radius, (found[:, 0] + found[:, 2]) / 2, radius
 
 
-def cut(image: np.ndarray, labels: np.ndarray, empty_share: float, seed: int) -> list[Tile]:
+def cut(
+    image: np.ndarray, labels: np.ndarray, empty_share: float, seed: int, everything: bool = False
+) -> list[Tile]:
     full, empty = [], []
     for row in corners(image.shape[0]):
         for col in corners(image.shape[1]):
@@ -44,6 +46,8 @@ def cut(image: np.ndarray, labels: np.ndarray, empty_share: float, seed: int) ->
             inside, _ = clip(labels - [col, row, col, row])
             tile = Tile(row, col, pixels, inside[area(inside) > 0])
             (full if len(tile.boxes) else empty).append(tile)
+    if everything:
+        return full + empty
     wanted = min(round(empty_share * len(full)), len(empty))
     picks = np.random.default_rng(seed).choice(len(empty), wanted, replace=False)
     return full + [empty[index] for index in picks]

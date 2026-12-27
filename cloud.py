@@ -3,7 +3,6 @@
 import csv
 import json
 import re
-import urllib.request
 from pathlib import Path
 
 import modal
@@ -11,17 +10,52 @@ import modal
 ROOT = Path("/work")
 app = modal.App("tank-fill")
 volume = modal.Volume.from_name("tank-fill", create_if_missing=True)
-base = modal.Image.debian_slim(python_version="3.12").uv_pip_install(
-    "numpy>=2.2", "pandas>=2.2", "rasterio>=1.4", "scipy>=1.15", "pillow>=11"
+base = (
+    modal.Image.debian_slim(python_version="3.12")
+    .uv_pip_install("numpy>=2.2", "pandas>=2.2", "rasterio>=1.4", "scipy>=1.15", "pillow>=11")
+    .env({"GDAL_NUM_THREADS": "ALL_CPUS", "VSI_CACHE": "TRUE", "GDAL_HTTP_MAX_RETRY": "5"})
 )
 light = base.add_local_python_source("tanks")
+heavy = (
+    base.apt_install("libgl1", "libglib2.0-0")
+    .uv_pip_install("rfdetr[train,augment]==1.14.1")
+    .add_local_python_source("tanks")
+)
+EMPTY_SHARE = 0.5
+MIN_SEEN = 0.9
+GUIDES = 40
+AUGMENTATION = {
+    "HorizontalFlip": {"p": 0.5},
+    "RandomBrightnessContrast": {"brightness_limit": 0.15, "contrast_limit": 0.2, "p": 0.5},
+    "GaussianBlur": {"blur_limit": (3, 7), "p": 0.3},
+}
+
+
+def load_frame(scene: str):
+    from tanks.frame import Frame
+
+    note = json.loads((ROOT / "scenes" / f"{scene}.json").read_text())
+    return Frame(**{key: value for key, value in note.items() if key != "scene"})
+
+
+def load_tiles(scene: str) -> list:
+    import numpy as np
+
+    from tanks.dataset import Tile
+
+    with np.load(ROOT / "tiles" / f"{scene}.npz") as saved:
+        pixels, corners, owner, boxes = (saved[k] for k in ("pixels", "corners", "owner", "boxes"))
+    return [
+        (scene, Tile(int(row), int(col), pixels[index], boxes[owner == index]))
+        for index, (row, col) in enumerate(corners)
+    ]
 
 
 @app.function(
     image=light,
     volumes={ROOT: volume},
     cpu=2,
-    memory=12288,
+    memory=6144,
     timeout=1800,
     max_containers=20,
 )
@@ -34,15 +68,181 @@ def redraw(scene: dict) -> dict:
     if note.exists():
         return json.loads(note.read_text())
     target.parent.mkdir(parents=True, exist_ok=True)
-    local = Path("/tmp") / target.name
-    urllib.request.urlretrieve(scene["url"], local)
     box = tuple(float(scene[side]) for side in ("west", "south", "east", "north"))
-    frame = render(str(local), box, Ground(box), target)
-    local.unlink()
+    frame = render(f"/vsicurl/{scene['url']}", box, Ground(box), target)
     result = {"scene": scene["scene"], **frame.as_dict()}
     note.write_text(json.dumps(result))
     volume.commit()
     return result
+
+
+@app.function(
+    image=light, volumes={ROOT: volume}, cpu=2, memory=8192, timeout=900, max_containers=20
+)
+def cut_tiles(scene: dict, outlines: str) -> tuple[str, int, int]:
+    import io
+
+    import numpy as np
+    import pandas as pd
+    import rasterio
+
+    from tanks import dataset
+
+    frame = load_frame(scene["scene"])
+    tanks = pd.read_csv(io.StringIO(outlines))
+    labels = dataset.boxes(frame, tanks[tanks["diameter"] >= dataset.SMALLEST])
+    with rasterio.open(ROOT / "scenes" / f"{scene['scene']}.tif") as source:
+        tiles = dataset.cut(source.read(1), labels, EMPTY_SHARE, seed=0)
+    target = ROOT / "tiles" / f"{scene['scene']}.npz"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(
+        target,
+        pixels=np.array([tile.pixels for tile in tiles], "uint8"),
+        corners=np.array([(tile.row, tile.col) for tile in tiles], int).reshape(-1, 2),
+        owner=np.repeat(np.arange(len(tiles)), [len(tile.boxes) for tile in tiles]),
+        boxes=np.concatenate([tile.boxes for tile in tiles]) if tiles else np.empty((0, 4)),
+    )
+    volume.commit()
+    return scene["scene"], len(tiles), int(sum(len(tile.boxes) for tile in tiles))
+
+
+@app.function(
+    image=heavy, volumes={ROOT: volume}, gpu="A10G", cpu=6, memory=24576, timeout=4 * 3600
+)
+def train(name: str, scenes: list[dict], epochs: int, seed: int) -> dict:
+    import shutil
+
+    from rfdetr import RFDETRMedium
+
+    from tanks import dataset
+
+    folder = Path("/tmp/tiles")
+    for part, roles in {"train": ("train",), "valid": ("tune",)}.items():
+        chosen = [scene["scene"] for scene in scenes if scene["role"] in roles]
+        dataset.save([pair for scene in chosen for pair in load_tiles(scene)], folder / part)
+    output = Path("/tmp/output")
+    RFDETRMedium().train(
+        dataset_dir=str(folder),
+        output_dir=str(output),
+        epochs=epochs,
+        batch_size=16,
+        grad_accum_steps=1,
+        num_workers=6,
+        seed=seed,
+        multi_scale=False,
+        scale_jitter=False,
+        aug_config=AUGMENTATION,
+        early_stopping=True,
+        early_stopping_patience=6,
+        tensorboard=False,
+        progress_bar=None,
+    )
+    target = ROOT / "models" / name
+    target.mkdir(parents=True, exist_ok=True)
+    for file in ("checkpoint_best_total.pth", "metrics.csv", "training_config.json"):
+        if (output / file).exists():
+            shutil.copy(output / file, target / file)
+    volume.commit()
+    return {"name": name, "files": sorted(path.name for path in output.iterdir())}
+
+
+@app.function(image=heavy, volumes={ROOT: volume}, gpu="T4", cpu=2, memory=16384, timeout=3600)
+def find(name: str, scenes: list[str]) -> list[dict]:
+    import numpy as np
+    import rasterio
+    from rfdetr import RFDETRMedium
+
+    from tanks import dataset, tiles
+
+    weights = ROOT / "models" / name / "checkpoint_best_total.pth"
+    model = RFDETRMedium(pretrain_weights=str(weights))
+    rows = []
+    for scene in scenes:
+        with rasterio.open(ROOT / "scenes" / f"{scene}.tif") as source:
+            image = source.read(1)
+        cut = dataset.cut(image, np.empty((0, 4)), 0, seed=0, everything=True)
+        boxes, scores = [np.empty((0, 4))], [np.empty(0)]
+        for start in range(0, len(cut), 32):
+            batch = cut[start : start + 32]
+            pictures = [np.repeat(tile.pixels[..., None], 3, axis=2) for tile in batch]
+            for tile, answer in zip(batch, model.predict(pictures, threshold=0.05), strict=True):
+                boxes.append(answer.xyxy + [tile.col, tile.row, tile.col, tile.row])
+                scores.append(answer.confidence)
+        boxes, scores = np.concatenate(boxes), np.concatenate(scores)
+        keep = tiles.merge(boxes, scores)
+        for box, score in zip(boxes[keep].round(1).tolist(), scores[keep].tolist(), strict=True):
+            sides = dict(zip(("left", "top", "right", "bottom"), box, strict=True))
+            rows.append({"scene": scene, **sides, "score": round(score, 4)})
+    return rows
+
+
+@app.function(image=light, volumes={ROOT: volume}, cpu=4, memory=8192, timeout=1800)
+def close_ups(scene: dict, tanks: list[dict]) -> bytes:
+    import io
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    import numpy as np
+    import rasterio
+    from rasterio.transform import RPCTransformer
+
+    from tanks import patches
+    from tanks.terrain import Ground
+
+    ground = Ground(tuple(float(scene[side]) for side in ("west", "south", "east", "north")))
+    local = threading.local()
+
+    def one(tank: dict):
+        if not hasattr(local, "source"):
+            local.source = rasterio.open(f"/vsicurl/{scene['url']}")
+            local.transformer = RPCTransformer(local.source.rpcs)
+        lon, lat = float(tank["lon"]), float(tank["lat"])
+        height = float(ground(lon, lat))
+        return patches.patch(local.source, local.transformer, lon, lat, height)
+
+    with ThreadPoolExecutor(8) as pool:
+        answers = list(pool.map(one, tanks))
+    packed = io.BytesIO()
+    np.savez_compressed(
+        packed,
+        osm_id=[tank["osm_id"] for tank in tanks],
+        amplitude=np.array([picture for picture, _ in answers], "float16"),
+        layover=[layover for _, layover in answers],
+    )
+    return packed.getvalue()
+
+
+@app.function(image=light, volumes={ROOT: volume}, cpu=8, memory=16384, timeout=3000)
+def measure(scene: dict, tanks: list[dict]) -> list[dict]:
+    import io
+    from concurrent.futures import ProcessPoolExecutor
+    from dataclasses import asdict
+
+    import numpy as np
+
+    from tanks import rings
+
+    with np.load(io.BytesIO(close_ups.local(scene, tanks))) as saved:
+        amplitude, layover = saved["amplitude"].astype("float32"), saved["layover"]
+    seen = np.flatnonzero((amplitude > 0).mean((1, 2)) > MIN_SEEN)
+    radius = np.array([float(tank["diameter"]) / 2 for tank in tanks])
+    with ProcessPoolExecutor(8) as pool:
+        pictures = dict(zip(seen, pool.map(rings.contrast, amplitude[seen]), strict=True))
+        guides = sorted(seen, key=lambda index: -radius[index])[:GUIDES]
+        offset = rings.align([pictures[i] for i in guides], [radius[i] for i in guides])
+        jobs = [pool.submit(rings.read, pictures[i], radius[i], layover[i], offset) for i in seen]
+        readings = [job.result() for job in jobs]
+    return [
+        {
+            "scene": scene["scene"],
+            "osm_id": tanks[index]["osm_id"],
+            "layover": round(float(layover[index]), 4),
+            "shift_up": offset[0],
+            "shift_side": offset[1],
+            **{key: round(value, 3) for key, value in asdict(reading).items()},
+        }
+        for index, reading in zip(seen, readings, strict=True)
+    ]
 
 
 def read(path: str) -> list[dict]:
@@ -69,3 +269,56 @@ def prepare(only: str = ""):
     if frames and not only:
         write("data/frames.csv", sorted(frames, key=lambda frame: frame["scene"]))
     print(len(frames), "of", len(chosen), "images redrawn")
+
+
+@app.local_entrypoint()
+def tile():
+    outlines = Path("data/tanks.csv").read_text()
+    chosen = [scene for scene in read("data/scenes.csv") if scene["role"] in ("train", "tune")]
+    total = 0
+    for answer in cut_tiles.starmap([(s, outlines) for s in chosen], return_exceptions=True):
+        print(answer if isinstance(answer, Exception) else "{} {} tiles {} boxes".format(*answer))
+        total += 0 if isinstance(answer, Exception) else answer[1]
+    print(total, "tiles")
+
+
+@app.local_entrypoint()
+def learn(name: str, satellites: str = "ICEYE,Umbra", epochs: int = 20, seed: int = 0):
+    allowed = satellites.split(",")
+    chosen = [
+        scene
+        for scene in read("data/scenes.csv")
+        if scene["role"] == "tune" or (scene["role"] == "train" and scene["satellite"] in allowed)
+    ]
+    print(train.remote(name, chosen, epochs, seed))
+
+
+@app.local_entrypoint()
+def search(name: str, role: str):
+    chosen = [scene["scene"] for scene in read("data/scenes.csv") if scene["role"] == role]
+    rows = [row for part in find.starmap([(name, [scene]) for scene in chosen]) for row in part]
+    write(f"cache/finds_{name}_{role}.csv", rows)
+    print(len(rows), "boxes in", len(chosen), "images")
+
+
+@app.local_entrypoint()
+def zoom(only: str, tanks: str):
+    chosen = [scene for scene in read("data/scenes.csv") if re.search(only, scene["scene"])]
+    wanted = read(tanks)
+    for scene, packed in zip(chosen, close_ups.map(chosen, kwargs={"tanks": wanted}), strict=True):
+        target = Path("cache/close_ups") / f"{scene['scene']}.npz"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(packed)
+        print(target.name, round(len(packed) / 1e6), "MB")
+
+
+@app.local_entrypoint()
+def gauge(only: str, tanks: str, output: str):
+    chosen = [scene for scene in read("data/scenes.csv") if re.search(only, scene["scene"])]
+    answers = measure.map(chosen, kwargs={"tanks": read(tanks)}, return_exceptions=True)
+    rows = []
+    for scene, answer in zip(chosen, answers, strict=True):
+        failed = isinstance(answer, Exception)
+        print(scene["scene"], repr(answer)[:200] if failed else f"{len(answer)} tanks")
+        rows += [] if failed else answer
+    write(output, rows)

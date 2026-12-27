@@ -34,6 +34,11 @@ def test_tiles_with_tanks_are_kept_and_empty_ones_are_sampled():
     assert len(cut) - len(with_tanks) == round(0.5 * len(with_tanks))
 
 
+def test_every_tile_is_kept_when_searching():
+    cut = dataset.cut(np.full((1200, 1200), 90, "uint8"), np.empty((0, 4)), 0, 0, everything=True)
+    assert len(cut) == 9
+
+
 def test_tiles_without_picture_are_skipped():
     assert dataset.cut(np.zeros((1200, 1200), "uint8"), np.empty((0, 4)), 1.0, seed=1) == []
 
