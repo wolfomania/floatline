@@ -45,6 +45,14 @@ def test_a_wrong_map_width_is_corrected():
     assert reading.wall == pytest.approx(18, abs=0.5)
 
 
+def test_a_rough_outline_from_the_finder_needs_the_wider_reach():
+    picture = drawing(radius=30, base=2, side=5)
+    reading = rings.read(picture, radius=27.5, layover=1.4, reach=rings.FOUND)
+    assert reading.radius == pytest.approx(30, abs=0.5)
+    assert reading.wall == pytest.approx(18, abs=0.5)
+    assert reading.roof == pytest.approx(7, abs=0.5)
+
+
 def test_known_wall_is_kept():
     reading = rings.read(drawing(), radius=30, layover=1.4, known_wall=18.0)
     assert (reading.wall, reading.radius) == (18.0, 30.0)

@@ -14,9 +14,6 @@ SEARCH_UP = np.arange(-16.0, 16.1, 0.5)
 SEARCH_SIDE = np.arange(-10.0, 10.1, 0.5)
 
 STEP = 0.25
-BASES = np.arange(-6.0, 6.01, STEP)
-SIDEWAYS = np.arange(-3.0, 3.01, 0.5)
-WIDER = np.arange(-1.0, 1.01, 0.25)
 WALLS = np.arange(8.0, 32.01, 0.25)
 HIGHEST = 34.0
 LOWEST_ROOF = 0.5
@@ -37,6 +34,16 @@ class Placement(NamedTuple):
     up: float
     side: float
     strength: float
+
+
+class Reach(NamedTuple):
+    wider: float
+    side: float
+    up: float
+
+
+MAPPED = Reach(1.0, 3.0, 6.0)
+FOUND = Reach(3.0, 6.0, 8.0)
 
 
 @dataclass(frozen=True)
@@ -71,6 +78,10 @@ def arc(
     return map_coordinates(picture, [row, col], order=1, mode="nearest").mean(2)
 
 
+def around(reach: float, step: float) -> np.ndarray:
+    return np.arange(-reach, reach + step / 2, step)
+
+
 def align(
     pictures: list[np.ndarray],
     radii: list[float],
@@ -97,18 +108,20 @@ def read(
     layover: float,
     offset: tuple[float, float] = (0, 0),
     known_wall: float | None = None,
+    reach: Reach = MAPPED,
 ) -> Reading:
     walls = WALLS if known_wall is None else np.array([known_wall])
-    widths = WIDER if known_wall is None else np.zeros(1)
-    ups = np.arange(BASES[0], BASES[-1] + layover * HIGHEST + STEP, STEP)
-    start = np.arange(len(BASES))[:, None]
+    widths = around(reach.wider, 0.25) if known_wall is None else np.zeros(1)
+    bases, sideways = around(reach.up, STEP), around(reach.side, 0.5)
+    ups = np.arange(bases[0], bases[-1] + layover * HIGHEST + STEP, STEP)
+    start = np.arange(len(bases))[:, None]
     girder = start + np.rint(layover * (walls - GIRDER_DEPTH) / STEP).astype(int)
     rim = start + np.rint(layover * walls / STEP).astype(int)
-    drift = DRIFT_COST * BASES[:, None, None] ** 2 + DRIFT_COST * SIDEWAYS**2
+    drift = DRIFT_COST * bases[:, None, None] ** 2 + DRIFT_COST * sideways**2
     best, ladder = None, np.full(len(walls), -np.inf)
     for wider in widths:
         front, back = (
-            arc(picture, radius + wider, offset[0] + ups, offset[1] + SIDEWAYS, sign)
+            arc(picture, radius + wider, offset[0] + ups, offset[1] + sideways, sign)
             for sign in (1, -1)
         )
         score = (
@@ -123,14 +136,14 @@ def read(
             best = (float(score[place]), wider, *place)
     _, wider, low, high, across = best
     wall = float(walls[high])
-    side = offset[1] + SIDEWAYS[across : across + 1]
+    side = offset[1] + sideways[across : across + 1]
     far = arc(picture, radius + wider - SHELL_INSET, offset[0] + ups, side, -1)[:, 0]
     levels = np.arange(LOWEST_ROOF, wall - RIM_GAP, 0.1)
-    strength = np.interp(BASES[low] + layover * levels, ups, far)
+    strength = np.interp(bases[low] + layover * levels, ups, far)
     top = int(strength.argmax())
     return Reading(
-        base=float(BASES[low]),
-        side=float(SIDEWAYS[across]),
+        base=float(bases[low]),
+        side=float(sideways[across]),
         radius=float(radius + wider),
         wall=wall,
         roof=float(max(levels[top] - ROOF_RING, 0)),

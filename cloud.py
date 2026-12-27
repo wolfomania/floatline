@@ -314,12 +314,13 @@ def measure(scene: dict, tanks: list[dict]) -> list[dict]:
     seen = np.flatnonzero((amplitude > 0).mean((1, 2)) > MIN_SEEN)
     radius = np.array([float(tank["diameter"]) / 2 for tank in tanks])
     walls = [tank.get("settled_wall") for tank in tanks]
+    reach = rings.FOUND if "score" in tanks[0] else rings.MAPPED
     with ProcessPoolExecutor(8) as pool:
         pictures = dict(zip(seen, pool.map(rings.contrast, amplitude[seen]), strict=True))
         guides = sorted(seen, key=lambda index: -radius[index])[:GUIDES]
         offset = rings.align([pictures[i] for i in guides], [radius[i] for i in guides])[:2]
         jobs = [
-            pool.submit(rings.read, pictures[i], radius[i], layover[i], offset, walls[i])
+            pool.submit(rings.read, pictures[i], radius[i], layover[i], offset, walls[i], reach)
             for i in seen
         ]
         readings = [job.result() for job in jobs]
