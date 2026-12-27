@@ -26,12 +26,6 @@ MIN_SEEN = 0.9
 GUIDES = 40
 SURE_WALL = 0.04
 GPUS = 3
-SIDES = ("left", "top", "right", "bottom")
-AUGMENTATION = {
-    "HorizontalFlip": {"p": 0.5},
-    "RandomBrightnessContrast": {"brightness_limit": 0.15, "contrast_limit": 0.2, "p": 0.5},
-    "GaussianBlur": {"blur_limit": (3, 7), "p": 0.3},
-}
 
 
 def load_frame(scene: str):
@@ -39,19 +33,6 @@ def load_frame(scene: str):
 
     note = json.loads((ROOT / "scenes" / f"{scene}.json").read_text())
     return Frame(**{key: value for key, value in note.items() if key != "scene"})
-
-
-def load_tiles(scene: str) -> list:
-    import numpy as np
-
-    from tanks.dataset import Tile
-
-    with np.load(ROOT / "tiles" / f"{scene}.npz") as saved:
-        pixels, corners, owner, boxes = (saved[k] for k in ("pixels", "corners", "owner", "boxes"))
-    return [
-        (scene, Tile(int(row), int(col), pixels[index], boxes[owner == index]))
-        for index, (row, col) in enumerate(corners)
-    ]
 
 
 @app.function(
@@ -121,7 +102,7 @@ def place(scene: dict, outlines: str) -> tuple[dict, list[dict]]:
 @app.function(
     image=light, volumes={ROOT: volume}, cpu=2, memory=8192, timeout=900, max_containers=20
 )
-def cut_tiles(scene: dict, outlines: str, spot: dict) -> dict:
+def cut_tiles(scene: dict, outlines: str, spot: dict, folder: str) -> dict:
     import io
 
     import numpy as np
@@ -137,7 +118,7 @@ def cut_tiles(scene: dict, outlines: str, spot: dict) -> dict:
     shift = rings.Placement(*(float(spot[key]) for key in rings.Placement._fields))
     labels = dataset.boxes(frame, tanks[tanks["diameter"] >= dataset.SMALLEST])
     tiles = dataset.cut(image, dataset.move(labels, shift, frame.pixel), EMPTY_SHARE, seed=0)
-    target = ROOT / "tiles" / f"{scene['scene']}.npz"
+    target = ROOT / folder / f"{scene['scene']}.npz"
     target.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
         target,
@@ -158,36 +139,14 @@ def cut_tiles(scene: dict, outlines: str, spot: dict) -> dict:
 @app.function(
     image=heavy, volumes={ROOT: volume}, gpu="A10G", cpu=6, memory=24576, timeout=4 * 3600
 )
-def train(name: str, scenes: list[dict], epochs: int, seed: int, rate: float) -> dict:
+def train(
+    name: str, folder: str, chosen: dict[str, list[str]], epochs: int, seed: int, rate: float
+) -> dict:
     import shutil
 
-    from rfdetr import RFDETRMedium
+    from tanks import finder
 
-    from tanks import dataset
-
-    folder = Path("/tmp/tiles")
-    for part, roles in {"train": ("train",), "valid": ("tune",)}.items():
-        chosen = [scene["scene"] for scene in scenes if scene["role"] in roles]
-        dataset.save([pair for scene in chosen for pair in load_tiles(scene)], folder / part)
-    output = Path("/tmp/output")
-    RFDETRMedium().train(
-        dataset_dir=str(folder),
-        output_dir=str(output),
-        epochs=epochs,
-        batch_size=16,
-        grad_accum_steps=1,
-        num_workers=6,
-        seed=seed,
-        lr=rate,
-        lr_encoder=1.5 * rate,
-        multi_scale=False,
-        scale_jitter=False,
-        aug_config=AUGMENTATION,
-        early_stopping=True,
-        early_stopping_patience=3,
-        tensorboard=False,
-        progress_bar=None,
-    )
+    output = finder.train(ROOT / folder, chosen, Path("/tmp/finder"), epochs, seed, rate)
     target = ROOT / "models" / name
     target.mkdir(parents=True, exist_ok=True)
     for file in ("checkpoint_best_total.pth", "metrics.csv", "training_config.json"):
@@ -207,44 +166,21 @@ def train(name: str, scenes: list[dict], epochs: int, seed: int, rate: float) ->
     max_containers=GPUS,
 )
 def find(name: str, scenes: list[str]) -> list[dict]:
-    import numpy as np
     import rasterio
-    import torch
-    from rfdetr import RFDETRMedium
 
-    from tanks import dataset, tiles
+    from tanks import finder
 
-    model = RFDETRMedium(pretrain_weights=str(ROOT / "models" / name / "checkpoint_best_total.pth"))
-    model = model.inference(compile=False, dtype=torch.float16)
+    model = finder.open_model(ROOT / "models" / name / "checkpoint_best_total.pth")
     rows = []
     for scene in scenes:
         saved = ROOT / "finds" / name / f"{scene}.json"
-        if saved.exists():
-            rows += json.loads(saved.read_text())
-            continue
-        with rasterio.open(ROOT / "scenes" / f"{scene}.tif") as source:
-            image = source.read(1)
-        cut = dataset.cut(image, np.empty((0, 4)), 0, seed=0, everything=True)
-        boxes, scores = [np.empty((0, 4))], [np.empty(0)]
-        for start in range(0, len(cut), 64):
-            batch = cut[start : start + 64]
-            pixels = torch.from_numpy(np.stack([tile.pixels for tile in batch])).cuda()
-            pictures = (pixels.float() / 255)[:, None].expand(-1, 3, -1, -1)
-            answers = model.predict(pictures, threshold=0.1, include_source_image=False)
-            for tile, answer in zip(batch, answers, strict=True):
-                boxes.append(answer.xyxy + [tile.col, tile.row, tile.col, tile.row])
-                scores.append(answer.confidence)
-        boxes, scores = np.concatenate(boxes), np.concatenate(scores)
-        keep = tiles.merge(boxes, scores)
-        keep = keep[dataset.stand_apart(boxes[keep], scores[keep])]
-        finds = [
-            {"scene": scene, **dict(zip(SIDES, box, strict=True)), "score": round(score, 4)}
-            for box, score in zip(boxes[keep].round(1).tolist(), scores[keep].tolist(), strict=True)
-        ]
-        saved.parent.mkdir(parents=True, exist_ok=True)
-        saved.write_text(json.dumps(finds))
-        volume.commit()
-        rows += finds
+        if not saved.exists():
+            with rasterio.open(ROOT / "scenes" / f"{scene}.tif") as source:
+                finds = finder.rows(scene, *finder.find(model, source.read(1)))
+            saved.parent.mkdir(parents=True, exist_ok=True)
+            saved.write_text(json.dumps(finds))
+            volume.commit()
+        rows += json.loads(saved.read_text())
     return rows
 
 
@@ -392,16 +328,18 @@ def align():
 
 
 @app.local_entrypoint()
-def tile():
-    outlines = every_outline()
+def tile(mapped_only: bool = False):
+    outlines = Path("data/tanks.csv").read_text() if mapped_only else every_outline()
+    folder = "tiles_map" if mapped_only else "tiles"
     spots = {spot["scene"]: spot for spot in read("data/places.csv")}
     jobs = [
-        (scene, outlines, spots[scene["scene"]])
+        (scene, outlines, spots[scene["scene"]], folder)
         for scene in read("data/scenes.csv")
         if scene["role"] in ("train", "tune") and scene["scene"] in spots
     ]
     rows = sort_out(list(cut_tiles.starmap(jobs, return_exceptions=True)))
-    write("data/tiles.csv", sorted(rows, key=lambda row: row["scene"]))
+    if not mapped_only:
+        write("data/tiles.csv", sorted(rows, key=lambda row: row["scene"]))
     print(sum(row["tiles"] for row in rows), "tiles")
 
 
@@ -409,17 +347,15 @@ def tile():
 def learn(
     name: str,
     satellites: str = "ICEYE,Umbra",
+    folder: str = "tiles",
     epochs: int = 10,
     seed: int = 0,
     rate: float = 1e-4,
 ):
-    allowed = satellites.split(",")
-    chosen = [
-        scene
-        for scene in read("data/scenes.csv")
-        if scene["role"] == "tune" or (scene["role"] == "train" and scene["satellite"] in allowed)
-    ]
-    print(train.remote(name, chosen, epochs, seed, rate))
+    from tanks import finder
+
+    chosen = finder.choose(read("data/scenes.csv"), satellites.split(","))
+    print(train.remote(name, folder, chosen, epochs, seed, rate))
 
 
 @app.local_entrypoint()
