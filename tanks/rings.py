@@ -150,4 +150,4 @@ def settle(readings: list[Reading]) -> tuple[float, float] | None:
 
 
 def volume(radius: float, height: float) -> float:
-    return float(np.pi * radius**2 * height)
+    return float(np.pi * (radius - SHELL_INSET) ** 2 * height)

@@ -80,5 +80,5 @@ def test_common_shift_is_found_from_several_tanks():
     assert rings.align(pictures, [20, 30, 35, 25])[:2] == pytest.approx((-8.5, 3.0), abs=0.5)
 
 
-def test_volume_is_a_cylinder():
-    assert rings.volume(radius=10, height=2) == pytest.approx(628.3, abs=0.1)
+def test_volume_is_a_cylinder_without_the_walkway():
+    assert rings.volume(radius=10 + rings.SHELL_INSET, height=2) == pytest.approx(628.3, abs=0.1)
