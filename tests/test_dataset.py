@@ -25,7 +25,8 @@ def test_boxes_cover_base_and_rim():
 def test_a_shifted_picture_is_located(down, left):
     rng = np.random.default_rng(2)
     places = [(320, 330), (340, 800), (800, 350), (870, 820), (560, 590), (500, 900)]
-    table = tanks(*[(row, col, 30, 12, False) for row, col in places])
+    elsewhere = [(9000 + 200 * index, 9000, 90, 20, False) for index in range(100)]
+    table = tanks(*[(row, col, 30, 12, False) for row, col in places], *elsewhere)
     rows, cols = np.indices((1200, 1200))
     image = rng.normal(90, 10, rows.shape)
     for row, col in places:

@@ -40,14 +40,17 @@ def boxes(frame: Frame, tanks: pd.DataFrame) -> np.ndarray:
 
 
 def guides(image: np.ndarray, frame: Frame, tanks: pd.DataFrame) -> tuple[list, list]:
-    chosen = tanks[tanks["diameter"] >= GUIDE_DIAMETER].nlargest(MAX_GUIDES, "diameter")
-    rows, cols = frame.to_pixel(chosen["lon"], chosen["lat"])
     reach = round(REACH / frame.pixel)
+    rows, cols = frame.to_pixel(tanks["lon"], tanks["lat"])
+    inside = (np.minimum(rows, cols) > reach) & (np.maximum(rows, cols) < frame.size - reach)
+    wide = tanks["diameter"].to_numpy() >= GUIDE_DIAMETER
+    chosen = tanks[inside & wide].nlargest(MAX_GUIDES, "diameter")
+    rows, cols = frame.to_pixel(chosen["lon"], chosen["lat"])
     pictures, radii = [], []
     for row, col, diameter in zip(rows, cols, chosen["diameter"], strict=True):
         top, left = round(row) - reach, round(col) - reach
-        cutout = image[max(top, 0) : top + 2 * reach + 1, max(left, 0) : left + 2 * reach + 1]
-        if cutout.shape == (2 * reach + 1, 2 * reach + 1) and (cutout > 0).mean() > MIN_PICTURE:
+        cutout = image[top : top + 2 * reach + 1, left : left + 2 * reach + 1]
+        if (cutout > 0).mean() > MIN_PICTURE:
             level = 2.0 ** (cutout.astype("float32") / BYTES_PER_DOUBLING)
             pictures.append(rings.contrast(level, frame.pixel))
             radii.append(diameter / 2)
