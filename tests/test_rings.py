@@ -60,6 +60,11 @@ def test_one_size_is_settled_from_the_sure_readings():
     assert rings.settle(readings[2:]) is None
 
 
+def test_only_a_clear_roof_well_below_the_rim_counts():
+    assert rings.read(drawing(), radius=30, layover=1.4).shows_roof
+    assert not rings.read(drawing(roof=None), radius=30, layover=1.4).shows_roof
+
+
 def test_clear_rings_lead_by_more_than_noise():
     noise = rings.contrast(np.random.default_rng(1).rayleigh(1.0, (SIZE, SIZE)))
     clear = rings.read(drawing(), radius=30, layover=1.4)

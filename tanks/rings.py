@@ -30,6 +30,7 @@ DRIFT_COST = 0.002
 RIVAL_GAP = 2.0
 SURE_WALL = 0.04
 SURE_ROOF = 0.3
+RIM_BAND = 2.5
 
 
 class Placement(NamedTuple):
@@ -47,6 +48,10 @@ class Reading:
     roof: float
     wall_margin: float
     roof_margin: float
+
+    @property
+    def shows_roof(self) -> bool:
+        return self.roof_margin >= SURE_ROOF and self.wall - self.roof > RIM_BAND
 
 
 def contrast(amplitude: np.ndarray, pixel: float = PIXEL) -> np.ndarray:

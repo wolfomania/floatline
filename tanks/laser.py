@@ -11,7 +11,7 @@ CELL = 0.5
 MARGIN = 20.0
 OPEN_BY = 1.0
 SECTORS = 36
-NO_DATA_ABOVE = 1e6
+NO_DATA_ABOVE = 1000.0
 
 
 def sectors(surface: np.ndarray, gap: np.ndarray, low: float, high: float) -> np.ndarray:

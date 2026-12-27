@@ -291,6 +291,7 @@ def measure(scene: dict, tanks: list[dict]) -> list[dict]:
             "shift_up": offset[0],
             "shift_side": offset[1],
             **{key: round(value, 3) for key, value in asdict(reading).items()},
+            "shows_roof": reading.shows_roof,
         }
         for index, reading in zip(seen, readings, strict=True)
     ]
