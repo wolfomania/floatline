@@ -273,7 +273,7 @@ def measure(scene: dict, tanks: list[dict]) -> list[dict]:
         amplitude, layover = saved["amplitude"].astype("float32"), saved["layover"]
     seen = np.flatnonzero((amplitude > 0).mean((1, 2)) > MIN_SEEN)
     radius = np.array([float(tank["diameter"]) / 2 for tank in tanks])
-    walls = [float(tank["wall"]) if tank.get("wall") else None for tank in tanks]
+    walls = [tank.get("settled_wall") for tank in tanks]
     with ProcessPoolExecutor(8) as pool:
         pictures = dict(zip(seen, pool.map(rings.contrast, amplitude[seen]), strict=True))
         guides = sorted(seen, key=lambda index: -radius[index])[:GUIDES]
@@ -388,7 +388,7 @@ def settled(rows: list[dict], tanks: list[dict]) -> list[dict]:
         sure = [r for r in rows if r["osm_id"] == tank["osm_id"] and r["wall_margin"] >= SURE_WALL]
         if sure:
             width, wall = (median(row[key] for row in sure) for key in ("radius", "wall"))
-            sizes.append({**tank, "diameter": 2 * width, "wall": wall})
+            sizes.append({**tank, "diameter": 2 * width, "settled_wall": wall})
     return sizes
 
 
