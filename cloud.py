@@ -25,6 +25,7 @@ EMPTY_SHARE = 0.5
 MIN_SEEN = 0.9
 GUIDES = 40
 SURE_WALL = 0.04
+SIDES = ("left", "top", "right", "bottom")
 AUGMENTATION = {
     "HorizontalFlip": {"p": 0.5},
     "RandomBrightnessContrast": {"brightness_limit": 0.15, "contrast_limit": 0.2, "p": 0.5},
@@ -209,30 +210,42 @@ def train(name: str, scenes: list[dict], epochs: int, seed: int, rate: float) ->
 def find(name: str, scenes: list[str]) -> list[dict]:
     import numpy as np
     import rasterio
+    import torch
     from rfdetr import RFDETRMedium
 
     from tanks import dataset, tiles
 
-    weights = ROOT / "models" / name / "checkpoint_best_total.pth"
-    model = RFDETRMedium(pretrain_weights=str(weights))
+    model = RFDETRMedium(pretrain_weights=str(ROOT / "models" / name / "checkpoint_best_total.pth"))
+    model = model.inference(compile=False, dtype=torch.float16)
     rows = []
     for scene in scenes:
+        saved = ROOT / "finds" / name / f"{scene}.json"
+        if saved.exists():
+            rows += json.loads(saved.read_text())
+            continue
         with rasterio.open(ROOT / "scenes" / f"{scene}.tif") as source:
             image = source.read(1)
         cut = dataset.cut(image, np.empty((0, 4)), 0, seed=0, everything=True)
         boxes, scores = [np.empty((0, 4))], [np.empty(0)]
-        for start in range(0, len(cut), 32):
-            batch = cut[start : start + 32]
-            pictures = [np.repeat(tile.pixels[..., None], 3, axis=2) for tile in batch]
-            for tile, answer in zip(batch, model.predict(pictures, threshold=0.05), strict=True):
+        for start in range(0, len(cut), 64):
+            batch = cut[start : start + 64]
+            pixels = torch.from_numpy(np.stack([tile.pixels for tile in batch])).cuda()
+            pictures = (pixels.float() / 255)[:, None].expand(-1, 3, -1, -1)
+            answers = model.predict(pictures, threshold=0.1, include_source_image=False)
+            for tile, answer in zip(batch, answers, strict=True):
                 boxes.append(answer.xyxy + [tile.col, tile.row, tile.col, tile.row])
                 scores.append(answer.confidence)
         boxes, scores = np.concatenate(boxes), np.concatenate(scores)
         keep = tiles.merge(boxes, scores)
         keep = keep[dataset.stand_apart(boxes[keep], scores[keep])]
-        for box, score in zip(boxes[keep].round(1).tolist(), scores[keep].tolist(), strict=True):
-            sides = dict(zip(("left", "top", "right", "bottom"), box, strict=True))
-            rows.append({"scene": scene, **sides, "score": round(score, 4)})
+        finds = [
+            {"scene": scene, **dict(zip(SIDES, box, strict=True)), "score": round(score, 4)}
+            for box, score in zip(boxes[keep].round(1).tolist(), scores[keep].tolist(), strict=True)
+        ]
+        saved.parent.mkdir(parents=True, exist_ok=True)
+        saved.write_text(json.dumps(finds))
+        volume.commit()
+        rows += finds
     return rows
 
 
