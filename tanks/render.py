@@ -18,6 +18,7 @@ BLOCK = 2048
 KNOTS = 33
 PROBE_HEIGHT = 50.0
 DARKEST, BRIGHTEST = -3.0, 6.0
+NOISE_PERCENTILE = 1
 BYTES_PER_DOUBLING = 254 / (BRIGHTEST - DARKEST)
 
 os.environ.setdefault("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")
@@ -43,8 +44,19 @@ def look(transformer: RPCTransformer, lon: float, lat: float, height: float) -> 
     return float(np.degrees(np.arctan2(*shift)) % 360), float(np.hypot(*shift))
 
 
-def to_byte(amplitude: np.ndarray, reference: float) -> np.ndarray:
-    level = np.log2(np.maximum(amplitude, reference * 2.0**DARKEST) / reference)
+def without_noise(amplitude: np.ndarray, floor: float) -> np.ndarray:
+    return np.sqrt(np.maximum(amplitude.astype(float) ** 2 - floor**2, 0))
+
+
+def brightness_range(overview: np.ndarray) -> tuple[float, float]:
+    seen = overview[overview > 0]
+    floor = float(np.percentile(seen, NOISE_PERCENTILE))
+    return floor, float(np.median(without_noise(seen, floor)))
+
+
+def to_byte(amplitude: np.ndarray, floor: float, reference: float) -> np.ndarray:
+    clean = without_noise(amplitude, floor)
+    level = np.log2(np.maximum(clean, reference * 2.0**DARKEST) / reference)
     scaled = 1 + BYTES_PER_DOUBLING * (level - DARKEST)
     return np.where(amplitude > 0, np.clip(scaled, 1, 255), 0).astype("uint8")
 
@@ -95,7 +107,7 @@ def render(path: str, box, ground: GroundHeight, target: Path, pixel: float = PI
         height = float(ground(frame.lon, frame.lat))
         factor = max(1, round(pixel / ground_pixel(transformer, frame, height)))
         overview = source.read(1, out_shape=(1024, 1024), resampling=Resampling.average)
-        reference = float(np.median(overview[overview > 0]))
+        floor, reference = brightness_range(overview)
         profile = {
             "driver": "GTiff",
             "width": frame.size,
@@ -112,6 +124,6 @@ def render(path: str, box, ground: GroundHeight, target: Path, pixel: float = PI
             for row in range(0, frame.size, BLOCK):
                 for col in range(0, frame.size, BLOCK):
                     grid = source_grid(frame, transformer, ground, row, col, BLOCK)
-                    block = to_byte(sample(source, grid, factor), reference)
+                    block = to_byte(sample(source, grid, factor), floor, reference)
                     output.write(block, 1, window=Window(col, row, BLOCK, BLOCK))
     return frame

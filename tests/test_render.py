@@ -27,11 +27,19 @@ def test_look_finds_direction_and_strength():
 
 
 def test_brightness_is_relative_to_the_scene():
-    levels = render.to_byte(np.array([0.0, 1e-6, 10.0, 80.0, 1e6]), reference=10)
+    levels = render.to_byte(np.array([0.0, 1e-6, 10.0, 80.0, 1e6]), floor=0, reference=10)
     assert levels[0] == 0
     assert levels[1] == 1
     assert levels[2] < levels[3] < levels[4]
     assert levels[4] == 255
+
+
+def test_a_constant_noise_level_does_not_hide_the_scene():
+    scene = np.random.default_rng(0).rayleigh(10, 20000)
+    hidden = np.sqrt(scene**2 + 2500.0**2)
+    clear = render.to_byte(scene, *render.brightness_range(scene)).astype(int)
+    restored = render.to_byte(hidden, *render.brightness_range(hidden)).astype(int)
+    assert np.abs(clear - restored).max() <= 1
 
 
 def test_source_grid_matches_the_exact_projection():
