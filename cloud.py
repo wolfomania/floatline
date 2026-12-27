@@ -25,6 +25,7 @@ EMPTY_SHARE = 0.5
 MIN_SEEN = 0.9
 GUIDES = 40
 SURE_WALL = 0.04
+GPUS = 3
 SIDES = ("left", "top", "right", "bottom")
 AUGMENTATION = {
     "HorizontalFlip": {"p": 0.5},
@@ -203,7 +204,7 @@ def train(name: str, scenes: list[dict], epochs: int, seed: int, rate: float) ->
     cpu=4,
     memory=16384,
     timeout=3600,
-    max_containers=3,
+    max_containers=GPUS,
 )
 def find(name: str, scenes: list[str]) -> list[dict]:
     import numpy as np
@@ -431,9 +432,8 @@ def search(name: str, role: str, only: str = ""):
     if name == "simple":
         answers = list(find_simply.map(chosen, return_exceptions=True))
     else:
-        answers = list(
-            find.starmap([(name, chosen[k::3]) for k in range(3)], return_exceptions=True)
-        )
+        parts = [chosen[start::GPUS] for start in range(min(GPUS, len(chosen)))]
+        answers = list(find.starmap([(name, part) for part in parts], return_exceptions=True))
     rows = [row for part in sort_out(answers) for row in part]
     write(f"cache/finds_{name}_{role}.csv", rows)
     print(len(rows), "boxes")
