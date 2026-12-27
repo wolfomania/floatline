@@ -78,7 +78,9 @@ def visible(
             "row": np.round(rows - shift.up / frame.pixel, 1),
             "col": np.round(cols + shift.side / frame.pixel, 1),
             "radius": np.round(tanks["diameter"].to_numpy() / 2 / frame.pixel, 1),
-            "counts": ((tanks["diameter"] >= COUNTED) & ~tanks["is_water"]).to_numpy(),
+            "counts": (
+                (tanks["diameter"] >= COUNTED) & ~tanks["is_water"] & tanks["mapped"]
+            ).to_numpy(),
         }
     )
     inside = table[["row", "col"]].ge(0).all(axis=1) & table[["row", "col"]].lt(frame.size).all(
@@ -96,6 +98,20 @@ def move(boxes: np.ndarray, shift: rings.Placement, pixel: float) -> np.ndarray:
 def base(found: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     radius = (found[:, 2] - found[:, 0]) / 2
     return found[:, 3] - radius, (found[:, 0] + found[:, 2]) / 2, radius
+
+
+def outline(frame: Frame, shift: rings.Placement, found: np.ndarray) -> pd.DataFrame:
+    row, col, radius = base(found)
+    lon, lat = frame.to_world(row + shift.up / frame.pixel, col - shift.side / frame.pixel)
+    lift = found[:, 3] - found[:, 1] - 2 * radius
+    return pd.DataFrame(
+        {
+            "lon": lon,
+            "lat": lat,
+            "diameter": 2 * radius * frame.pixel,
+            "height": lift * frame.pixel / frame.layover,
+        }
+    )
 
 
 def stand_apart(found: np.ndarray, scores: np.ndarray) -> np.ndarray:

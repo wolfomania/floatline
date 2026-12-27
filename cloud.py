@@ -106,7 +106,7 @@ def place(scene: dict, outlines: str) -> tuple[dict, list[dict]]:
         image = source.read(1)
     tanks = pd.read_csv(io.StringIO(outlines))
     frame = load_frame(scene["scene"])
-    found = dataset.locate(image, frame, tanks)
+    found = dataset.locate(image, frame, tanks[tanks["mapped"]])
     spot = {
         "scene": scene["scene"],
         "port": scene["port"],
@@ -197,7 +197,15 @@ def train(name: str, scenes: list[dict], epochs: int, seed: int, rate: float) ->
     return {"name": name, "files": sorted(path.name for path in output.iterdir())}
 
 
-@app.function(image=heavy, volumes={ROOT: volume}, gpu="T4", cpu=2, memory=16384, timeout=3600)
+@app.function(
+    image=heavy,
+    volumes={ROOT: volume},
+    gpu="A10G",
+    cpu=4,
+    memory=16384,
+    timeout=3600,
+    max_containers=3,
+)
 def find(name: str, scenes: list[str]) -> list[dict]:
     import numpy as np
     import rasterio
@@ -350,9 +358,17 @@ def sort_out(answers: list) -> list[dict]:
     return [answer for answer in answers if not isinstance(answer, Exception)]
 
 
+def every_outline() -> str:
+    import pandas as pd
+
+    parts = {True: "data/tanks.csv", False: "data/unmapped.csv"}
+    tables = [pd.read_csv(path).assign(mapped=mapped) for mapped, path in parts.items()]
+    return pd.concat(tables, ignore_index=True).to_csv(index=False)
+
+
 @app.local_entrypoint()
 def align():
-    outlines = Path("data/tanks.csv").read_text()
+    outlines = every_outline()
     chosen = [scene for scene in read("data/scenes.csv") if scene["role"] != "measure"]
     answers = sort_out(
         list(place.map(chosen, kwargs={"outlines": outlines}, return_exceptions=True))
@@ -364,7 +380,7 @@ def align():
 
 @app.local_entrypoint()
 def tile():
-    outlines = Path("data/tanks.csv").read_text()
+    outlines = every_outline()
     spots = {spot["scene"]: spot for spot in read("data/places.csv")}
     jobs = [
         (scene, outlines, spots[scene["scene"]])
@@ -394,12 +410,18 @@ def learn(
 
 
 @app.local_entrypoint()
-def search(name: str, role: str):
-    chosen = [scene["scene"] for scene in read("data/scenes.csv") if scene["role"] == role]
+def search(name: str, role: str, only: str = ""):
+    chosen = [
+        scene["scene"]
+        for scene in read("data/scenes.csv")
+        if scene["role"] == role and re.search(only, scene["scene"])
+    ]
     if name == "simple":
         answers = list(find_simply.map(chosen, return_exceptions=True))
     else:
-        answers = list(find.starmap([(name, [s]) for s in chosen], return_exceptions=True))
+        answers = list(
+            find.starmap([(name, chosen[k::3]) for k in range(3)], return_exceptions=True)
+        )
     rows = [row for part in sort_out(answers) for row in part]
     write(f"cache/finds_{name}_{role}.csv", rows)
     print(len(rows), "boxes")

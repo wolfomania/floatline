@@ -12,6 +12,7 @@ VIEW = Frame(lon=4.15, lat=51.95, bearing=20, layover=1.4, size=1200, pixel=0.5)
 
 def tanks(*rows):
     table = pd.DataFrame(rows, columns=["row", "col", "diameter", "height", "is_water"])
+    table["mapped"] = True
     lon, lat = VIEW.to_world(table["row"], table["col"])
     return table.assign(osm_id=[f"w{index}" for index in table.index], lon=lon, lat=lat)
 
@@ -51,6 +52,26 @@ def test_only_tanks_inside_the_picture_are_visible():
         np.array([[590, 696], [290, 896]]), abs=1
     )
     assert seen["counts"].tolist() == [True, False]
+
+
+def test_a_tank_missing_from_the_map_is_seen_but_does_not_count():
+    image = np.full((1200, 1200), 90, "uint8")
+    table = tanks((600, 700, 40, 10, False)).assign(mapped=False)
+    seen = dataset.visible(image, VIEW, table, rings.Placement(0, 0, 1))
+    assert seen["counts"].tolist() == [False]
+
+
+def test_a_found_box_becomes_the_same_outline_again():
+    table = tanks((600, 700, 40, 12, False), (300, 900, 25, 18, False))
+    shift = rings.Placement(5, -2, 1)
+    drawn = dataset.move(dataset.boxes(VIEW, table), shift, VIEW.pixel)
+    again = dataset.outline(VIEW, shift, drawn)
+    assert again[["diameter", "height"]].to_numpy() == pytest.approx(
+        table[["diameter", "height"]].to_numpy(), abs=0.01
+    )
+    assert again[["lon", "lat"]].to_numpy() == pytest.approx(
+        table[["lon", "lat"]].to_numpy(), abs=1e-6
+    )
 
 
 def test_boxes_move_with_the_picture():
