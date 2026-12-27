@@ -80,20 +80,43 @@ def redraw(scene: dict) -> dict:
 @app.function(
     image=light, volumes={ROOT: volume}, cpu=2, memory=8192, timeout=900, max_containers=20
 )
-def cut_tiles(scene: dict, outlines: str) -> dict:
+def place(scene: dict, outlines: str) -> dict:
+    import io
+
+    import pandas as pd
+    import rasterio
+
+    from tanks import dataset
+
+    with rasterio.open(ROOT / "scenes" / f"{scene['scene']}.tif") as source:
+        image = source.read(1)
+    tanks = pd.read_csv(io.StringIO(outlines))
+    found = dataset.locate(image, load_frame(scene["scene"]), tanks)
+    return {
+        "scene": scene["scene"],
+        "port": scene["port"],
+        "role": scene["role"],
+        **found._asdict(),
+    }
+
+
+@app.function(
+    image=light, volumes={ROOT: volume}, cpu=2, memory=8192, timeout=900, max_containers=20
+)
+def cut_tiles(scene: dict, outlines: str, spot: dict) -> dict:
     import io
 
     import numpy as np
     import pandas as pd
     import rasterio
 
-    from tanks import dataset
+    from tanks import dataset, rings
 
     frame = load_frame(scene["scene"])
     tanks = pd.read_csv(io.StringIO(outlines))
     with rasterio.open(ROOT / "scenes" / f"{scene['scene']}.tif") as source:
         image = source.read(1)
-    shift = dataset.locate(image, frame, tanks)
+    shift = rings.Placement(*(float(spot[key]) for key in rings.Placement._fields))
     labels = dataset.boxes(frame, tanks[tanks["diameter"] >= dataset.SMALLEST])
     tiles = dataset.cut(image, dataset.move(labels, shift, frame.pixel), EMPTY_SHARE, seed=0)
     target = ROOT / "tiles" / f"{scene['scene']}.npz"
@@ -111,7 +134,6 @@ def cut_tiles(scene: dict, outlines: str) -> dict:
         "port": scene["port"],
         "tiles": len(tiles),
         "boxes": sum(len(tile.boxes) for tile in tiles),
-        **{key: round(value, 3) for key, value in shift._asdict().items()},
     }
 
 
@@ -183,6 +205,22 @@ def find(name: str, scenes: list[str]) -> list[dict]:
             sides = dict(zip(("left", "top", "right", "bottom"), box, strict=True))
             rows.append({"scene": scene, **sides, "score": round(score, 4)})
     return rows
+
+
+@app.function(image=light, volumes={ROOT: volume}, cpu=4, memory=24576, timeout=1800)
+def find_simply(scene: str) -> list[dict]:
+    import rasterio
+    from rasterio.enums import Resampling
+
+    from tanks import baseline
+
+    frame = load_frame(scene)
+    with rasterio.open(ROOT / "scenes" / f"{scene}.tif") as source:
+        half = (frame.size // 2, frame.size // 2)
+        image = source.read(1, out_shape=half, resampling=Resampling.average)
+    finds = baseline.search(image, 2 * frame.pixel)
+    finds[["row", "col", "radius"]] *= 2
+    return [{"scene": scene, **row} for row in finds.round(3).to_dict("records")]
 
 
 @app.function(image=light, volumes={ROOT: volume}, cpu=4, memory=8192, timeout=1800)
@@ -284,15 +322,32 @@ def prepare(only: str = ""):
     print(len(frames), "of", len(chosen), "images redrawn")
 
 
+def sort_out(answers: list) -> list[dict]:
+    failed = [repr(answer)[:300] for answer in answers if isinstance(answer, Exception)]
+    print(len(answers) - len(failed), "images done", *failed)
+    return [answer for answer in answers if not isinstance(answer, Exception)]
+
+
+@app.local_entrypoint()
+def align():
+    outlines = Path("data/tanks.csv").read_text()
+    chosen = [scene for scene in read("data/scenes.csv") if scene["role"] != "measure"]
+    rows = sort_out(list(place.map(chosen, kwargs={"outlines": outlines}, return_exceptions=True)))
+    write("data/places.csv", sorted(rows, key=lambda row: row["scene"]))
+
+
 @app.local_entrypoint()
 def tile():
     outlines = Path("data/tanks.csv").read_text()
-    chosen = [scene for scene in read("data/scenes.csv") if scene["role"] in ("train", "tune")]
-    answers = list(cut_tiles.starmap([(s, outlines) for s in chosen], return_exceptions=True))
-    failed = [repr(answer)[:200] for answer in answers if isinstance(answer, Exception)]
-    rows = [answer for answer in answers if not isinstance(answer, Exception)]
+    spots = {spot["scene"]: spot for spot in read("data/places.csv")}
+    jobs = [
+        (scene, outlines, spots[scene["scene"]])
+        for scene in read("data/scenes.csv")
+        if scene["role"] in ("train", "tune") and scene["scene"] in spots
+    ]
+    rows = sort_out(list(cut_tiles.starmap(jobs, return_exceptions=True)))
     write("data/tiles.csv", sorted(rows, key=lambda row: row["scene"]))
-    print(sum(row["tiles"] for row in rows), "tiles from", len(rows), "images", *failed)
+    print(sum(row["tiles"] for row in rows), "tiles")
 
 
 @app.local_entrypoint()
@@ -340,7 +395,6 @@ def settled(rows: list[dict], tanks: list[dict]) -> list[dict]:
 @app.local_entrypoint()
 def gauge(only: str, tanks: str, output: str, scenes: str = "data/scenes.csv"):
     chosen = [scene for scene in read(scenes) if re.search(only, scene["scene"])]
-
     wanted = read(tanks)
     for name in ("single", "settled"):
         answers = list(measure.map(chosen, kwargs={"tanks": wanted}, return_exceptions=True))
