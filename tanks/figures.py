@@ -61,27 +61,22 @@ def boxes(picture: np.ndarray, finds: pd.DataFrame, title: str = ""):
 
 def three_rings(picture: np.ndarray, reading: pd.Series):
     figure, axes = plt.subplots(1, 2, figsize=(9, 4.6))
-    middle, pixel = patches.SIZE / 2, patches.PIXEL
-    col = middle + (reading.shift_side + reading.side) / pixel
-    row = middle - (reading.shift_up + reading.base) / pixel
-    parts = {
-        "ground": (0, reading.radius, INK),
-        "top edge": (reading.wall, reading.radius, GREY),
-        "roof": (reading.roof + rings.ROOF_RING, reading.radius - rings.SHELL_INSET, ORANGE),
-    }
     for axis in axes:
         show(axis, picture)
-    for name, (height, radius, colour) in parts.items():
-        line = "white" if name != "roof" else colour
-        centre = (col, row - reading.layover * height / pixel)
-        axes[1].add_patch(Circle(centre, radius / pixel, fill=False, ec=line, lw=1.6))
-        axes[1].annotate(
-            f"{name}, {height:.1f} m" if height else name,
-            (centre[0] + radius / pixel * 0.72, centre[1] - radius / pixel * 0.72),
-            xytext=(8, 4),
-            textcoords="offset points",
-            color=line,
-        )
+    middle, pixel = patches.SIZE / 2, patches.PIXEL
+    col = middle + (reading["shift_side"] + reading["side"]) / pixel
+    foot = middle - (reading["shift_up"] + reading["base"]) / pixel
+    outer, inner = reading["radius"], reading["radius"] - rings.SHELL_INSET
+    parts = (
+        ("foot", 0, outer, "white", 1),
+        (f"top edge, {reading['wall']:.1f} m", reading["wall"], outer, "white", -1),
+        (f"roof, {reading['roof']:.1f} m", reading["roof"] + rings.ROOF_RING, inner, ORANGE, 0),
+    )
+    for name, height, radius, colour, tilt in parts:
+        row, reach = foot - reading["layover"] * height / pixel, radius / pixel
+        axes[1].add_patch(Circle((col, row), reach, fill=False, ec=colour, lw=1.6))
+        edge = (col + reach * np.cos(tilt * 0.7), row + reach * np.sin(tilt * 0.7))
+        axes[1].annotate(name, edge, xytext=(8, -4), textcoords="offset points", color=colour)
     figure.tight_layout()
 
 
@@ -104,3 +99,5 @@ def against(truth: pd.Series, measured: pd.Series, allowed: float, labels: tuple
     axis.fill_between([0, top], [-allowed, top - allowed], [allowed, top + allowed], color=PALE)
     axis.scatter(truth, measured, s=16, color=ORANGE, linewidths=0)
     axis.set(xlim=(0, top), ylim=(0, top), xlabel=labels[0], ylabel=labels[1])
+    axis.set_xticks(np.arange(0, top, 5))
+    axis.set_yticks(np.arange(0, top, 5))
