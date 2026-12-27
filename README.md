@@ -10,7 +10,20 @@ We train a detector (RF-DETR) on ICEYE and Umbra images, with tank positions fro
 
 ## Results
 
-RESULTS
+On the Botlek part of Rotterdam, 92% of 61 wall heights are within 1.5 m of the laser survey. For images taken minutes apart, 96% of 105 roof heights agree within 1 m.
+
+The detector went through several training runs. The table shows the share of tanks at least 20 m wide that each one finds, with 100 wrong boxes per 100 km² allowed.
+
+| Run | Images | Labels | Tianjin | Rotterdam |
+|---|---|---|---|---|
+| Ring search, no training | | | 17% | 4% |
+| 1 | ICEYE | map | 83% | 90% |
+| 2, lower learning rate | ICEYE | map | 75% | 89% |
+| 3 | ICEYE, Umbra | map | 85% | 93% |
+| 4 | ICEYE | map and missing tanks | 75% | 88% |
+| 5 | ICEYE, Umbra | map and missing tanks | 81% | 92% |
+
+Tianjin and Rotterdam are used to choose the model. The test on new ports is still to come.
 
 ## Run
 
