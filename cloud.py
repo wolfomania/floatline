@@ -8,8 +8,8 @@ from pathlib import Path
 import modal
 
 ROOT = Path("/work")
-app = modal.App("tank-fill")
-volume = modal.Volume.from_name("tank-fill", create_if_missing=True)
+app = modal.App("floatline")
+volume = modal.Volume.from_name("floatline", create_if_missing=True)
 base = (
     modal.Image.debian_slim(python_version="3.12")
     .uv_pip_install("numpy>=2.2", "pandas>=2.2", "rasterio>=1.4", "scipy>=1.15", "pillow>=11")

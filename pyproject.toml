@@ -1,5 +1,5 @@
 [project]
-name = "tank-fill"
+name = "floatline"
 version = "0.1.0"
 description = "Find oil tanks in radar satellite images and measure how full they are"
 requires-python = ">=3.12"

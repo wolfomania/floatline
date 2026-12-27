@@ -1,6 +1,6 @@
-# Oil tank fill level from radar images
+# Floatline
 
-The target is to find oil tanks in public ICEYE radar images and estimate how full they are.
+The target is to find oil tanks in public ICEYE radar images and estimate how full they are. Floatline is the height at which the roof of a tank floats on the oil.
 
 ![Tank in Rotterdam, roof ring in orange](page/tank.jpg)
 
