@@ -20,10 +20,14 @@ def match(tanks: pd.DataFrame, finds: pd.DataFrame) -> tuple[np.ndarray, np.ndar
     return taken[tanks["counts"].to_numpy(bool)], np.array(wrong)
 
 
-def found_at(hits: np.ndarray, wrong: np.ndarray, area_km2: float, budget: float) -> float:
+def cut_off(wrong: np.ndarray, area_km2: float, budget: float) -> float:
     allowed = int(np.floor(budget * area_km2 / 100))
     ordered = np.sort(wrong)[::-1]
-    threshold = ordered[allowed] if allowed < len(ordered) else -np.inf
+    return float(ordered[allowed]) if allowed < len(ordered) else -np.inf
+
+
+def found_at(hits: np.ndarray, wrong: np.ndarray, area_km2: float, budget: float) -> float:
+    threshold = cut_off(wrong, area_km2, budget)
     return float(np.mean(np.nan_to_num(hits, nan=-np.inf) > threshold))
 
 
@@ -38,9 +42,17 @@ def grade(places: pd.DataFrame, visible: pd.DataFrame, finds: pd.DataFrame) -> p
 
 
 def recall(graded: pd.DataFrame, budget: float) -> float:
-    return found_at(
-        np.concatenate(graded["hits"].tolist()),
-        np.concatenate(graded["wrong"].tolist()),
-        graded["area_km2"].sum(),
-        budget,
+    hits, wrong = (np.concatenate(graded[name].tolist()) for name in ("hits", "wrong"))
+    return found_at(hits, wrong, graded["area_km2"].sum(), budget)
+
+
+def threshold(graded: pd.DataFrame, budget: float) -> float:
+    return cut_off(np.concatenate(graded["wrong"].tolist()), graded["area_km2"].sum(), budget)
+
+
+def at_threshold(graded: pd.DataFrame, limit: float) -> pd.DataFrame:
+    return graded[["scene", "port", "area_km2"]].assign(
+        tanks=graded["hits"].map(len),
+        found=graded["hits"].map(lambda scores: int((scores > limit).sum())),
+        wrong=graded["wrong"].map(lambda scores: int((scores > limit).sum())),
     )

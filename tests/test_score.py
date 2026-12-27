@@ -57,3 +57,16 @@ def test_recall_pools_all_images():
     graded = score.grade(places, visible, finds)
     assert score.recall(graded, budget=0) == 0.5
     assert score.recall(graded, budget=1) == 1.0
+
+
+def test_a_threshold_from_one_set_counts_finds_in_another():
+    places = pd.DataFrame({"scene": ["a"], "port": ["x"], "area_km2": [100.0]})
+    visible = truth((100, 100, 20, True), (200, 200, 20, True)).assign(scene="a")
+    finds = found((100, 100, 0.9), (300, 300, 0.8), (400, 400, 0.6), (200, 200, 0.5)).assign(
+        scene="a"
+    )
+    graded = score.grade(places, visible, finds)
+    limit = score.threshold(graded, budget=1)
+    counted = score.at_threshold(graded, limit).iloc[0]
+    assert limit == 0.6
+    assert (counted["tanks"], counted["found"], counted["wrong"]) == (2, 1, 1)
