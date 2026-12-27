@@ -23,6 +23,7 @@ REACH = 140.0
 FAR_UP = np.arange(-90.0, 90.1, 1.0)
 FAR_SIDE = np.arange(-45.0, 45.1, 1.0)
 FAR_GAIN = 1.3
+FAR_STRENGTH = 0.25
 
 
 @dataclass(frozen=True)
@@ -63,7 +64,7 @@ def locate(image: np.ndarray, frame: Frame, tanks: pd.DataFrame) -> rings.Placem
         return rings.Placement(0.0, 0.0, 0.0)
     near = rings.align(pictures, radii, frame.pixel)
     far = rings.align(pictures, radii, frame.pixel, FAR_UP, FAR_SIDE)
-    return far if far.strength > FAR_GAIN * near.strength else near
+    return far if far.strength > max(FAR_GAIN * near.strength, FAR_STRENGTH) else near
 
 
 def visible(
