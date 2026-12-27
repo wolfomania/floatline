@@ -18,7 +18,10 @@ MIN_PICTURE = 0.5
 GUIDE_DIAMETER = 15.0
 MIN_GUIDES = 5
 MAX_GUIDES = 80
-REACH = 90.0
+REACH = 140.0
+FAR_UP = np.arange(-90.0, 90.1, 1.0)
+FAR_SIDE = np.arange(-45.0, 45.1, 1.0)
+FAR_GAIN = 1.3
 
 
 @dataclass(frozen=True)
@@ -35,25 +38,32 @@ def boxes(frame: Frame, tanks: pd.DataFrame) -> np.ndarray:
     return np.column_stack(sides)
 
 
-def locate(image: np.ndarray, frame: Frame, tanks: pd.DataFrame) -> tuple[float, float]:
-    guides = tanks[tanks["diameter"] >= GUIDE_DIAMETER].nlargest(MAX_GUIDES, "diameter")
-    rows, cols = frame.to_pixel(guides["lon"], guides["lat"])
+def guides(image: np.ndarray, frame: Frame, tanks: pd.DataFrame) -> tuple[list, list]:
+    chosen = tanks[tanks["diameter"] >= GUIDE_DIAMETER].nlargest(MAX_GUIDES, "diameter")
+    rows, cols = frame.to_pixel(chosen["lon"], chosen["lat"])
     reach = round(REACH / frame.pixel)
     pictures, radii = [], []
-    for row, col, diameter in zip(rows, cols, guides["diameter"], strict=True):
+    for row, col, diameter in zip(rows, cols, chosen["diameter"], strict=True):
         top, left = round(row) - reach, round(col) - reach
         cutout = image[max(top, 0) : top + 2 * reach + 1, max(left, 0) : left + 2 * reach + 1]
         if cutout.shape == (2 * reach + 1, 2 * reach + 1) and (cutout > 0).mean() > MIN_PICTURE:
             level = 2.0 ** (cutout.astype("float32") / BYTES_PER_DOUBLING)
             pictures.append(rings.contrast(level, frame.pixel))
             radii.append(diameter / 2)
+    return pictures, radii
+
+
+def locate(image: np.ndarray, frame: Frame, tanks: pd.DataFrame) -> rings.Placement:
+    pictures, radii = guides(image, frame, tanks)
     if len(pictures) < MIN_GUIDES:
-        return 0.0, 0.0
-    return rings.align(pictures, radii, frame.pixel)
+        return rings.Placement(0.0, 0.0, 0.0)
+    near = rings.align(pictures, radii, frame.pixel)
+    far = rings.align(pictures, radii, frame.pixel, FAR_UP, FAR_SIDE)
+    return far if far.strength > FAR_GAIN * near.strength else near
 
 
-def move(boxes: np.ndarray, shift: tuple[float, float], pixel: float) -> np.ndarray:
-    up, side = shift[0] / pixel, shift[1] / pixel
+def move(boxes: np.ndarray, shift: rings.Placement, pixel: float) -> np.ndarray:
+    up, side = shift.up / pixel, shift.side / pixel
     return boxes + [side, -up, side, -up]
 
 

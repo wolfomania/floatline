@@ -80,7 +80,7 @@ def redraw(scene: dict) -> dict:
 @app.function(
     image=light, volumes={ROOT: volume}, cpu=2, memory=8192, timeout=900, max_containers=20
 )
-def cut_tiles(scene: dict, outlines: str) -> tuple[str, int, int]:
+def cut_tiles(scene: dict, outlines: str) -> dict:
     import io
 
     import numpy as np
@@ -106,7 +106,13 @@ def cut_tiles(scene: dict, outlines: str) -> tuple[str, int, int]:
         boxes=np.concatenate([tile.boxes for tile in tiles]) if tiles else np.empty((0, 4)),
     )
     volume.commit()
-    return scene["scene"], len(tiles), int(sum(len(tile.boxes) for tile in tiles))
+    return {
+        "scene": scene["scene"],
+        "port": scene["port"],
+        "tiles": len(tiles),
+        "boxes": sum(len(tile.boxes) for tile in tiles),
+        **{key: round(value, 3) for key, value in shift._asdict().items()},
+    }
 
 
 @app.function(
@@ -233,7 +239,7 @@ def measure(scene: dict, tanks: list[dict]) -> list[dict]:
     with ProcessPoolExecutor(8) as pool:
         pictures = dict(zip(seen, pool.map(rings.contrast, amplitude[seen]), strict=True))
         guides = sorted(seen, key=lambda index: -radius[index])[:GUIDES]
-        offset = rings.align([pictures[i] for i in guides], [radius[i] for i in guides])
+        offset = rings.align([pictures[i] for i in guides], [radius[i] for i in guides])[:2]
         jobs = [
             pool.submit(rings.read, pictures[i], radius[i], layover[i], offset, walls[i])
             for i in seen
@@ -282,11 +288,11 @@ def prepare(only: str = ""):
 def tile():
     outlines = Path("data/tanks.csv").read_text()
     chosen = [scene for scene in read("data/scenes.csv") if scene["role"] in ("train", "tune")]
-    total = 0
-    for answer in cut_tiles.starmap([(s, outlines) for s in chosen], return_exceptions=True):
-        print(answer if isinstance(answer, Exception) else "{} {} tiles {} boxes".format(*answer))
-        total += 0 if isinstance(answer, Exception) else answer[1]
-    print(total, "tiles")
+    answers = list(cut_tiles.starmap([(s, outlines) for s in chosen], return_exceptions=True))
+    failed = [repr(answer)[:200] for answer in answers if isinstance(answer, Exception)]
+    rows = [answer for answer in answers if not isinstance(answer, Exception)]
+    write("data/tiles.csv", sorted(rows, key=lambda row: row["scene"]))
+    print(sum(row["tiles"] for row in rows), "tiles from", len(rows), "images", *failed)
 
 
 @app.local_entrypoint()

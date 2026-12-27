@@ -1,6 +1,7 @@
 """Read wall height and roof level from the bright arcs of one tank."""
 
 from dataclasses import dataclass
+from typing import NamedTuple
 
 import numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates, uniform_filter1d
@@ -29,6 +30,12 @@ DRIFT_COST = 0.002
 RIVAL_GAP = 2.0
 SURE_WALL = 0.04
 SURE_ROOF = 0.3
+
+
+class Placement(NamedTuple):
+    up: float
+    side: float
+    strength: float
 
 
 @dataclass(frozen=True)
@@ -60,14 +67,18 @@ def arc(
 
 
 def align(
-    pictures: list[np.ndarray], radii: list[float], pixel: float = PIXEL
-) -> tuple[float, float]:
+    pictures: list[np.ndarray],
+    radii: list[float],
+    pixel: float = PIXEL,
+    ups: np.ndarray = SEARCH_UP,
+    sides: np.ndarray = SEARCH_SIDE,
+) -> Placement:
     total = sum(
-        arc(picture, radius, SEARCH_UP, SEARCH_SIDE, 1, pixel)
+        arc(picture, radius, ups, sides, 1, pixel)
         for picture, radius in zip(pictures, radii, strict=True)
     )
     up, side = np.unravel_index(total.argmax(), total.shape)
-    return float(SEARCH_UP[up]), float(SEARCH_SIDE[side])
+    return Placement(float(ups[up]), float(sides[side]), float(total.max() / len(pictures)))
 
 
 def lead(scores: np.ndarray, heights: np.ndarray, best: int) -> float:

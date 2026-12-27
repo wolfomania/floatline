@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from tanks import dataset
+from tanks import dataset, rings
 from tanks.frame import Frame
 
 VIEW = Frame(lon=4.15, lat=51.95, bearing=20, layover=1.4, size=1200, pixel=0.5)
@@ -21,27 +21,28 @@ def test_boxes_cover_base_and_rim():
     np.testing.assert_allclose(boxes, [[560, 532, 640, 640]], atol=0.01)
 
 
-def test_a_shifted_picture_is_located():
+@pytest.mark.parametrize("down, left", [(12, 6), (-120, 40)])
+def test_a_shifted_picture_is_located(down, left):
     rng = np.random.default_rng(2)
-    places = [(300, 300), (300, 800), (800, 300), (800, 800), (550, 550), (500, 950)]
+    places = [(320, 330), (340, 800), (800, 350), (870, 820), (560, 590), (500, 900)]
     table = tanks(*[(row, col, 30, 12, False) for row, col in places])
     rows, cols = np.indices((1200, 1200))
     image = rng.normal(90, 10, rows.shape)
     for row, col in places:
-        gap = np.hypot(rows - (row + 12), cols - (col - 6))
-        image[(np.abs(gap - 30) < 1.5) & (rows < row)] = 230
+        gap = np.hypot(rows - (row + down), cols - (col - left))
+        image[(np.abs(gap - 30) < 1.5) & (rows < row + down)] = 230
     shift = dataset.locate(image.clip(1, 255).astype("uint8"), VIEW, table)
-    assert shift == pytest.approx((-6, -3), abs=0.6)
+    assert shift[:2] == pytest.approx((-down / 2, -left / 2), abs=1)
 
 
 def test_too_few_tanks_leave_the_place_unchanged():
     assert dataset.locate(
         np.full((1200, 1200), 90, "uint8"), VIEW, tanks((600, 600, 40, 10, False))
-    ) == (0, 0)
+    ) == (0, 0, 0)
 
 
 def test_boxes_move_with_the_picture():
-    moved = dataset.move(np.array([[10, 10, 20, 20]], float), (5, -2), pixel=0.5)
+    moved = dataset.move(np.array([[10, 10, 20, 20]], float), rings.Placement(5, -2, 1), pixel=0.5)
     assert moved.tolist() == [[6, 0, 16, 10]]
 
 

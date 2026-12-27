@@ -72,7 +72,7 @@ def test_common_shift_is_found_from_several_tanks():
         drawing(radius=r, wall=w, roof=h, base=-8.5, side=3.0, seed=i)
         for i, (r, w, h) in enumerate([(20, 14, 4), (30, 18, 7), (35, 22, 15), (25, 11, 6)])
     ]
-    assert rings.align(pictures, [20, 30, 35, 25]) == pytest.approx((-8.5, 3.0), abs=0.5)
+    assert rings.align(pictures, [20, 30, 35, 25])[:2] == pytest.approx((-8.5, 3.0), abs=0.5)
 
 
 def test_volume_is_a_cylinder():
