@@ -221,6 +221,7 @@ def find(name: str, scenes: list[str]) -> list[dict]:
                 scores.append(answer.confidence)
         boxes, scores = np.concatenate(boxes), np.concatenate(scores)
         keep = tiles.merge(boxes, scores)
+        keep = keep[dataset.stand_apart(boxes[keep], scores[keep])]
         for box, score in zip(boxes[keep].round(1).tolist(), scores[keep].tolist(), strict=True):
             sides = dict(zip(("left", "top", "right", "bottom"), box, strict=True))
             rows.append({"scene": scene, **sides, "score": round(score, 4)})

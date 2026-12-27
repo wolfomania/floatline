@@ -24,6 +24,7 @@ FAR_UP = np.arange(-90.0, 90.1, 1.0)
 FAR_SIDE = np.arange(-45.0, 45.1, 1.0)
 FAR_GAIN = 1.3
 FAR_STRENGTH = 0.25
+CLOSEST = 0.7
 
 
 @dataclass(frozen=True)
@@ -95,6 +96,16 @@ def move(boxes: np.ndarray, shift: rings.Placement, pixel: float) -> np.ndarray:
 def base(found: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     radius = (found[:, 2] - found[:, 0]) / 2
     return found[:, 3] - radius, (found[:, 0] + found[:, 2]) / 2, radius
+
+
+def stand_apart(found: np.ndarray, scores: np.ndarray) -> np.ndarray:
+    row, col, radius = base(found)
+    kept = []
+    for index in np.argsort(-scores, kind="stable"):
+        gap = np.hypot(row[kept] - row[index], col[kept] - col[index])
+        if (gap >= CLOSEST * (radius[kept] + radius[index])).all():
+            kept.append(index)
+    return np.array(kept, int)
 
 
 def cut(

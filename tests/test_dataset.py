@@ -86,3 +86,9 @@ def test_coco_file_lists_every_box(tmp_path):
     content = json.loads((tmp_path / "_annotations.coco.json").read_text())
     assert content["annotations"][0]["bbox"] == [10, 20, 40, 60]
     assert (tmp_path / content["images"][0]["file_name"]).exists()
+
+
+def test_two_finds_cannot_stand_on_the_same_ground():
+    found = np.array([[0, 0, 40, 60], [10, 30, 30, 55], [42, 0, 82, 60]], float)
+    keep = dataset.stand_apart(found, np.array([0.9, 0.8, 0.7]))
+    assert keep.tolist() == [0, 2]
