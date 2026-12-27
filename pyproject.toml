@@ -10,7 +10,6 @@ dependencies = [
     "scipy>=1.15",
     "matplotlib>=3.10",
     "pillow>=11",
-    "pyarrow>=27.0.0",
 ]
 
 [dependency-groups]

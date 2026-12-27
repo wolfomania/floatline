@@ -29,6 +29,8 @@ AUGMENTATION = {
     "HorizontalFlip": {"p": 0.5},
     "RandomBrightnessContrast": {"brightness_limit": 0.15, "contrast_limit": 0.2, "p": 0.5},
     "GaussianBlur": {"blur_limit": (3, 7), "p": 0.3},
+    "GaussNoise": {"std_range": (0.02, 0.1), "p": 0.3},
+    "Affine": {"scale": (0.75, 1.3), "p": 0.5},
 }
 
 
@@ -156,7 +158,7 @@ def cut_tiles(scene: dict, outlines: str, spot: dict) -> dict:
 @app.function(
     image=heavy, volumes={ROOT: volume}, gpu="A10G", cpu=6, memory=24576, timeout=4 * 3600
 )
-def train(name: str, scenes: list[dict], epochs: int, seed: int) -> dict:
+def train(name: str, scenes: list[dict], epochs: int, seed: int, rate: float) -> dict:
     import shutil
 
     from rfdetr import RFDETRMedium
@@ -176,6 +178,8 @@ def train(name: str, scenes: list[dict], epochs: int, seed: int) -> dict:
         grad_accum_steps=1,
         num_workers=6,
         seed=seed,
+        lr=rate,
+        lr_encoder=1.5 * rate,
         multi_scale=False,
         scale_jitter=False,
         aug_config=AUGMENTATION,
@@ -372,14 +376,20 @@ def tile():
 
 
 @app.local_entrypoint()
-def learn(name: str, satellites: str = "ICEYE,Umbra", epochs: int = 20, seed: int = 0):
+def learn(
+    name: str,
+    satellites: str = "ICEYE,Umbra",
+    epochs: int = 10,
+    seed: int = 0,
+    rate: float = 3e-5,
+):
     allowed = satellites.split(",")
     chosen = [
         scene
         for scene in read("data/scenes.csv")
         if scene["role"] == "tune" or (scene["role"] == "train" and scene["satellite"] in allowed)
     ]
-    print(train.remote(name, chosen, epochs, seed))
+    print(train.remote(name, chosen, epochs, seed, rate))
 
 
 @app.local_entrypoint()

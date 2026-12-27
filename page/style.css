@@ -1,0 +1,14 @@
+@font-face { font-family: Plex; src: url(fonts/IBMPlexSansCondensed-Regular.ttf); font-weight: 400; }
+@font-face { font-family: Plex; src: url(fonts/IBMPlexSansCondensed-SemiBold.ttf); font-weight: 600; }
+:root { --ink: #0f1012; --bone: #ece8e1; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ink); color: var(--bone); font: 400 16px/1.3 Plex, "Arial Narrow", sans-serif; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+canvas { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; }
+p { position: fixed; margin: 0; text-shadow: 0 0 24px var(--ink), 0 0 6px var(--ink); }
+#caption { left: 4vw; bottom: 6vh; max-width: 60vw; font-size: clamp(28px, 3.6vw, 68px); font-weight: 600; line-height: 1.08; letter-spacing: -.01em; text-wrap: balance; opacity: 0; transition: opacity .5s; }
+#caption.on { opacity: 1; }
+#caption small { display: block; margin-top: .35em; font-size: max(15px, .42em); font-weight: 400; letter-spacing: 0; }
+#credit { right: 2vw; bottom: 2vh; font-size: clamp(12px, .9vw, 17px); opacity: .7; }
+@media (max-aspect-ratio: 1/1) {
+  #caption { left: 5vw; right: 5vw; bottom: 9vh; max-width: none; }
+  #credit { left: 5vw; right: 5vw; }
+}
