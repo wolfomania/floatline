@@ -100,6 +100,12 @@ def base(found: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return found[:, 3] - radius, (found[:, 0] + found[:, 2]) / 2, radius
 
 
+def read_finds(path: str | Path) -> pd.DataFrame:
+    finds = pd.read_csv(path)
+    row, col, radius = base(finds[["left", "top", "right", "bottom"]].to_numpy(float))
+    return finds.assign(row=row, col=col, radius=radius)
+
+
 def outline(frame: Frame, shift: rings.Placement, found: np.ndarray) -> pd.DataFrame:
     row, col, radius = base(found)
     lon, lat = frame.to_world(row + shift.up / frame.pixel, col - shift.side / frame.pixel)
@@ -148,7 +154,7 @@ def save(tiles: list[tuple[str, Tile]], folder: Path) -> None:
     images, annotations = [], []
     for scene, tile in tiles:
         name = f"{scene}_{tile.row}_{tile.col}.png"
-        Image.fromarray(tile.pixels).convert("RGB").save(folder / name)
+        Image.fromarray(tile.pixels).convert("RGB").save(folder / name, compress_level=1)
         images.append({"id": len(images), "file_name": name, "width": TILE, "height": TILE})
         for left, top, right, bottom in tile.boxes.tolist():
             annotations.append(

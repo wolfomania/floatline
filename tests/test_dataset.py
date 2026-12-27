@@ -113,3 +113,10 @@ def test_two_finds_cannot_stand_on_the_same_ground():
     found = np.array([[0, 0, 40, 60], [10, 30, 30, 55], [42, 0, 82, 60]], float)
     keep = dataset.stand_apart(found, np.array([0.9, 0.8, 0.7]))
     assert keep.tolist() == [0, 2]
+
+
+def test_finds_are_read_with_their_base_circle(tmp_path):
+    path = tmp_path / "finds.csv"
+    path.write_text("scene,left,top,right,bottom,score\na,10,0,30,50,0.9\n")
+    find = dataset.read_finds(path).iloc[0]
+    assert (find["row"], find["col"], find["radius"]) == (40, 20, 10)
