@@ -20,6 +20,8 @@ WALLS = np.arange(8.0, 32.01, 0.25)
 HIGHEST = 34.0
 LOWEST_ROOF = 0.5
 RIM_GAP = 1.0
+SHELL_INSET = 1.5
+ROOF_RING = 0.55
 
 GIRDER_DEPTH = 1.2
 BASE_WEIGHT, GIRDER_WEIGHT, RIM_WEIGHT = 0.5, 0.35, 0.25
@@ -102,9 +104,11 @@ def read(
         ladder = np.maximum(ladder, score.max((0, 2)))
         place = np.unravel_index(score.argmax(), score.shape)
         if best is None or score[place] > best[0]:
-            best = (float(score[place]), wider, *place, back[:, place[2]])
-    _, wider, low, high, across, far = best
+            best = (float(score[place]), wider, *place)
+    _, wider, low, high, across = best
     wall = float(walls[high])
+    side = offset[1] + SIDEWAYS[across : across + 1]
+    far = arc(picture, radius + wider - SHELL_INSET, offset[0] + ups, side, -1)[:, 0]
     levels = np.arange(LOWEST_ROOF, wall - RIM_GAP, 0.1)
     strength = np.interp(BASES[low] + layover * levels, ups, far)
     top = int(strength.argmax())
@@ -113,7 +117,7 @@ def read(
         side=float(SIDEWAYS[across]),
         radius=float(radius + wider),
         wall=wall,
-        roof=float(levels[top]),
+        roof=float(max(levels[top] - ROOF_RING, 0)),
         wall_margin=lead(ladder, walls, high),
         roof_margin=lead(strength, levels, top),
     )

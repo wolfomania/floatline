@@ -13,9 +13,9 @@ def drawing(radius=30.0, wall=18.0, roof=7.0, layover=1.4, base=0.0, side=0.0, s
     angle = np.radians(np.linspace(-75, 75, 2000))
     middle = (SIZE - 1) / 2
 
-    def draw(shift, sign, strength):
-        rows = middle - (base + shift + sign * radius * np.cos(angle)) / PIXEL
-        cols = middle + (side + radius * np.sin(angle)) / PIXEL
+    def draw(shift, sign, strength, inset=0.0):
+        rows = middle - (base + shift + sign * (radius - inset) * np.cos(angle)) / PIXEL
+        cols = middle + (side + (radius - inset) * np.sin(angle)) / PIXEL
         for step in (-1, 0, 1):
             picture[np.rint(rows).astype(int) + step, np.rint(cols).astype(int)] += strength
 
@@ -23,20 +23,20 @@ def drawing(radius=30.0, wall=18.0, roof=7.0, layover=1.4, base=0.0, side=0.0, s
     draw(layover * (wall - rings.GIRDER_DEPTH), 1, 8)
     draw(layover * wall, -1, 4)
     if roof is not None:
-        draw(layover * roof, -1, 8)
+        draw(layover * (roof + rings.ROOF_RING), -1, 8, rings.SHELL_INSET)
     return rings.contrast(picture)
 
 
 def test_wall_and_roof_heights_are_recovered():
     reading = rings.read(drawing(), radius=30, layover=1.4)
     assert reading.wall == pytest.approx(18, abs=0.5)
-    assert reading.roof == pytest.approx(7, abs=0.5)
+    assert reading.roof == pytest.approx(7, abs=0.3)
 
 
 def test_a_shifted_picture_gives_the_same_heights():
     reading = rings.read(drawing(base=1.5), radius=30, layover=1.4)
     assert reading.wall == pytest.approx(18, abs=0.5)
-    assert reading.roof == pytest.approx(7, abs=0.5)
+    assert reading.roof == pytest.approx(7, abs=0.3)
 
 
 def test_a_wrong_map_width_is_corrected():
