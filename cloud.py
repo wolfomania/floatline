@@ -30,8 +30,6 @@ AUGMENTATION = {
     "HorizontalFlip": {"p": 0.5},
     "RandomBrightnessContrast": {"brightness_limit": 0.15, "contrast_limit": 0.2, "p": 0.5},
     "GaussianBlur": {"blur_limit": (3, 7), "p": 0.3},
-    "GaussNoise": {"std_range": (0.02, 0.1), "p": 0.3},
-    "Affine": {"scale": (0.75, 1.3), "p": 0.5},
 }
 
 
@@ -185,7 +183,7 @@ def train(name: str, scenes: list[dict], epochs: int, seed: int, rate: float) ->
         scale_jitter=False,
         aug_config=AUGMENTATION,
         early_stopping=True,
-        early_stopping_patience=6,
+        early_stopping_patience=3,
         tensorboard=False,
         progress_bar=None,
     )
@@ -411,7 +409,7 @@ def learn(
     satellites: str = "ICEYE,Umbra",
     epochs: int = 10,
     seed: int = 0,
-    rate: float = 3e-5,
+    rate: float = 1e-4,
 ):
     allowed = satellites.split(",")
     chosen = [
