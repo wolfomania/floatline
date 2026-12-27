@@ -1,0 +1,111 @@
+"""Read wall height and roof level from the bright arcs of one tank."""
+
+from dataclasses import dataclass
+
+import numpy as np
+from scipy.ndimage import gaussian_filter, map_coordinates, uniform_filter1d
+
+PIXEL = 0.25
+HALF_ANGLE = 60
+BACKGROUND = 8.0
+CLIP = (-1.0, 2.0)
+SEARCH_UP = np.arange(-16.0, 16.1, 0.5)
+SEARCH_SIDE = np.arange(-10.0, 10.1, 0.5)
+
+STEP = 0.25
+BASES = np.arange(-6.0, 6.01, STEP)
+SIDEWAYS = np.arange(-3.0, 3.01, 0.5)
+WIDER = np.arange(-1.0, 1.01, 0.5)
+WALLS = np.arange(8.0, 32.01, 0.25)
+HIGHEST = 34.0
+LOWEST_ROOF = 0.5
+RIM_GAP = 1.0
+
+GIRDER_DEPTH = 1.2
+BASE_WEIGHT, GIRDER_WEIGHT, RIM_WEIGHT = 0.5, 0.35, 0.25
+DRIFT_COST = 0.002
+RIVAL_GAP = 2.0
+
+
+@dataclass(frozen=True)
+class Reading:
+    base: float
+    side: float
+    radius: float
+    wall: float
+    roof: float
+    wall_margin: float
+    roof_margin: float
+
+
+def contrast(amplitude: np.ndarray) -> np.ndarray:
+    level = np.log(gaussian_filter(amplitude.astype(float), 1.0) + 1e-3)
+    local = uniform_filter1d(level, round(BACKGROUND / PIXEL), axis=0)
+    return np.clip(level - local, *CLIP)
+
+
+def arc(picture: np.ndarray, radius: float, up, side, sign: int) -> np.ndarray:
+    angle = np.radians(np.arange(-HALF_ANGLE, HALF_ANGLE + 1, 3))
+    middle = (picture.shape[0] - 1) / 2
+    shift, across, phi = np.meshgrid(up, side, angle, indexing="ij")
+    row = middle - (shift + sign * radius * np.cos(phi)) / PIXEL
+    col = middle + (across + radius * np.sin(phi)) / PIXEL
+    return map_coordinates(picture, [row, col], order=1, mode="nearest").mean(2)
+
+
+def align(pictures: list[np.ndarray], radii: list[float]) -> tuple[float, float]:
+    total = sum(
+        arc(picture, radius, SEARCH_UP, SEARCH_SIDE, 1)
+        for picture, radius in zip(pictures, radii, strict=True)
+    )
+    up, side = np.unravel_index(total.argmax(), total.shape)
+    return float(SEARCH_UP[up]), float(SEARCH_SIDE[side])
+
+
+def lead(scores: np.ndarray, heights: np.ndarray, best: int) -> float:
+    rivals = np.abs(heights - heights[best]) > RIVAL_GAP
+    return float(scores[best] - scores[rivals].max()) if rivals.any() else float(scores[best])
+
+
+def read(
+    picture: np.ndarray, radius: float, layover: float, offset: tuple[float, float] = (0, 0)
+) -> Reading:
+    ups = np.arange(BASES[0], BASES[-1] + layover * HIGHEST + STEP, STEP)
+    start = np.arange(len(BASES))[:, None]
+    girder = start + np.rint(layover * (WALLS - GIRDER_DEPTH) / STEP).astype(int)
+    rim = start + np.rint(layover * WALLS / STEP).astype(int)
+    drift = DRIFT_COST * BASES[:, None, None] ** 2 + DRIFT_COST * SIDEWAYS**2
+    best, ladder = None, np.full(len(WALLS), -np.inf)
+    for wider in WIDER:
+        front, back = (
+            arc(picture, radius + wider, offset[0] + ups, offset[1] + SIDEWAYS, sign)
+            for sign in (1, -1)
+        )
+        score = (
+            BASE_WEIGHT * front[start]
+            + GIRDER_WEIGHT * front[girder]
+            + RIM_WEIGHT * back[rim]
+            - drift
+        )
+        ladder = np.maximum(ladder, score.max((0, 2)))
+        place = np.unravel_index(score.argmax(), score.shape)
+        if best is None or score[place] > best[0]:
+            best = (float(score[place]), wider, *place, back[:, place[2]])
+    _, wider, low, high, across, far = best
+    wall = float(WALLS[high])
+    levels = np.arange(LOWEST_ROOF, wall - RIM_GAP, 0.1)
+    strength = np.interp(BASES[low] + layover * levels, ups, far)
+    top = int(strength.argmax())
+    return Reading(
+        base=float(BASES[low]),
+        side=float(SIDEWAYS[across]),
+        radius=float(radius + wider),
+        wall=wall,
+        roof=float(levels[top]),
+        wall_margin=lead(ladder, WALLS, high),
+        roof_margin=lead(strength, levels, top),
+    )
+
+
+def volume(radius: float, height: float) -> float:
+    return float(np.pi * radius**2 * height)
