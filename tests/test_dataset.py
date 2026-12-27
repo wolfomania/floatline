@@ -13,7 +13,7 @@ VIEW = Frame(lon=4.15, lat=51.95, bearing=20, layover=1.4, size=1200, pixel=0.5)
 def tanks(*rows):
     table = pd.DataFrame(rows, columns=["row", "col", "diameter", "height", "is_water"])
     lon, lat = VIEW.to_world(table["row"], table["col"])
-    return table.assign(lon=lon, lat=lat)
+    return table.assign(osm_id=[f"w{index}" for index in table.index], lon=lon, lat=lat)
 
 
 def test_boxes_cover_base_and_rim():
@@ -39,6 +39,17 @@ def test_too_few_tanks_leave_the_place_unchanged():
     assert dataset.locate(
         np.full((1200, 1200), 90, "uint8"), VIEW, tanks((600, 600, 40, 10, False))
     ) == (0, 0, 0)
+
+
+def test_only_tanks_inside_the_picture_are_visible():
+    image = np.full((1200, 1200), 90, "uint8")
+    image[:, :500] = 0
+    table = tanks((600, 700, 40, 10, False), (600, 300, 40, 10, False), (300, 900, 15, 10, False))
+    seen = dataset.visible(image, VIEW, table, rings.Placement(5, -2, 1))
+    assert seen[["row", "col"]].to_numpy() == pytest.approx(
+        np.array([[590, 696], [290, 896]]), abs=1
+    )
+    assert seen["counts"].tolist() == [True, False]
 
 
 def test_boxes_move_with_the_picture():

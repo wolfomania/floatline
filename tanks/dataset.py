@@ -14,6 +14,7 @@ from tanks.render import BYTES_PER_DOUBLING
 from tanks.tiles import TILE, area, clip, corners, typical_height
 
 SMALLEST = 8.0
+COUNTED = 20.0
 MIN_PICTURE = 0.5
 GUIDE_DIAMETER = 15.0
 MIN_GUIDES = 5
@@ -60,6 +61,26 @@ def locate(image: np.ndarray, frame: Frame, tanks: pd.DataFrame) -> rings.Placem
     near = rings.align(pictures, radii, frame.pixel)
     far = rings.align(pictures, radii, frame.pixel, FAR_UP, FAR_SIDE)
     return far if far.strength > FAR_GAIN * near.strength else near
+
+
+def visible(
+    image: np.ndarray, frame: Frame, tanks: pd.DataFrame, shift: rings.Placement
+) -> pd.DataFrame:
+    rows, cols = frame.to_pixel(tanks["lon"], tanks["lat"])
+    table = pd.DataFrame(
+        {
+            "osm_id": tanks["osm_id"].to_numpy(),
+            "row": np.round(rows - shift.up / frame.pixel, 1),
+            "col": np.round(cols + shift.side / frame.pixel, 1),
+            "radius": np.round(tanks["diameter"].to_numpy() / 2 / frame.pixel, 1),
+            "counts": ((tanks["diameter"] >= COUNTED) & ~tanks["is_water"]).to_numpy(),
+        }
+    )
+    inside = table[["row", "col"]].ge(0).all(axis=1) & table[["row", "col"]].lt(frame.size).all(
+        axis=1
+    )
+    table = table[inside]
+    return table[image[table["row"].astype(int), table["col"].astype(int)] > 0]
 
 
 def move(boxes: np.ndarray, shift: rings.Placement, pixel: float) -> np.ndarray:

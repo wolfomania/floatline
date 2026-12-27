@@ -3,8 +3,6 @@
 import numpy as np
 import pandas as pd
 
-LARGE = 20.0
-
 
 def match(tanks: pd.DataFrame, finds: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
     places = tanks[["row", "col"]].to_numpy(float)

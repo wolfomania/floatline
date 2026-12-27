@@ -78,22 +78,21 @@ def redraw(scene: dict) -> dict:
 
 
 @app.function(image=light, cpu=4, memory=8192, timeout=1800)
-def north_up(scene: dict, lon: float, lat: float, size: int, pixel: float) -> bytes:
+def draw(scene: dict, view: dict) -> bytes:
     from tanks.frame import Frame
     from tanks.render import render
     from tanks.terrain import Ground
 
     box = tuple(float(scene[side]) for side in ("west", "south", "east", "north"))
-    frame = Frame(lon, lat, bearing=0, layover=0, size=size, pixel=pixel)
     target = Path("/tmp/picture.tif")
-    render(f"/vsicurl/{scene['url']}", box, Ground(box), target, frame)
+    render(f"/vsicurl/{scene['url']}", box, Ground(box), target, Frame(**view))
     return target.read_bytes()
 
 
 @app.function(
     image=light, volumes={ROOT: volume}, cpu=2, memory=8192, timeout=900, max_containers=20
 )
-def place(scene: dict, outlines: str) -> dict:
+def place(scene: dict, outlines: str) -> tuple[dict, list[dict]]:
     import io
 
     import pandas as pd
@@ -104,13 +103,17 @@ def place(scene: dict, outlines: str) -> dict:
     with rasterio.open(ROOT / "scenes" / f"{scene['scene']}.tif") as source:
         image = source.read(1)
     tanks = pd.read_csv(io.StringIO(outlines))
-    found = dataset.locate(image, load_frame(scene["scene"]), tanks)
-    return {
+    frame = load_frame(scene["scene"])
+    found = dataset.locate(image, frame, tanks)
+    spot = {
         "scene": scene["scene"],
         "port": scene["port"],
         "role": scene["role"],
+        "area_km2": round(float((image > 0).sum()) * frame.pixel**2 / 1e6, 2),
         **found._asdict(),
     }
+    seen = dataset.visible(image, frame, tanks, found).to_dict("records")
+    return spot, [{"scene": scene["scene"], **tank} for tank in seen]
 
 
 @app.function(
@@ -346,8 +349,12 @@ def sort_out(answers: list) -> list[dict]:
 def align():
     outlines = Path("data/tanks.csv").read_text()
     chosen = [scene for scene in read("data/scenes.csv") if scene["role"] != "measure"]
-    rows = sort_out(list(place.map(chosen, kwargs={"outlines": outlines}, return_exceptions=True)))
-    write("data/places.csv", sorted(rows, key=lambda row: row["scene"]))
+    answers = sort_out(
+        list(place.map(chosen, kwargs={"outlines": outlines}, return_exceptions=True))
+    )
+    answers.sort(key=lambda answer: answer[0]["scene"])
+    write("data/places.csv", [spot for spot, _ in answers])
+    write("data/visible.csv", [tank for _, seen in answers for tank in seen])
 
 
 @app.local_entrypoint()
@@ -384,14 +391,18 @@ def search(name: str, role: str):
 
 
 @app.local_entrypoint()
-def picture(only: str, lon: float, lat: float, size: int = 4096, pixel: float = 1.0):
-    chosen = [scene for scene in read("data/scenes.csv") if re.search(only, scene["scene"])]
-    view = {"lon": lon, "lat": lat, "size": size, "pixel": pixel}
-    for scene, picture in zip(chosen, north_up.map(chosen, kwargs=view), strict=True):
-        target = Path("cache/pictures") / f"{scene['scene']}.tif"
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(picture)
-        print(target.name, round(len(picture) / 1e6), "MB")
+def picture(
+    only: str, name: str, lon: float, lat: float, size: int = 4096, pixel: float = 1.0, up: str = ""
+):
+    bearings = {row["scene"]: float(row["bearing"]) for row in read("data/frames.csv")}
+    for scene in read("data/scenes.csv"):
+        if re.search(only, scene["scene"]):
+            bearing = bearings[scene["scene"]] if up == "satellite" else 0
+            view = dict(lon=lon, lat=lat, bearing=bearing, layover=0, size=size, pixel=pixel)
+            target = Path("cache/pictures") / f"{name}_{scene['scene']}.tif"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(draw.remote(scene, view))
+            print(target)
 
 
 @app.local_entrypoint()
