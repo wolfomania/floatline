@@ -20,13 +20,13 @@ const thin = (pen, pixels) => {
   return (pixels * Math.min(devicePixelRatio, 2)) / Math.hypot(a, b);
 };
 
-export function drawMark(pen, story, tank, year, strength) {
+export function drawMark(pen, story, [x, y, radius, lift], year, strength) {
   if (strength <= 0) return;
-  const [x, y] = place(story, tank, year, tank.wall / 2);
+  const [east, south] = towards(story, year);
   pen.lineWidth = thin(pen, 2);
   pen.strokeStyle = `rgba(${ORANGE}, ${strength})`;
   pen.beginPath();
-  pen.arc(x, y, (tank.radius + 14) * (1.6 - 0.6 * strength), 0, FULL);
+  pen.arc(x + (east * lift) / 2, y + (south * lift) / 2, (radius + lift / 2) * (1.6 - 0.6 * strength), 0, FULL);
   pen.stroke();
 }
 
@@ -34,7 +34,7 @@ export function drawRing(pen, story, tank, year, height, strength, label) {
   if (strength <= 0) return;
   const roof = label === "roof";
   const radius = roof ? tank.radius - story.inset : tank.radius;
-  const [x, y] = place(story, tank, year, height);
+  const [x, y] = place(story, tank, year, roof ? height + story.ring : height);
   const up = (story.bearing[year] * Math.PI) / 180 - Math.PI / 2;
   pen.lineWidth = thin(pen, roof ? 4 : 2.5);
   pen.strokeStyle = `rgba(${roof ? ORANGE : BONE}, .95)`;
@@ -51,13 +51,13 @@ export function drawCylinder(pen, story, tank, year, height, strength) {
   const roof = place(story, tank, year, height);
   const rim = place(story, tank, year, tank.wall);
   pen.globalAlpha = strength;
-  pen.fillStyle = `rgba(${ORANGE}, .45)`;
+  pen.fillStyle = `rgba(${ORANGE}, .36)`;
   pen.beginPath();
   pen.arc(...base, radius, up + Math.PI / 2, up - Math.PI / 2);
   pen.arc(...roof, radius, up - Math.PI / 2, up + Math.PI / 2);
   pen.closePath();
   pen.fill();
-  pen.fillStyle = `rgba(${ORANGE}, .55)`;
+  pen.fillStyle = `rgba(${ORANGE}, .44)`;
   pen.beginPath();
   pen.arc(...roof, radius, 0, FULL);
   pen.fill();

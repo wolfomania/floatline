@@ -8,11 +8,14 @@ import pandas as pd
 import rasterio
 from PIL import Image
 
-from tanks import patches, rings
+from tanks import dataset, patches, rings, score
 from tanks.frame import Frame
 
 PAGE = Path(__file__).parent
+DATA = PAGE.parent / "data"
 CACHE = PAGE.parent / "cache"
+RESULTS = PAGE.parent / "results"
+WRONG_PER_100_KM2 = 100
 MAP = Frame(4.1565, 51.9425, bearing=0, layover=0, size=4096, pixel=1.0)
 CROP = (0, 250, 3700, 3150)
 CLOSE = (174, 424, 1874, 1624)
@@ -45,10 +48,34 @@ def place(row, frame: pd.Series, outline: pd.Series) -> list[float]:
     return [round(float(x) - CROP[0], 1), round(float(y) - CROP[1], 1)]
 
 
+def finds(role: str) -> pd.DataFrame:
+    return dataset.read_finds(RESULTS / f"finds_{role}.csv")
+
+
+def limit() -> float:
+    places = pd.read_csv(DATA / "places.csv")
+    visible = pd.read_csv(DATA / "visible.csv")
+    graded = score.grade(places[places["role"] == "tune"], visible, finds("tune"))
+    return score.threshold(graded, WRONG_PER_100_KM2)
+
+
+def marks(role: str, scene: str, frame: pd.Series) -> list[list[float]]:
+    table = finds(role)
+    sure = table[(table["scene"] == scene) & (table["score"] > limit())]
+    view = Frame(**frame[["lon", "lat", "bearing", "layover", "size", "pixel"]])
+    y, x = MAP.to_pixel(*view.to_world(sure["row"], sure["col"]))
+    lift = (sure["bottom"] - sure["top"] - 2 * sure["radius"]) * view.pixel
+    marks = np.column_stack([x - CROP[0], y - CROP[1], sure["radius"] * view.pixel, lift])
+    left, top, right, bottom = CROP
+    inside = (marks[:, 0] > 0) & (marks[:, 0] < right - left)
+    inside &= (marks[:, 1] > 0) & (marks[:, 1] < bottom - top)
+    return marks[inside].round(1).tolist()
+
+
 def main():
-    frames = pd.read_csv(PAGE.parent / "data/frames.csv", index_col="scene")
-    outlines = pd.read_csv(PAGE.parent / "data/tanks.csv", index_col="osm_id")
-    readings = pd.read_csv(CACHE / "europoort3_read_settled.csv")
+    frames = pd.read_csv(DATA / "frames.csv", index_col="scene")
+    outlines = pd.read_csv(DATA / "tanks.csv", index_col="osm_id")
+    readings = pd.read_csv(RESULTS / "levels_europoort.csv")
     tanks: dict[str, dict] = {}
     for year, scene in YEARS.items():
         for name, box, quality in (("harbour", CROP, 62), ("tank", CLOSE, 75)):
@@ -56,11 +83,10 @@ def main():
             picture(f"{name}_{scene}").crop(box).save(target, quality=quality, method=6)
         for row in readings[readings["scene"] == scene].itertuples():
             tank = tanks.setdefault(row.osm_id, {"radius": row.radius, "wall": row.wall})
-            clear = row.roof_margin >= rings.SURE_ROOF and row.wall - row.roof > rings.RIM_BAND
             tank[year] = {
                 "at": place(row, frames.loc[scene], outlines.loc[row.osm_id]),
                 "layover": row.layover,
-                "roof": round(row.roof, 1) if clear else None,
+                "roof": round(row.roof, 1) if row.shows_roof else None,
             }
     y, x = MAP.to_pixel(outlines.lon[EXAMPLE], outlines.lat[EXAMPLE])
     story = {
@@ -72,6 +98,8 @@ def main():
             "metres": [(CLOSE[2] - CLOSE[0]) / 4, (CLOSE[3] - CLOSE[1]) / 4],
         },
         "inset": rings.SHELL_INSET,
+        "ring": rings.ROOF_RING,
+        "found": marks("check", YEARS["2026"], frames.loc[YEARS["2026"]]),
         "tanks": tanks,
     }
     (PAGE / "assets" / "story.json").write_text(json.dumps(story))
