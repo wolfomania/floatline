@@ -25,3 +25,22 @@ def found_at(hits: np.ndarray, wrong: np.ndarray, area_km2: float, budget: float
     ordered = np.sort(wrong)[::-1]
     threshold = ordered[allowed] if allowed < len(ordered) else -np.inf
     return float(np.mean(np.nan_to_num(hits, nan=-np.inf) > threshold))
+
+
+def grade(places: pd.DataFrame, visible: pd.DataFrame, finds: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    for place in places.itertuples():
+        tanks = visible[visible["scene"] == place.scene]
+        found = finds[finds["scene"] == place.scene]
+        hits, wrong = match(tanks, found)
+        rows.append({"scene": place.scene, "port": place.port, "hits": hits, "wrong": wrong})
+    return pd.DataFrame(rows).assign(area_km2=places["area_km2"].to_numpy())
+
+
+def recall(graded: pd.DataFrame, budget: float) -> float:
+    return found_at(
+        np.concatenate(graded["hits"].tolist()),
+        np.concatenate(graded["wrong"].tolist()),
+        graded["area_km2"].sum(),
+        budget,
+    )

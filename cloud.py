@@ -385,9 +385,13 @@ def learn(name: str, satellites: str = "ICEYE,Umbra", epochs: int = 20, seed: in
 @app.local_entrypoint()
 def search(name: str, role: str):
     chosen = [scene["scene"] for scene in read("data/scenes.csv") if scene["role"] == role]
-    rows = [row for part in find.starmap([(name, [scene]) for scene in chosen]) for row in part]
+    if name == "simple":
+        answers = list(find_simply.map(chosen, return_exceptions=True))
+    else:
+        answers = list(find.starmap([(name, [s]) for s in chosen], return_exceptions=True))
+    rows = [row for part in sort_out(answers) for row in part]
     write(f"cache/finds_{name}_{role}.csv", rows)
-    print(len(rows), "boxes in", len(chosen), "images")
+    print(len(rows), "boxes")
 
 
 @app.local_entrypoint()

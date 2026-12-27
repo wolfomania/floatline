@@ -48,3 +48,12 @@ def test_share_found_at_a_wrong_box_budget():
 
 def test_share_found_when_nothing_is_wrong():
     assert score.found_at(np.array([0.2, np.nan]), np.empty(0), 10, 1) == pytest.approx(0.5)
+
+
+def test_recall_pools_all_images():
+    places = pd.DataFrame({"scene": ["a", "b"], "port": ["x", "y"], "area_km2": [50.0, 50.0]})
+    visible = truth((100, 100, 20, True), (100, 100, 20, True)).assign(scene=["a", "b"])
+    finds = found((100, 100, 0.9), (300, 300, 0.8), (100, 100, 0.7)).assign(scene=["a", "a", "b"])
+    graded = score.grade(places, visible, finds)
+    assert score.recall(graded, budget=0) == 0.5
+    assert score.recall(graded, budget=1) == 1.0
