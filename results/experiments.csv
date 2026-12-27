@@ -2,3 +2,4 @@ run,training_images,labels,learning_rate,tianjin_20,tianjin_100,rotterdam_20,rot
 ring search,,,,5,17,0,4
 iceye,ICEYE,map,1e-4,79,83,80,90
 iceye_low_rate,ICEYE,map,3e-5,58,75,83,89
+iceye_umbra,"ICEYE, Umbra",map,1e-4,60,85,87,93
