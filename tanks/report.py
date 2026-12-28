@@ -37,11 +37,15 @@ WINDOW_M = 1000
 STEP_M = 100
 CROP_PIXELS = 800
 EXAMPLE_BUDGET = 100
+EXAMPLE_RUN = "iceye_umbra_more_labels"
+MODAL_GPU = "NVIDIA A10G (Modal)"
+MODAL_SETTINGS = {"precision": "bf16", "workers": 6}
 AUGMENTATIONS = {
     "HorizontalFlip": "flip",
     "RandomBrightnessContrast": "brightness",
     "GaussianBlur": "blur",
     "GaussNoise": "noise",
+    "AdditiveNoise": "speckle",
     "Affine": "scale",
 }
 
@@ -292,7 +296,7 @@ def dump(record: dict) -> str:
 
 def score_records(scenes: Path):
     places, visible = committed("data/places.csv"), committed("data/visible.csv")
-    latest = None
+    example = None
     for record in read_records():
         name = record.get("volume_name", "simple" if not record["satellites"] else record["run"])
         paths = {port: ROOT / "cache" / f"finds_{name}_{role}.csv" for port, role in PORTS.items()}
@@ -310,11 +314,11 @@ def score_records(scenes: Path):
             )
         path = RECORDS / f"{record['run'].replace(' ', '_')}.json"
         path.write_text(dump(record))
-        latest = record if scored else latest
+        example = record if record["run"] == EXAMPLE_RUN else example
         print(record["run"])
-    if latest and scenes.is_dir():
+    if example and scenes.is_dir():
         DOCS.mkdir(exist_ok=True)
-        example_boxes(places, visible, latest, scenes).to_csv(EXAMPLES, index=False)
+        example_boxes(places, visible, example, scenes).to_csv(EXAMPLES, index=False)
 
 
 def read_records() -> list[dict]:
@@ -363,6 +367,14 @@ def encoder_ratio(record: dict) -> float | None:
     return round(high / low, 2) if low and high else None
 
 
+def hardware(key: str):
+    def read(record: dict):
+        known = MODAL_SETTINGS[key] if record.get("gpu") == MODAL_GPU else None
+        return record.get("settings", {}).get(key, known)
+
+    return read
+
+
 def phrase(text: str, default=None):
     return lambda value: "" if value == default else text.format(value)
 
@@ -384,6 +396,9 @@ SHARED = [
     ("share of empty tiles", setting("empty_share"), phrase("share of empty tiles {}")),
     ("held-out half", lambda r: r.get("fold"), phrase("held-out half {}")),
     ("GPU", lambda r: r.get("gpu"), phrase("{}")),
+    ("mixed precision", hardware("precision"), phrase("{} mixed precision")),
+    ("data workers", hardware("workers"), phrase("{} data workers")),
+    ("Python", lambda r: r.get("software", {}).get("python"), phrase("Python {}")),
     ("rfdetr", lambda r: r.get("software", {}).get("rfdetr"), phrase("rfdetr {}")),
 ]
 
@@ -654,9 +669,11 @@ def draw(records: list[dict]):
     pictures.precision_recall(records, DOCS / "precision_recall.png")
     pictures.by_diameter(records, DOCS / "by_diameter.png")
     paint = pictures.colours(records)
-    for record in records:
-        if record.get("scores", {}).get("training_ports"):
-            pictures.seen_unseen(record, paint[record["run"]], DOCS / "seen_unseen.png")
+    for name, members in pictures.groups(records):
+        members = [m for m in members if m.get("scores", {}).get("training_ports")]
+        if members:
+            colour = paint[members[0]["run"]]
+            pictures.seen_unseen(members, name, colour, DOCS / "seen_unseen.png")
             break
     roof = read_roof()
     if roof:

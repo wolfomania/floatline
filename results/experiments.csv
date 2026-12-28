@@ -5,3 +5,4 @@ iceye_low_rate,ICEYE,map,3e-5,59,76,86,90
 iceye_umbra,"ICEYE, Umbra",map,1e-4,70,91,92,93
 iceye_more_labels,ICEYE,"map, missing tanks",1e-4,63,75,87,90
 iceye_umbra_more_labels,"ICEYE, Umbra","map, missing tanks",1e-4,75,89,91,92
+iceye_umbra_more_labels_speckle,"ICEYE, Umbra","map, missing tanks",1e-4,77,91,90,92

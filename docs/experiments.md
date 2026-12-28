@@ -15,6 +15,7 @@ Share of mapped tanks found against allowed wrong boxes, log scale.
 | iceye_umbra | 69.7 | 85.1 | 91.4 | 84.8 | 91.2 | 72.8 | 93.1 |
 | iceye_more_labels | 62.9 | 74.9 | 75.4 | 73.5 | 86.3 | 70.0 | 84.0 |
 | iceye_umbra_more_labels | 75.4 | 81.7 | 89.1 | 83.8 | 91.3 | 71.2 | 92.0 |
+| iceye_umbra_more_labels_speckle | 77.1 | 90.3 | 91.4 | 88.9 | 92.0 | 83.1 | 92.6 |
 
 ### Rotterdam: 314 tanks, 74.98 km²
 | run | found 20 | found 50 | found 100 | found 20-100 | AP | precision 0.5 | recall 0.5 |
@@ -25,6 +26,7 @@ Share of mapped tanks found against allowed wrong boxes, log scale.
 | iceye_umbra | 92.0 | 92.7 | 92.7 | 92.5 | 93.5 | 95.4 | 91.7 |
 | iceye_more_labels | 86.9 | 88.2 | 90.4 | 88.7 | 91.4 | 84.3 | 89.2 |
 | iceye_umbra_more_labels | 91.4 | 92.0 | 92.0 | 91.9 | 93.0 | 91.4 | 91.7 |
+| iceye_umbra_more_labels_speckle | 90.4 | 91.4 | 92.4 | 91.9 | 93.3 | 92.6 | 91.4 |
 
 ![precision recall](precision_recall.png)
 Best precision at that recall or higher, over the full development images.
@@ -41,17 +43,19 @@ Share found at 100 wrong boxes per 100 km², Tianjin and Rotterdam pooled.
 | iceye_umbra | 81.4 | 95.2 | 99.5 | 3.92 | 1.2 |
 | iceye_more_labels | 65.4 | 91.3 | 99.0 | 3.63 | 1.25 |
 | iceye_umbra_more_labels | 78.8 | 95.2 | 99.5 | 3.54 | 1.1 |
+| iceye_umbra_more_labels_speckle | 81.4 | 94.4 | 99.5 | 3.71 | 1.2 |
 
 ## Configuration
-All trained runs: RF-DETR Medium, pretrained rf-detr-medium.pth, 576 px, batch 16, optimizer adamw, encoder rate 1.5 times the learning rate, weight decay 0.0001, EMA decay 0.993, seed 0, NVIDIA A10G (Modal), rfdetr 1.14.1. The ring search has no training.
+All trained runs: RF-DETR Medium, pretrained rf-detr-medium.pth, 576 px, batch 16, optimizer adamw, encoder rate 1.5 times the learning rate, weight decay 0.0001, EMA decay 0.993, seed 0, rfdetr 1.14.1. The ring search has no training.
 
-| run | start (UTC) | satellites | images | tiles | boxes | labels | learning rate | augmentation (p) | epoch limit | patience | minutes |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| iceye | 2026-12-27 20:48 | ICEYE | 43 | 2175 | 6331 | map | 1e-4 | flip (0.5), brightness (0.5), blur (0.3) | 30 | 6 | 7.2 |
-| iceye_low_rate | 2026-12-27 20:59 | ICEYE | 43 | 2175 | 6331 | map | 3e-5 | flip (0.5), brightness (0.5), blur (0.3), noise (0.3), scale 0.75-1.3 (0.5) | 15 | 6 | 11.2 |
-| iceye_umbra | 2026-12-27 20:57 | ICEYE, Umbra | 73 | 8500 | 45638 | map | 1e-4 | flip (0.5), brightness (0.5), blur (0.3) | 10 | 6 | 30.5 |
-| iceye_more_labels | 2026-12-27 22:56 | ICEYE | 43 | 2656 | 7038 | map + missing tanks | 1e-4 | flip (0.5), brightness (0.5), blur (0.3) | 10 | 3 | 8.6 |
-| iceye_umbra_more_labels | 2026-12-27 23:05 | ICEYE, Umbra | 73 | 9480 | 48573 | map + missing tanks | 1e-4 | flip (0.5), brightness (0.5), blur (0.3) | 10 | 3 | 21.1 |
+| run | start (UTC) | satellites | images | tiles | boxes | labels | learning rate | augmentation (p) | epoch limit | patience | minutes | GPU | mixed precision | data workers | Python |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| iceye | 2026-12-27 20:48 | ICEYE | 43 | 2175 | 6331 | map | 1e-4 | flip (0.5), brightness (0.5), blur (0.3) | 30 | 6 | 7.2 | NVIDIA A10G (Modal) | bf16 | 6 | 3.12 |
+| iceye_low_rate | 2026-12-27 20:59 | ICEYE | 43 | 2175 | 6331 | map | 3e-5 | flip (0.5), brightness (0.5), blur (0.3), noise (0.3), scale 0.75-1.3 (0.5) | 15 | 6 | 11.2 | NVIDIA A10G (Modal) | bf16 | 6 | 3.12 |
+| iceye_umbra | 2026-12-27 20:57 | ICEYE, Umbra | 73 | 8500 | 45638 | map | 1e-4 | flip (0.5), brightness (0.5), blur (0.3) | 10 | 6 | 30.5 | NVIDIA A10G (Modal) | bf16 | 6 | 3.12 |
+| iceye_more_labels | 2026-12-27 22:56 | ICEYE | 43 | 2656 | 7038 | map + missing tanks | 1e-4 | flip (0.5), brightness (0.5), blur (0.3) | 10 | 3 | 8.6 | NVIDIA A10G (Modal) | bf16 | 6 | 3.12 |
+| iceye_umbra_more_labels | 2026-12-27 23:05 | ICEYE, Umbra | 73 | 9480 | 48573 | map + missing tanks | 1e-4 | flip (0.5), brightness (0.5), blur (0.3) | 10 | 3 | 21.1 | NVIDIA A10G (Modal) | bf16 | 6 | 3.12 |
+| iceye_umbra_more_labels_speckle | 2026-12-28 00:44 | ICEYE, Umbra | 73 | 9480 | 48573 | map + missing tanks | 1e-4 | flip (0.5), speckle (0.5), brightness (0.5), blur (0.3) | 10 | 3 | 55.5 | NVIDIA T4 (Colab) | fp16 | 2 | 3.13 |
 
 Tiles and boxes of iceye, iceye_low_rate, iceye_umbra do not count the Tromso image.
 
@@ -68,6 +72,7 @@ Validation boxes differ between the label versions of the tiles: 534 at 5c39644 
 | iceye_umbra | 9.1 | 6.1 | 2 / 8 | 0.29 | 0.22 |
 | iceye_more_labels | 10.0 | 6.8 | 4 / 7 | 0.37 | 0.34 |
 | iceye_umbra_more_labels | 8.9 | 6.7 | 2 / 5 | 0.36 | 0.33 |
+| iceye_umbra_more_labels_speckle | 9.0 | 7.1 | 1 / 4 | 0.37 | 0.34 |
 
 ![seen unseen](seen_unseen.png)
 Training ports in colour, development ports in grey, images in brackets, each group at its own cut-off; misplaced labels: the Hamburg, Panama and Bluff images with them, scored against those labels (Hong Kong and Dezful have no saved boxes).

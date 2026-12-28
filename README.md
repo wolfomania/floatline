@@ -24,6 +24,7 @@ The table shows the share of tanks at least 20 m wide that each training run fin
 | 3 | ICEYE, Umbra | map | 70% / 91% | 92% / 93% |
 | 4 | ICEYE | map and missing tanks | 63% / 75% | 87% / 90% |
 | 5 | ICEYE, Umbra | map and missing tanks | 75% / 89% | 91% / 92% |
+| 6, speckle noise added | ICEYE, Umbra | map and missing tanks | 77% / 91% | 90% / 92% |
 
 Tianjin and Rotterdam are the development ports and are not part of the training images. The settings, benchmarks and charts of all runs are in [docs/experiments.md](docs/experiments.md).
 

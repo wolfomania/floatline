@@ -123,8 +123,9 @@ def test_a_run_without_scores_or_history_still_renders():
 
 
 def test_the_page_is_short_and_has_no_lists():
-    lines = report.render(report.read_records()).splitlines()
-    assert len(lines) <= 115
+    records = report.read_records()
+    lines = report.render(records).splitlines()
+    assert len(lines) <= 90 + 5 * len(records)
     assert not [line for line in lines if line.startswith(("- ", "* "))]
 
 
@@ -182,3 +183,71 @@ def test_the_roof_table_gives_each_checked_model_its_scores():
         "| ResNet-18 | 66.2 | 0.0 | 0.0 | 0.31 |",
         "| rule + ResNet-18 | 69.7 | 62.3 | 3.4 | 0.79 |",
     ]
+
+
+def seeds() -> list[dict]:
+    first = next(r for r in report.read_records() if r["run"] == "iceye")
+    records = []
+    for seed, shift in enumerate((0.0, 2.0, 4.0)):
+        record = copy.deepcopy(first)
+        record["run"] = "made_up" if not seed else f"made_up_seed_{seed}"
+        record["settings"]["seed"] = seed
+        record["history"] = report.history(first).to_dict("records")
+        for port in record["scores"]["ports"].values():
+            port["found_curve"] = [min(share + shift, 100) for share in port["found_curve"]]
+        for group in record["scores"]["by_diameter"].values():
+            group["found"] = 70.0 + shift
+        records.append(record)
+    return records
+
+
+def drawn(monkeypatch, tmp_path, draw, *arguments):
+    figures = []
+    monkeypatch.setattr(pictures, "save", lambda figure, path: figures.append(figure))
+    draw(*arguments, tmp_path / "picture.png")
+    return figures[0]
+
+
+def test_runs_that_differ_only_in_the_seed_form_one_group_with_one_colour():
+    other = added_run()
+    grouped = pictures.groups([*seeds(), other])
+    assert [(name, len(members)) for name, members in grouped] == [
+        ("made_up", 3),
+        ("iceye_seed_1", 1),
+    ]
+    paint = pictures.colours([*seeds(), other])
+    assert len({paint[r["run"]] for r in seeds()}) == 1
+    assert paint["iceye_seed_1"] != paint["made_up"]
+
+
+def test_a_group_field_joins_runs_that_differ_in_more_than_the_seed():
+    other = added_run() | {"group": "made_up"}
+    records = [seeds()[0] | {"group": "made_up"}, other]
+    assert [(name, len(members)) for name, members in pictures.groups(records)] == [("made_up", 2)]
+
+
+def test_the_curve_of_a_group_is_the_mean_with_one_thin_line_per_run(monkeypatch, tmp_path):
+    figure = drawn(monkeypatch, tmp_path, pictures.found, seeds(), report.CURVE_BUDGETS)
+    lines = figure.axes[0].get_lines()
+    thick = [line for line in lines if line.get_linewidth() == 2]
+    assert len(thick) == 1 and len([line for line in lines if line.get_linewidth() < 1]) == 3
+    first = seeds()[0]["scores"]["ports"]["tianjin"]["found_curve"][0]
+    assert thick[0].get_ydata()[0] == pytest.approx(first + 2)
+
+
+def test_the_bar_of_a_group_is_the_mean_with_one_dot_per_run(monkeypatch, tmp_path):
+    figure = drawn(monkeypatch, tmp_path, pictures.by_diameter, seeds())
+    axis = figure.axes[0]
+    assert [bar.get_width() for bar in axis.patches] == [72.0]
+    assert sorted(x for x, _ in axis.collections[0].get_offsets()) == [70.0, 72.0, 74.0]
+
+
+def test_the_example_pictures_keep_the_named_run():
+    assert report.EXAMPLE_RUN == "iceye_umbra_more_labels"
+
+
+def test_the_table_shows_hardware_differences_as_columns():
+    page = report.render(report.read_records())
+    header = next(line for line in page.splitlines() if "learning rate |" in line)
+    for column in ("GPU", "mixed precision", "data workers", "Python"):
+        assert f" {column} " in header
