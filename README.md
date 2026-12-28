@@ -47,3 +47,5 @@ uv run modal run cloud.py::learn --name finder
 ## Data
 
 Radar images come from [ICEYE](https://www.iceye.com/open-data-initiative) and [Umbra](https://registry.opendata.aws/umbra-open-data/) (CC BY 4.0), tank outlines from © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL), laser heights from [AHN](https://www.ahn.nl) and ground heights from the Copernicus DEM.
+
+The code is under the [MIT licence](LICENSE). Tables derived from OpenStreetMap stay under the ODbL.
