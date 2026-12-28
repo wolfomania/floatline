@@ -16,14 +16,15 @@ from tanks.tiles import TILE, area, clip, corners, typical_height
 SMALLEST = 8.0
 COUNTED = 20.0
 MIN_PICTURE = 0.5
-GUIDE_DIAMETER = 15.0
+GUIDE_DIAMETER = 10.0
+GUIDE_PICTURE = 0.9
 MIN_GUIDES = 5
 MAX_GUIDES = 80
+MARGIN = 10.0
 REACH = 140.0
-FAR_UP = np.arange(-90.0, 90.1, 1.0)
-FAR_SIDE = np.arange(-45.0, 45.1, 1.0)
-FAR_GAIN = 1.3
-FAR_STRENGTH = 0.25
+SEARCH_UP = np.arange(-60.0, 80.1, 1.0)
+SEARCH_SIDE = np.arange(-30.0, 30.1, 1.0)
+SURE = 0.45
 CLOSEST = 0.7
 
 
@@ -41,31 +42,54 @@ def boxes(frame: Frame, tanks: pd.DataFrame) -> np.ndarray:
     return np.column_stack(sides)
 
 
-def guides(image: np.ndarray, frame: Frame, tanks: pd.DataFrame) -> tuple[list, list]:
+def window(image: np.ndarray, row: int, col: int, reach: int) -> np.ndarray:
+    cutout = np.zeros((2 * reach + 1, 2 * reach + 1), image.dtype)
+    part = image[max(row - reach, 0) : row + reach + 1, max(col - reach, 0) : col + reach + 1]
+    top, left = max(reach - row, 0), max(reach - col, 0)
+    cutout[top : top + part.shape[0], left : left + part.shape[1]] = part
+    return cutout
+
+
+def guides(image: np.ndarray, frame: Frame, tanks: pd.DataFrame) -> list[tuple]:
     reach = round(REACH / frame.pixel)
     rows, cols = frame.to_pixel(tanks["lon"], tanks["lat"])
-    inside = (np.minimum(rows, cols) > reach) & (np.maximum(rows, cols) < frame.size - reach)
+    inside = (np.minimum(rows, cols) >= 0) & (np.maximum(rows, cols) <= frame.size - 1)
     wide = tanks["diameter"].to_numpy() >= GUIDE_DIAMETER
-    chosen = tanks[inside & wide].nlargest(MAX_GUIDES, "diameter")
-    rows, cols = frame.to_pixel(chosen["lon"], chosen["lat"])
-    pictures, radii = [], []
-    for row, col, diameter in zip(rows, cols, chosen["diameter"], strict=True):
-        top, left = round(row) - reach, round(col) - reach
-        cutout = image[top : top + 2 * reach + 1, left : left + 2 * reach + 1]
-        if (cutout > 0).mean() > MIN_PICTURE:
-            level = 2.0 ** (cutout.astype("float32") / BYTES_PER_DOUBLING)
-            pictures.append(rings.contrast(level, frame.pixel))
-            radii.append(diameter / 2)
-    return pictures, radii
+    order = np.argsort(-tanks["diameter"].to_numpy(), kind="stable")
+    found = []
+    for index in order[(inside & wide)[order]]:
+        cutout = window(image, round(rows[index]), round(cols[index]), reach)
+        radius = tanks["diameter"].iat[index] / 2
+        near = round((radius + MARGIN) / frame.pixel)
+        around = cutout[reach - near : reach + near + 1, reach - near : reach + near + 1]
+        if (around > 0).mean() >= GUIDE_PICTURE:
+            found.append((cutout, radius))
+        if len(found) == MAX_GUIDES:
+            break
+    return found
+
+
+def surfaces(cutout: np.ndarray, radius: float, pixel: float) -> tuple[np.ndarray, np.ndarray]:
+    level = 2.0 ** (cutout.astype("float32") / BYTES_PER_DOUBLING)
+    picture = rings.hide(rings.contrast(level, pixel), cutout > 0, pixel)
+    front = rings.arc(picture, radius, SEARCH_UP, SEARCH_SIDE, 1, pixel)
+    half = cutout[::2, ::2].astype(float)
+    dark = rings.darkness(half, half > 0, radius, SEARCH_UP, SEARCH_SIDE, 2 * pixel)
+    return front.astype("float32"), dark.astype("float32")
 
 
 def locate(image: np.ndarray, frame: Frame, tanks: pd.DataFrame) -> rings.Placement:
-    pictures, radii = guides(image, frame, tanks)
-    if len(pictures) < MIN_GUIDES:
+    found = guides(image, frame, tanks)
+    if len(found) < MIN_GUIDES:
         return rings.Placement(0.0, 0.0, 0.0)
-    near = rings.align(pictures, radii, frame.pixel)
-    far = rings.align(pictures, radii, frame.pixel, FAR_UP, FAR_SIDE)
-    return far if far.strength > max(FAR_GAIN * near.strength, FAR_STRENGTH) else near
+    radii = np.array([radius for _, radius in found])
+    scored = [surfaces(cutout, radius, frame.pixel) for cutout, radius in found]
+    fronts, darks = (np.array(kind) for kind in zip(*scored, strict=True))
+    return rings.match(fronts, darks, radii, SEARCH_UP, SEARCH_SIDE)
+
+
+def aligned(shift: rings.Placement) -> bool:
+    return shift.strength >= SURE
 
 
 def visible(

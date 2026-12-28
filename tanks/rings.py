@@ -4,7 +4,8 @@ from dataclasses import dataclass
 from typing import NamedTuple
 
 import numpy as np
-from scipy.ndimage import gaussian_filter, map_coordinates, uniform_filter1d
+from scipy.ndimage import gaussian_filter, map_coordinates, minimum_filter, uniform_filter1d
+from scipy.signal import fftconvolve
 
 PIXEL = 0.25
 HALF_ANGLE = 60
@@ -28,6 +29,13 @@ RIVAL_GAP = 2.0
 SURE_WALL = 0.04
 SURE_ROOF = 0.3
 RIM_BAND = 2.5
+
+DISK = 0.75
+SURROUNDINGS = (1.2, 1.7)
+SHADOW = 8.0
+DARK_WEIGHT = 0.5
+RESAMPLES = 200
+SAME_PLACE = 4.0
 
 
 class Placement(NamedTuple):
@@ -95,6 +103,76 @@ def align(
     )
     up, side = np.unravel_index(total.argmax(), total.shape)
     return Placement(float(ups[up]), float(sides[side]), float(total.max() / len(pictures)))
+
+
+def hide(picture: np.ndarray, seen: np.ndarray, pixel: float = PIXEL) -> np.ndarray:
+    far_from_edge = minimum_filter(seen.astype("uint8"), round(BACKGROUND / pixel) + 1)
+    return np.where(far_from_edge > 0, picture, 0)
+
+
+def band(radius: float, inner: float, outer: float) -> np.ndarray:
+    reach = int(np.ceil(outer * radius))
+    gap = np.hypot(*np.mgrid[-reach : reach + 1, -reach : reach + 1]) / radius
+    inside = (gap >= inner) & (gap <= outer)
+    return inside / inside.sum()
+
+
+def mean_over(values: np.ndarray, seen: np.ndarray, mask: np.ndarray) -> np.ndarray:
+    share = fftconvolve(seen.astype(float), mask, mode="same")
+    total = fftconvolve(values * seen, mask, mode="same")
+    return np.where(share > 0.5, total / np.maximum(share, 0.5), np.nan)
+
+
+def darkness(
+    values: np.ndarray,
+    seen: np.ndarray,
+    radius: float,
+    ups: np.ndarray,
+    sides: np.ndarray,
+    pixel: float = PIXEL,
+) -> np.ndarray:
+    outside = mean_over(values, seen, band(radius / pixel, *SURROUNDINGS))
+    inside = mean_over(values, seen, band(radius / pixel, 0, DISK))
+    middle = (values.shape[0] - 1) / 2
+    at = np.meshgrid(middle - ups / pixel, middle + sides / pixel, indexing="ij")
+    return map_coordinates(np.nan_to_num(outside - inside), at, order=1, mode="nearest")
+
+
+def standardise(surfaces: np.ndarray) -> np.ndarray:
+    above = surfaces - np.median(surfaces, (-2, -1), keepdims=True)
+    return above / (1.4826 * np.median(np.abs(above), (-2, -1), keepdims=True) + 1e-9)
+
+
+def reach_down(surfaces: np.ndarray, steps: int) -> np.ndarray:
+    lowered = surfaces.copy()
+    for step in range(1, steps + 1):
+        below = lowered[..., step:, :]
+        np.maximum(below, surfaces[..., :-step, :], out=below)
+    return lowered
+
+
+def vote(fronts: np.ndarray, darks: np.ndarray, weights: np.ndarray, step: float) -> np.ndarray:
+    share = weights / weights.sum(-1, keepdims=True)
+    ring, dark = (standardise(np.tensordot(share, tanks, 1)) for tanks in (fronts, darks))
+    return ring + DARK_WEIGHT * reach_down(dark, round(SHADOW / step))
+
+
+def peaks(surfaces: np.ndarray, ups: np.ndarray, sides: np.ndarray) -> tuple:
+    flat = surfaces.reshape(len(surfaces), -1).argmax(1)
+    rows, cols = np.unravel_index(flat, surfaces.shape[1:])
+    return ups[rows], sides[cols]
+
+
+def match(
+    fronts: np.ndarray, darks: np.ndarray, radii: np.ndarray, ups: np.ndarray, sides: np.ndarray
+) -> Placement:
+    fronts, darks = standardise(fronts), standardise(darks)
+    size, count, step = np.sqrt(radii), len(radii), float(ups[1] - ups[0])
+    draws = np.random.default_rng(0).multinomial(count, np.full(count, 1 / count), RESAMPLES)
+    up, side = peaks(vote(fronts, darks, size[None], step), ups, sides)
+    ups_again, sides_again = peaks(vote(fronts, darks, draws * size, step), ups, sides)
+    near = np.hypot(ups_again - up, sides_again - side) <= SAME_PLACE
+    return Placement(float(up[0]), float(side[0]), float(near.mean()))
 
 
 def lead(scores: np.ndarray, heights: np.ndarray, best: int) -> float:

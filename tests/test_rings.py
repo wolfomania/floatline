@@ -88,5 +88,23 @@ def test_common_shift_is_found_from_several_tanks():
     assert rings.align(pictures, [20, 30, 35, 25])[:2] == pytest.approx((-8.5, 3.0), abs=0.5)
 
 
+def test_nothing_is_read_next_to_missing_data():
+    seen = np.ones((100, 100), bool)
+    seen[:, 60:] = False
+    hidden = rings.hide(np.ones((100, 100)), seen, 0.5)
+    assert hidden[:, 52:].max() == 0
+    assert hidden[:, :50].min() == 1
+
+
+def test_a_dark_disk_is_placed():
+    rows, cols = np.indices((401, 401))
+    values = np.full(rows.shape, 90.0)
+    values[np.hypot(rows - 180, cols - 210) < 24] = 40
+    steps = np.arange(-20.0, 21.0)
+    surface = rings.darkness(values, values > 0, 15, steps, steps, 0.5)
+    up, side = np.unravel_index(surface.argmax(), surface.shape)
+    assert (steps[up], steps[side]) == pytest.approx((10, 5), abs=1)
+
+
 def test_volume_is_a_cylinder_without_the_walkway():
     assert rings.volume(radius=10 + rings.SHELL_INSET, height=2) == pytest.approx(628.3, abs=0.1)

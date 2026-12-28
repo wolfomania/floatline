@@ -38,9 +38,82 @@ def test_a_shifted_picture_is_located(down, left):
 
 
 def test_too_few_tanks_leave_the_place_unchanged():
-    assert dataset.locate(
+    shift = dataset.locate(
         np.full((1200, 1200), 90, "uint8"), VIEW, tanks((600, 600, 40, 10, False))
-    ) == (0, 0, 0)
+    )
+    assert shift == (0, 0, 0)
+    assert not dataset.aligned(shift)
+
+
+SPOTS = [(330, 320), (340, 520), (600, 330), (850, 350), (620, 580), (860, 560)]
+
+
+def picture(places=(), radius=30, ring=230, hollow=True, seed=2, image=None):
+    rows, cols = np.indices((1200, 1200))
+    if image is None:
+        image = np.random.default_rng(seed).normal(90, 10, rows.shape)
+    for row, col in places:
+        gap = np.hypot(rows - row, cols - col)
+        if hollow:
+            image[(gap < 0.8 * radius) & (rows >= row)] = 40
+        image[(np.abs(gap - radius) < 1.5) & (rows < row)] = ring
+    return image.clip(0, 255)
+
+
+def moved(places, down, left):
+    return [(row + down, col - left) for row, col in places]
+
+
+def locate(image, table):
+    return dataset.locate(image.astype("uint8"), VIEW, table)
+
+
+def outlines(places, diameter):
+    return tanks(*[(row, col, diameter, 12, False) for row, col in places])
+
+
+@pytest.mark.parametrize("down, left", [(-90, 24), (50, -30)])
+def test_a_distant_shift_is_located(down, left):
+    shift = locate(picture(moved(SPOTS, down, left)), outlines(SPOTS, 30))
+    assert shift[:2] == pytest.approx((-down / 2, -left / 2), abs=1)
+
+
+def test_the_dark_inside_decides_between_two_rows_of_rings():
+    image = picture(moved(SPOTS, 40, 0), hollow=False, ring=180)
+    image = picture(moved(SPOTS, -10, 10), ring=150, image=image)
+    shift = locate(image, outlines(SPOTS, 30))
+    assert shift[:2] == pytest.approx((5, -5), abs=1)
+
+
+def test_large_tanks_without_picture_do_not_use_up_the_guides():
+    image = picture(moved(SPOTS, 12, 6))
+    image[:, 700:] = 0
+    blind = [(300 + 7 * index, 760 + index % 2) for index in range(90)]
+    table = tanks(
+        *[(row, col, 30, 12, False) for row, col in SPOTS],
+        *[(row, col, 60, 12, False) for row, col in blind],
+    )
+    assert locate(image, table)[:2] == pytest.approx((-6, -3), abs=1)
+
+
+def test_small_tanks_are_guides_too():
+    shift = locate(picture(moved(SPOTS, 12, 6), radius=12), outlines(SPOTS, 12))
+    assert shift[:2] == pytest.approx((-6, -3), abs=1)
+
+
+def test_tanks_near_the_edge_are_guides_too():
+    spots = [(100, 150), (110, 1050), (600, 80), (1100, 160), (1090, 1000), (600, 1120)]
+    shift = locate(picture(moved(spots, 12, 6)), outlines(spots, 30))
+    assert shift[:2] == pytest.approx((-6, -3), abs=1)
+
+
+def test_clear_rings_count_as_aligned():
+    assert dataset.aligned(locate(picture(moved(SPOTS, 12, 6)), outlines(SPOTS, 30)))
+
+
+@pytest.mark.parametrize("seed", [1, 3, 5])
+def test_noise_does_not_count_as_aligned(seed):
+    assert not dataset.aligned(locate(picture(seed=seed), outlines(SPOTS, 30)))
 
 
 def test_only_tanks_inside_the_picture_are_visible():
