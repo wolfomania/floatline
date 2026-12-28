@@ -87,12 +87,20 @@ def test_the_results_table_holds_the_mean_of_each_recipe():
                 assert abs(np.mean(shares) - table.loc[name, f"{port}_{budget}"]) <= 0.5
 
 
+README_LABELS = {
+    "Unseen ports, after the label check and the judgement of boxes": "Unseen ports, boxes judged",
+    "Unseen ports, after the label check": "Unseen ports",
+}
+
+
 def test_the_readme_table_holds_the_scores_of_the_records():
     text = (report.ROOT / "README.md").read_text()
     rows = [line for line in text.splitlines() if re.match(r"\| (Ports left|Unseen ports)", line)]
-    expected = exam_report.readme(exam_report.read()).splitlines()
-    assert len(rows) == 3
-    assert not [row for row in rows if row not in expected]
+    block = exam_report.readme(exam_report.read())
+    for long, short in README_LABELS.items():
+        block = block.replace(f"| {long} |", f"| {short} |")
+    assert len(rows) == 4
+    assert not [row for row in rows if row not in block.splitlines()]
 
 
 def test_the_committed_log_is_what_the_records_give():
