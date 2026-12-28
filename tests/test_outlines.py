@@ -56,3 +56,22 @@ def test_overlapping_outlines_keep_the_larger_one():
         )
     )
     assert outlines.drop_overlaps(table)["osm_id"].tolist() == ["w1", "w3"]
+
+
+def test_a_listed_outline_is_marked_as_water():
+    table = outlines.to_table(
+        features(("w1@1", polygon(0, 0, 30), None), ("w2@1", polygon(1, 0, 30), None))
+    )
+    assert outlines.mark_water(table, ["w2"])["is_water"].tolist() == [False, True]
+
+
+def test_the_listed_basins_are_water_in_the_table():
+    listed = pd.read_csv(outlines.BASINS)["osm_id"]
+    table = pd.read_csv("data/tanks.csv").set_index("osm_id")
+    assert len(listed) == 5
+    assert table.loc[listed, "is_water"].all()
+
+
+def test_the_listed_basins_become_water_when_the_table_is_built():
+    table = outlines.to_table(features(("w140530317@1", polygon(4, 52, 45), None)))
+    assert table["is_water"].tolist() == [True]

@@ -1,6 +1,7 @@
 """Round tank outlines from OpenStreetMap, as published by Overture Maps."""
 
 import re
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -10,6 +11,7 @@ from tanks.frame import Frame
 WATER = {"water", "drinking_water", "rainwater", "wastewater", "sewage", "hot_water", "slurry"}
 MAX_ELONGATION = 1.25
 MIN_POINTS = 5
+BASINS = Path(__file__).parents[1] / "data" / "water_basins.csv"
 COLUMNS = ["osm_id", "lon", "lat", "diameter", "height", "content"]
 
 
@@ -36,6 +38,10 @@ def measure(points: np.ndarray) -> tuple[float, float, float] | None:
     return lon, lat, float(np.mean(sides))
 
 
+def mark_water(table: pd.DataFrame, osm_ids) -> pd.DataFrame:
+    return table.assign(is_water=table["is_water"] | table["osm_id"].isin(osm_ids))
+
+
 def to_table(features: pd.DataFrame) -> pd.DataFrame:
     rows = []
     for feature in features.itertuples():
@@ -48,7 +54,8 @@ def to_table(features: pd.DataFrame) -> pd.DataFrame:
         rows.append((osm_id, *size, metres(tags.get("height")), content.lower()))
     table = pd.DataFrame(rows, columns=COLUMNS).drop_duplicates("osm_id")
     is_water = table["content"].isin(WATER)
-    return table.assign(is_water=is_water).sort_values("osm_id", ignore_index=True)
+    table = mark_water(table.assign(is_water=is_water), pd.read_csv(BASINS)["osm_id"])
+    return table.sort_values("osm_id", ignore_index=True)
 
 
 def drop_overlaps(table: pd.DataFrame) -> pd.DataFrame:
