@@ -1,0 +1,240 @@
+port,row,col,width,height,kind,score
+Tianjin,669.8,403.0,55.7,72.7,found,0.808
+Tianjin,725.2,354.3,54.7,73.9,found,0.786
+Tianjin,791.3,306.9,52.4,65.4,found,0.845
+Tianjin,473.4,382.3,38.2,56.0,found,0.813
+Tianjin,582.6,290.7,26.0,46.9,found,0.644
+Tianjin,275.9,398.1,14.2,28.8,found,0.663
+Tianjin,273.4,430.2,14.5,29.0,found,0.644
+Tianjin,259.1,413.2,14.0,28.5,found,0.674
+Tianjin,58.8,640.5,12.5,25.6,found,0.695
+Tianjin,73.2,629.4,11.5,24.6,found,0.65
+Tianjin,14.4,418.9,18.8,35.1,found,0.76
+Tianjin,34.3,404.2,16.6,31.4,found,0.727
+Tianjin,21.4,387.6,15.8,30.2,found,0.679
+Tianjin,4.0,401.1,17.1,32.6,found,0.719
+Tianjin,566.2,118.4,18.4,34.4,found,0.696
+Tianjin,593.0,151.6,17.4,32.0,found,0.665
+Tianjin,586.1,93.0,24.8,41.9,found,0.789
+Tianjin,615.6,67.9,24.9,42.1,found,0.765
+Tianjin,643.8,100.9,24.8,42.2,found,0.77
+Tianjin,613.6,125.9,24.6,40.9,found,0.791
+Tianjin,683.9,153.5,25.3,43.0,found,0.669
+Tianjin,680.8,214.2,32.0,54.4,found,0.712
+Tianjin,649.9,180.3,31.0,55.8,found,0.755
+Tianjin,617.3,208.4,32.5,52.6,found,0.728
+Tianjin,645.4,242.7,32.6,55.2,found,0.75
+Tianjin,765.7,449.6,40.7,63.1,found,0.754
+Tianjin,742.9,264.0,39.8,62.3,found,0.794
+Tianjin,701.6,299.8,41.0,62.6,found,0.791
+Tianjin,658.8,336.2,39.9,59.3,found,0.824
+Tianjin,614.7,372.1,40.1,61.0,found,0.777
+Tianjin,328.7,308.6,49.0,64.9,found,0.864
+Tianjin,368.1,360.6,48.7,59.6,found,0.856
+Tianjin,410.2,412.2,48.3,63.1,found,0.793
+Tianjin,566.3,517.6,65.1,80.8,found,0.856
+Tianjin,508.1,448.4,64.5,82.2,found,0.841
+Tianjin,438.0,505.8,65.1,83.4,found,0.868
+Tianjin,496.4,575.0,65.4,81.4,found,0.872
+Tianjin,427.6,635.3,62.1,82.0,found,0.82
+Tianjin,370.1,563.2,64.9,85.6,found,0.876
+Tianjin,154.9,739.7,29.3,46.0,found,0.768
+Tianjin,128.0,707.8,29.6,48.4,found,0.775
+Tianjin,100.7,676.0,29.4,49.1,found,0.765
+Tianjin,138.4,645.0,30.1,48.4,found,0.772
+Tianjin,166.6,677.1,29.8,47.2,found,0.735
+Tianjin,192.5,709.2,29.0,45.0,found,0.754
+Tianjin,288.0,627.8,31.1,51.4,found,0.785
+Tianjin,240.3,664.9,32.5,51.8,found,0.805
+Tianjin,306.3,748.5,24.1,40.7,"found, not counted",0.726
+Tianjin,280.5,719.3,23.6,41.2,"found, not counted",0.759
+Tianjin,331.6,726.5,24.0,41.4,"found, not counted",0.753
+Tianjin,333.8,675.6,23.7,42.2,"found, not counted",0.676
+Tianjin,307.5,696.6,24.4,42.2,"found, not counted",0.737
+Tianjin,358.7,704.3,24.2,41.4,"found, not counted",0.704
+Tianjin,761.1,515.2,18.6,30.8,"found, not counted",0.721
+Tianjin,16.6,451.0,16.8,32.5,"found, not counted",0.644
+Tianjin,-2.6,465.8,16.5,32.5,"found, not counted",0.741
+Tianjin,228.8,554.9,14.8,28.1,"found, not counted",0.627
+Tianjin,202.3,780.5,14.6,27.8,"found, not counted",0.676
+Tianjin,240.9,568.9,14.2,27.3,"found, not counted",0.641
+Tianjin,36.4,433.2,15.4,30.8,"found, not counted",0.695
+Tianjin,52.6,420.6,14.8,29.5,"found, not counted",0.733
+Tianjin,22.5,592.7,13.4,27.3,"found, not counted",0.694
+Tianjin,-0.6,443.7,12.2,27.1,"found, not counted",0.662
+Tianjin,3.0,573.8,10.5,24.7,"found, not counted",0.658
+Tianjin,-13.2,455.0,11.8,26.7,"found, not counted",0.661
+Tianjin,13.7,565.1,9.5,23.0,"found, not counted",0.665
+Tianjin,12.0,585.1,9.2,21.8,"found, not counted",0.658
+Tianjin,36.4,581.2,12.0,26.1,"found, not counted",0.587
+Tianjin,561.0,325.3,16.6,16.6,missed,
+Tianjin,302.6,413.0,16.6,16.6,missed,
+Tianjin,170.2,550.7,16.6,16.6,missed,
+Tianjin,154.9,563.2,16.6,16.6,missed,
+Tianjin,16.6,374.9,11.1,25.3,wrong,0.658
+Tianjin,740.4,533.3,17.8,31.2,wrong,0.643
+Tianjin,20.0,575.7,10.0,23.7,wrong,0.64
+Rotterdam,512.5,-52.6,61.2,84.4,found,0.888
+Rotterdam,336.8,-6.6,60.7,81.4,found,0.873
+Rotterdam,439.1,19.4,60.7,83.4,found,0.885
+Rotterdam,540.9,37.9,60.3,82.4,found,0.887
+Rotterdam,362.3,83.1,60.8,81.6,found,0.892
+Rotterdam,575.1,142.0,61.2,84.4,found,0.891
+Rotterdam,491.2,167.8,59.4,84.4,found,0.861
+Rotterdam,399.0,195.2,61.2,83.4,found,0.877
+Rotterdam,603.4,229.7,60.3,83.8,found,0.891
+Rotterdam,521.7,254.5,60.8,83.5,found,0.863
+Rotterdam,429.8,283.0,60.4,83.2,found,0.877
+Rotterdam,642.9,379.5,64.4,86.3,found,0.885
+Rotterdam,611.8,617.6,55.8,75.8,found,0.876
+Rotterdam,707.7,447.4,64.3,86.6,found,0.87
+Rotterdam,701.8,555.1,66.0,85.1,found,0.878
+Rotterdam,585.5,689.4,54.8,74.9,found,0.89
+Rotterdam,465.3,750.3,48.3,67.2,found,0.89
+Rotterdam,457.4,571.6,43.6,62.4,found,0.89
+Rotterdam,397.8,589.2,44.8,66.6,found,0.869
+Rotterdam,330.4,749.2,41.5,61.6,found,0.893
+Rotterdam,372.6,517.1,39.7,64.1,found,0.875
+Rotterdam,429.7,499.6,39.8,62.5,found,0.881
+Rotterdam,359.4,468.0,40.1,60.6,found,0.894
+Rotterdam,411.5,450.8,40.4,63.4,found,0.88
+Rotterdam,502.8,423.2,40.4,59.6,found,0.892
+Rotterdam,556.2,404.4,41.5,63.6,found,0.896
+Rotterdam,572.0,453.2,42.3,63.9,found,0.88
+Rotterdam,615.9,536.9,34.8,51.6,found,0.842
+Rotterdam,482.8,688.8,24.9,45.4,found,0.834
+Rotterdam,318.0,685.5,23.9,44.1,found,0.856
+Rotterdam,285.1,696.0,23.4,44.3,found,0.851
+Rotterdam,322.4,596.4,24.7,46.3,found,0.872
+Rotterdam,298.9,540.1,24.7,46.7,found,0.865
+Rotterdam,140.0,544.7,24.2,45.5,found,0.832
+Rotterdam,-28.8,747.8,25.1,49.5,found,0.791
+Rotterdam,-15.6,782.4,25.6,50.6,found,0.806
+Rotterdam,135.9,742.6,21.8,43.2,found,0.782
+Rotterdam,166.2,731.0,24.9,46.8,found,0.676
+Rotterdam,44.6,751.7,18.7,41.4,found,0.812
+Rotterdam,149.4,679.9,17.7,38.2,found,0.705
+Rotterdam,355.0,645.2,18.4,34.2,found,0.814
+Rotterdam,363.6,674.8,18.6,36.9,found,0.797
+Rotterdam,65.4,718.2,15.7,35.5,found,0.768
+Rotterdam,27.0,700.0,18.9,38.4,found,0.823
+Rotterdam,130.9,518.4,19.8,39.4,found,0.822
+Rotterdam,772.8,32.2,54.6,72.8,found,0.898
+Rotterdam,535.4,562.1,35.4,56.2,found,0.844
+Rotterdam,569.8,530.8,35.5,55.5,found,0.797
+Rotterdam,499.9,651.6,25.2,45.9,found,0.829
+Rotterdam,447.1,668.6,25.7,46.5,found,0.848
+Rotterdam,33.8,725.1,18.9,40.8,found,0.826
+Rotterdam,81.2,746.2,12.7,29.2,"found, not counted",0.733
+Rotterdam,210.8,774.5,10.4,25.6,"found, not counted",0.371
+Rotterdam,259.2,609.5,35.4,56.4,"found, not counted",0.89
+Rotterdam,279.6,668.0,20.0,40.4,"found, not counted",0.841
+Rotterdam,311.6,657.2,20.7,40.0,"found, not counted",0.855
+Rotterdam,64.0,696.4,9.1,21.4,"found, not counted",0.705
+Rotterdam,515.6,470.0,43.0,62.1,"found, not counted",0.649
+Rotterdam,53.0,787.4,8.9,22.8,"found, not counted",0.579
+Rotterdam,161.8,647.1,17.7,17.7,missed,
+Rotterdam,136.8,654.4,17.7,17.7,missed,
+Rotterdam,50.7,672.0,13.4,29.3,wrong,0.724
+Rotterdam,174.7,595.0,9.1,23.2,wrong,0.452
+Rotterdam,357.8,468.5,39.8,31.8,wrong,0.368
+Copenhagen,143.8,620.7,26.8,46.9,found,0.715
+Copenhagen,249.8,445.0,26.2,48.7,found,0.548
+Copenhagen,221.4,445.2,23.8,49.6,found,0.728
+Copenhagen,434.5,350.3,27.2,52.9,found,0.763
+Copenhagen,359.6,239.4,19.5,38.8,found,0.645
+Copenhagen,239.6,421.4,24.0,44.0,found,0.738
+Copenhagen,207.8,39.4,22.0,41.9,found,0.771
+Copenhagen,247.8,771.7,17.7,35.8,found,0.732
+Copenhagen,224.4,387.7,25.1,47.8,found,0.761
+Copenhagen,185.6,66.9,23.7,46.7,found,0.789
+Copenhagen,456.7,298.8,20.0,41.0,found,0.616
+Copenhagen,377.2,461.4,21.7,46.5,found,0.701
+Copenhagen,216.9,142.5,20.3,46.0,found,0.534
+Copenhagen,348.8,422.1,18.8,41.2,found,0.792
+Copenhagen,190.2,165.8,27.9,53.4,found,0.726
+Copenhagen,397.9,382.0,21.0,44.9,found,0.778
+Copenhagen,344.8,450.5,18.0,40.2,found,0.744
+Copenhagen,441.2,273.0,21.5,45.2,found,0.716
+Copenhagen,366.9,449.5,17.8,38.4,found,0.646
+Copenhagen,351.3,469.2,23.2,46.6,found,0.79
+Copenhagen,360.7,193.5,16.3,37.1,found,0.713
+Copenhagen,166.0,205.4,25.1,49.5,found,0.76
+Copenhagen,5.6,356.7,15.4,33.1,found,0.655
+Copenhagen,396.7,419.7,19.6,40.0,found,0.785
+Copenhagen,320.0,202.0,17.7,37.6,found,0.522
+Copenhagen,294.6,500.0,17.0,38.5,found,0.702
+Copenhagen,23.6,369.3,13.4,30.2,found,0.634
+Copenhagen,320.7,225.4,17.0,36.1,found,0.479
+Copenhagen,410.2,245.4,16.7,39.2,found,0.72
+Copenhagen,436.2,317.5,21.1,45.6,found,0.627
+Copenhagen,328.0,182.6,13.2,33.0,found,0.564
+Copenhagen,359.2,263.3,23.2,40.0,found,0.739
+Copenhagen,352.0,381.0,18.3,40.3,found,0.807
+Copenhagen,357.3,297.8,22.0,41.6,found,0.771
+Copenhagen,214.4,116.3,21.2,42.3,found,0.537
+Copenhagen,39.0,358.0,14.7,31.2,found,0.649
+Copenhagen,353.9,320.8,17.9,38.6,found,0.64
+Copenhagen,59.0,372.1,12.8,28.2,found,0.573
+Copenhagen,404.9,272.2,22.3,45.4,found,0.744
+Copenhagen,1.7,330.2,18.8,36.6,found,0.638
+Copenhagen,22.6,345.9,13.7,30.1,found,0.633
+Copenhagen,304.8,167.0,18.1,41.6,found,0.693
+Copenhagen,357.1,402.0,17.8,38.7,found,0.774
+Copenhagen,306.4,536.7,17.7,42.3,found,0.684
+Copenhagen,224.0,529.7,26.2,47.5,found,0.797
+Copenhagen,262.6,580.0,21.8,41.3,found,0.446
+Copenhagen,279.5,558.8,17.7,38.1,found,0.626
+Copenhagen,231.2,768.0,13.0,33.3,"found, not counted",0.627
+Copenhagen,234.0,786.1,13.1,33.1,"found, not counted",0.675
+Copenhagen,211.7,96.8,21.3,44.5,"found, not counted",0.587
+Copenhagen,480.6,309.0,20.3,40.5,"found, not counted",0.611
+Copenhagen,308.0,187.3,15.2,33.9,"found, not counted",0.629
+Copenhagen,276.9,138.3,17.2,39.9,"found, not counted",0.574
+Copenhagen,380.4,400.5,18.7,38.4,"found, not counted",0.675
+Copenhagen,388.4,444.0,13.0,31.5,"found, not counted",0.55
+Copenhagen,408.3,298.6,18.9,41.9,"found, not counted",0.669
+Copenhagen,407.5,450.8,12.3,29.1,"found, not counted",0.561
+Copenhagen,406.8,328.5,14.8,36.5,"found, not counted",0.608
+Copenhagen,265.9,184.9,18.4,40.3,"found, not counted",0.613
+Copenhagen,379.1,354.1,17.0,38.7,"found, not counted",0.553
+Copenhagen,368.2,337.6,15.2,39.6,"found, not counted",0.608
+Copenhagen,408.7,475.6,14.8,28.1,"found, not counted",0.398
+Copenhagen,463.7,330.2,19.2,40.5,"found, not counted",0.655
+Copenhagen,308.2,202.0,12.4,30.7,"found, not counted",0.408
+Copenhagen,375.8,423.2,18.6,36.7,"found, not counted",0.523
+Copenhagen,403.9,353.5,21.6,32.9,"found, not counted",0.649
+Copenhagen,376.4,379.4,17.3,37.9,"found, not counted",0.688
+Copenhagen,367.8,219.7,18.4,39.4,"found, not counted",0.633
+Copenhagen,255.1,158.4,20.4,44.1,"found, not counted",0.629
+Copenhagen,299.2,483.0,14.6,36.0,"found, not counted",0.516
+Copenhagen,304.8,214.8,13.9,34.2,"found, not counted",0.615
+Copenhagen,58.0,390.6,11.1,26.2,"found, not counted",0.479
+Copenhagen,41.9,379.4,13.0,29.4,"found, not counted",0.587
+Copenhagen,306.5,139.5,15.8,38.2,"found, not counted",0.676
+Copenhagen,439.8,590.2,9.9,25.2,"found, not counted",0.46
+Copenhagen,259.9,548.1,16.1,35.8,"found, not counted",0.617
+Copenhagen,250.9,610.9,20.6,41.0,"found, not counted",0.646
+Copenhagen,319.0,296.9,20.8,41.5,"found, not counted",0.637
+Copenhagen,401.3,250.1,20.2,20.2,missed,
+Copenhagen,401.9,272.6,16.6,16.6,missed,
+Copenhagen,397.8,300.0,20.2,20.2,missed,
+Copenhagen,7.2,346.2,16.8,16.8,missed,
+Copenhagen,259.8,563.4,23.3,23.3,missed,
+Copenhagen,182.4,102.7,19.0,19.0,missed,
+Copenhagen,207.0,121.2,19.1,19.1,missed,
+Copenhagen,282.7,516.4,19.6,42.0,wrong,0.797
+Copenhagen,322.1,366.6,16.1,37.5,wrong,0.616
+Copenhagen,320.0,395.3,18.7,41.1,wrong,0.587
+Copenhagen,194.0,117.6,21.4,43.8,wrong,0.578
+Copenhagen,169.9,119.8,19.8,42.3,wrong,0.542
+Copenhagen,165.5,98.3,22.7,47.8,wrong,0.506
+Copenhagen,220.0,65.0,18.3,37.1,wrong,0.503
+Copenhagen,326.5,343.0,16.9,36.6,wrong,0.485
+Copenhagen,318.3,319.6,20.2,40.2,wrong,0.482
+Copenhagen,253.4,522.8,14.0,33.3,wrong,0.46
+Copenhagen,253.0,760.0,10.6,28.4,wrong,0.434
+Copenhagen,297.2,357.6,11.2,29.4,wrong,0.418
+Copenhagen,320.2,238.4,19.0,38.4,wrong,0.412
+Copenhagen,269.8,537.0,14.8,34.1,wrong,0.408
+Copenhagen,450.1,597.0,9.5,24.0,wrong,0.387

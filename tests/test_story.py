@@ -4,6 +4,7 @@ matplotlib.use("Agg")
 
 import numpy as np
 import pandas as pd
+from PIL import Image
 
 from tanks import story
 
@@ -30,28 +31,24 @@ def test_label_counts_are_given_per_role():
     assert table.loc["test"].tolist() == [1, 1, 0, 0, 1]
 
 
-def test_the_examples_of_a_run_come_before_the_shared_ones(tmp_path):
-    assert story.example_file("mean", tmp_path) == tmp_path / "examples.csv"
-    (tmp_path / "examples_mean.csv").write_text("")
-    assert story.example_file("mean", tmp_path) == tmp_path / "examples_mean.csv"
-
-
-def test_example_boxes_are_placed_in_the_crop(monkeypatch):
-    places = pd.DataFrame({"scene": ["t", "r"], "role": ["tune", "check"], "port": ["T", "R"]})
-    places["area_km2"] = 100.0
+def test_example_files_hold_the_crop_without_dead_rows_and_its_boxes(tmp_path):
+    places = pd.DataFrame({"scene": ["t"], "role": ["tune"], "port": ["T"], "area_km2": [100.0]})
     visible = pd.DataFrame(
-        {"scene": ["t", "r"], "row": 1100.0, "col": 1100.0, "radius": 30.0, "counts": True}
+        {"scene": ["t"], "row": 1100.0, "col": 1100.0, "radius": 30.0, "counts": True}
     )
     box = {"left": 1070.0, "top": 1070.0, "right": 1130.0, "bottom": 1130.0}
     finds = pd.DataFrame([{**box, "row": 1100.0, "col": 1100.0, "radius": 30.0, "score": 0.9}])
-    scene = {"tune": "t", "check": "r"}
-    monkeypatch.setattr(
-        story, "saved_finds", lambda record, role, fold: finds.assign(scene=scene[role])
-    )
-    boxes = story.example_boxes({"run": "mean"}, places, visible)
-    assert boxes["kind"].tolist() == ["found", "found"]
-    assert boxes["run"].tolist() == ["mean", "mean"]
-    assert (boxes["right"] - boxes["left"]).tolist() == [24.0, 24.0]
+    finds["scene"] = "t"
+    crop = np.full((800, 800), 100, "uint8")
+    crop[:100] = 0
+    windows = {"Tianjin": (places, visible, finds, 0.5)}
+    table = story.write_examples(windows, lambda scene, top, left: crop, tmp_path)
+    assert table["kind"].tolist() == ["found"]
+    assert table[["width", "height", "score"]].to_numpy().tolist() == [[24.0, 24.0, 0.9]]
+    _, top, _, boxes = story.window_boxes(places, visible, finds, 0.5)
+    assert table["row"].iloc[0] == boxes["row"].iloc[0] - 100
+    assert Image.open(tmp_path / "tianjin.jpg").size == (800, 700)
+    assert pd.read_csv(tmp_path / "boxes.csv").columns.tolist() == story.COLUMNS
 
 
 def test_the_test_table_has_one_row_per_method_label_set_and_stage():
@@ -72,8 +69,6 @@ def test_the_pictures_draw_one_line_per_model_and_run():
     assert [len(axis.lines) for axis in axes] == [2, 2]
     axes = story.found_curves({"a": [1.0] * 25, "b": [2.0] * 25}).axes
     assert len(axes[0].lines) == 2
-    boxes = pd.DataFrame(
-        [{"left": 1, "top": 1, "right": 5, "bottom": 5, "kind": "found", "run": "a"}]
-    )
+    boxes = pd.DataFrame([{"row": 1, "col": 1, "width": 4, "height": 4, "kind": "found"}])
     axis = story.found_and_missed(np.zeros((10, 10)), boxes, "T").axes[0]
     assert len(axis.patches) == 5
