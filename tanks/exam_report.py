@@ -279,9 +279,9 @@ def readme(result: dict, finder: str = HELD_FINDER) -> str:
     wanted = [("before", part) for part in SETS]
     wanted += [("after", SETS[0])] if "after" in result else []
     labels = {
-        ("before", SETS[0]): "Unseen ports, after the label check",
+        ("before", SETS[0]): "Unseen ports",
         ("before", SETS[1]): "Unseen ports, all mapped tanks",
-        ("after", SETS[0]): "Unseen ports, after the label check and the judgement of boxes",
+        ("after", SETS[0]): "Unseen ports, boxes judged",
     }
     for stage, part in wanted:
         scores = result[stage][part]["methods"]

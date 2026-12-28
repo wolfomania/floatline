@@ -275,7 +275,7 @@ Shares are in % of readings, lines are 95% intervals over tanks, and Europoort u
 | ResNet-18 | 66.2 | 0.0 | 0.0 | 0.31 |
 | rule + ResNet-18 | 69.7 | 62.3 | 3.4 | 0.79 |
 
-Botlek: 415 tanks (61 floating), 7,862 readings, 19 Umbra images, cross-validated; Europoort: 114 tanks (85 floating), 225 readings, 2 ICEYE images; floating is an open roof in the AHN4 or AHN6 laser survey; the Europoort share of the rule was known before the check, and no model output was.
+Botlek: 415 tanks (61 floating), 7,862 readings, 19 Umbra images, cross-validated; Europoort: 114 tanks (85 floating), 225 readings, 2 ICEYE images; floating is an open roof in the AHN4 or AHN6 laser survey. The Europoort result of the rule was seen before this check, the results of the models were not.
 
 ## Test on unseen ports
 ![test](images/experiments/test.png)

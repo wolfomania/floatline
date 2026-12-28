@@ -31,7 +31,7 @@ A counted tank is at least 20 m wide, on the map, not for water and not rejected
 
 Labels version 3 adds 740 tanks on the ICEYE training images that the map and the earlier labels did not have. Los Angeles gets 313, Jamnagar 168 and Mailiao 85. The 740 tanks appear as 776 tank views in the images.
 
-The runs `mean3` and `mean3_ibm` drew held-out boxes with no listed tank. Up to 50 wrong boxes per 100 km², these boxes mark 2,154 places. A vision-language model judged each crop in two separate runs, without the source of the box. Crops of 340 known tanks and 340 empty places were mixed in. Both readings accepted 789 of the 2,154 boxes. The 740 added tanks are those boxes without repeats. Another 120 boxes were accepted in one reading only and stay out. The readings agreed on 89% of the crops (kappa 0.82).
+The runs `mean_of_three` and `mean_of_three_ibm` drew held-out boxes with no listed tank. Up to 50 wrong boxes per 100 km², these boxes mark 2,154 places. A vision-language model judged each crop in two separate runs, without the source of the box. Crops of 340 known tanks and 340 empty places were mixed in. Both readings accepted 789 of the 2,154 boxes. The 740 added tanks are those boxes without repeats. Another 120 boxes were accepted in one reading only and stay out. The readings agreed on 89% of the crops (kappa 0.82).
 
 Neither reading accepted any of the 340 empty places. The readings accepted only 74% and 75% of the known tanks, so tanks that show poorly are probably still missing from the list. The counts are in [`experiments/label_check/results.json`](../experiments/label_check/results.json).
 
@@ -109,7 +109,7 @@ The Los Angeles wrong boxes raise the cut-off for every port. Without any of the
 
 ## Outliers
 
-There are few odd tanks and images, and they sit in a handful of ports.
+The outliers are listed by tank size, outline overlap, image statistics and counts per image.
 
 - **Very large tanks.** Counted tanks above 100 m are 30 of 7,467 views in training. In ICEYE they are 12 tanks seen once, 10 in Mailiao and 2 in Ras Laffan. In Umbra they are 18 views of only 3 tanks: one in Jebel Ali (10 views) and two in Hamburg (8). The largest is 186 m.
 - **Overlapping outlines.** Two training boxes have centres closer than half their summed radii in 12 ICEYE cases (Los Angeles 8, Starbase 2, Albuquerque 1, Chittagong 1) and 64 Umbra cases. The Umbra cases are 7 pairs of outlines, all in Antwerp.
@@ -122,14 +122,9 @@ Over the six base models the training loss falls from about 8.8 to between 6.2 a
 
 ![loss and validation score per epoch](images/experiments/training_held_out.png)
 
-These measures are in place:
+Training stops after 3 epochs without a better validation score, and the best epoch is kept. The ICEYE ports are split into two halves by port, and each model is scored on the ports it did not train on. No tank outline is shared between the images a half model trains on and the held-out, tune or check images it is scored on. Training and test ports are at least 50 km apart. The closest pair is 158 km apart, measured between image centres in `data/scenes.csv`.
 
-- Training stops after 3 epochs without a better validation score, and the best epoch is kept.
-- The ICEYE ports are split into two halves by port, and each model is scored on the ports it did not train on.
-- No tank outline is shared between the images a half model trains on and the held-out, tune or check images it is scored on.
-- Training and test ports are at least 50 km apart. The closest pair is 158 km apart, measured between image centres in `data/scenes.csv`.
-
-Repeated views of the same tanks are not removed. One epoch shows a distinct Umbra tank in 20 tiles and an ICEYE tank in 2.2.
+Repeated views of the same tanks are not removed.
 
 ## What was tried
 

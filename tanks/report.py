@@ -560,8 +560,8 @@ def roof_section(roof: dict | None) -> list[str]:
         f"cross-validated; {other['area']}: {other['tanks']} tanks "
         f"({other['floating_tanks']} floating), {other['readings']} readings, "
         f"{other['images']} {other['satellite']} images; floating is an open roof in the AHN4 or "
-        "AHN6 laser survey; the Europoort share of the rule was known before the check, and no "
-        "model output was."
+        "AHN6 laser survey. The Europoort result of the rule was seen before this check, the "
+        "results of the models were not."
     )
     caption = (
         "Shares are in % of readings, lines are 95% intervals over tanks, and Europoort uses "
