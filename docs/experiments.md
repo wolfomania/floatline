@@ -24,6 +24,7 @@ Held-out: both halves joined, 34 ICEYE training images, 1,082 counted tanks, % f
 | empty | 3 | 86.9 (85.5-88.0) | 91.0 (90.0-92.1) | 92.7 (92.3-93.5) | 91.0 (90.2-91.9) | 88.6 (87.7-89.7) | 97.7 (97.3-97.9) |
 | frozen | 1 | 74.9 | 80.2 | 84.5 | 81.0 | 77.9 | 96.5 |
 | large | 1 | 86.5 | 90.2 | 92.1 | 90.3 | 90.0 | 97.5 |
+| balanced | 3 | 85.0 (84.6-85.2) | 89.8 (89.4-90.1) | 92.3 (92.1-92.5) | 90.1 (89.7-90.3) | 88.1 (86.5-89.0) | 97.2 (97.0-97.3) |
 
 | run | what it is |
 | --- | --- |
@@ -39,6 +40,7 @@ Held-out: both halves joined, 34 ICEYE training images, 1,082 counted tanks, % f
 | empty | base with more training tiles without tanks |
 | frozen | base with the encoder weights frozen |
 | large | RF-DETR Large at 704 px instead of Medium at 576 px |
+| balanced | base with half of the training tiles from each satellite, the Umbra ones spread evenly over its ports |
 
 Each seed trains two models, one per half of the training ports (data/folds.csv), and each model is scored on the ports it did not see. Finds are kept from score 0.05; models are trained on NVIDIA T4 (Kaggle) unless the table of settings says otherwise. The ring search has no training and one run.
 
@@ -67,6 +69,10 @@ Difference to the base named in the row, percentage points, with the bootstrap i
 | empty | mean of 3 seeds | base_ibm | +0.89 (-1.09 to 3.00) | +0.43 (-1.19 to 1.70) | -0.15 (-1.01 to 0.74) | +0.23 (-1.06 to 1.35) |
 | frozen | 0 | base | -12.48 (-17.74 to -6.27) | -11.28 (-14.86 to -5.17) | -8.50 (-12.47 to -3.76) | -10.45 (-14.03 to -4.80) |
 | large | 0 | base_ibm | +0.00 (-3.63 to 4.59) | -0.92 (-3.16 to 1.59) | -1.02 (-2.65 to 0.00) | -0.90 (-2.91 to 1.16) |
+| balanced | 0 | base_ibm | -1.29 (-3.77 to 2.13) | -1.02 (-2.24 to 0.84) | -0.65 (-1.98 to 0.54) | -0.90 (-2.15 to 0.54) |
+| balanced | 1 | base_ibm | -1.76 (-5.02 to 1.49) | -1.76 (-3.38 to 0.39) | -0.92 (-2.29 to 0.86) | -1.33 (-3.03 to 0.49) |
+| balanced | 2 | base_ibm | -0.09 (-3.98 to 3.67) | +0.65 (-3.04 to 2.81) | -0.28 (-2.68 to 1.57) | +0.03 (-2.99 to 2.28) |
+| balanced | mean of 3 seeds | base_ibm | -1.05 (-3.29 to 1.41) | -0.71 (-2.50 to 0.67) | -0.62 (-1.83 to 0.41) | -0.73 (-2.33 to 0.50) |
 
 Settings per model. flip has no training of its own; the search minutes of base cover both searches. mean_of_three has no training of its own and searches each image with 3 models. mean_of_three_ibm has no training of its own and searches each image with 3 models. Minutes of base_ibm are of 2 of its 6 models. Minutes of speckle are of 1 of its 6 models. Minutes of scale are of 2 of its 6 models. Minutes of empty are of 2 of its 6 models.
 
@@ -85,6 +91,7 @@ Settings per model. flip has no training of its own; the search minutes of base 
 | empty | plain | 46 | 17 | 10386, 10764 | 43421, 43747 | 32.7-38.7 | 6.7-7.0 | NVIDIA L4 (IBM) | bf16 | 16 | 1 |
 | frozen | plain | 46 | 17 | 7787, 8072 | 43421, 43747 | 29.6-31.2 | 6.4-7.6 | NVIDIA A10G (Modal) | bf16 | 16 | 1 |
 | large | plain | 46 | 17 | 7787, 8072 | 43421, 43747 | 29.0-34.0 | 9.7-11.0 | NVIDIA L4 (IBM) | bf16 | 8 | 2 |
+| balanced | plain | 46 | 17 | 7787, 8072 (ICEYE 3894, 4036; Umbra 3893, 4036) | 32499, 32480, 33084, 32196, 32666, 32292 | - | - | NVIDIA L4 (IBM) | bf16 | 16 | 1 |
 
 ![training held out](training_held_out.png)
 Loss and validation mAP50-95 per epoch of each model; the dot is the best epoch.
@@ -101,6 +108,7 @@ Validation boxes differ between the training labels: map + missing tanks 901, ma
 | empty | 8.8 | 6.6 | 2/5, 1/4, 3/6, 1/4, 2/5, 1/4 | 0.41 (0.40-0.42) | 0.39 (0.38-0.41) |
 | frozen | 10.0 | 7.5 | 9/10, 9/10 | 0.40 (0.40-0.40) | 0.40 (0.39-0.40) |
 | large | 8.8 | 6.7 | 2/5, 1/4 | 0.41 (0.40-0.41) | 0.40 (0.40-0.40) |
+| balanced | 9.0 | 6.8 | 1/4, 2/5, 1/4, 1/4, 1/4, 1/4 | 0.41 (0.41-0.42) | 0.39 (0.37-0.41) |
 
 ## Runs trained on all training ports
 Runs were trained with labels version 1 and are scored with labels version 2 (commit acef542, 28 December 2026). The numbers of these runs cannot be compared with the held-out ones.
