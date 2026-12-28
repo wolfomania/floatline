@@ -21,10 +21,10 @@ const thin = (pen, pixels) => {
 export function drawMark(pen, story, [x, y, radius, lift], year, strength) {
   if (strength <= 0) return;
   const [east, south] = towards(story, year);
-  pen.lineWidth = thin(pen, 2);
+  pen.lineWidth = Math.min(thin(pen, 2), Math.max(thin(pen, 1), radius / 4));
   pen.strokeStyle = `rgba(${ORANGE}, ${strength})`;
   pen.beginPath();
-  pen.arc(x + (east * lift) / 2, y + (south * lift) / 2, (radius + lift / 2) * (1.6 - 0.6 * strength), 0, FULL);
+  pen.arc(x + (east * lift) / 2, y + (south * lift) / 2, radius * (1.6 - 0.6 * strength), 0, FULL);
   pen.stroke();
 }
 

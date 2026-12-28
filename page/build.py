@@ -12,7 +12,7 @@ import pandas as pd
 import rasterio
 from PIL import Image
 
-from tanks import fuse, patches, rings, score, scoring
+from tanks import exam, fuse, patches, rings, score, scoring
 from tanks.frame import Frame
 from tanks.render import render
 from tanks.terrain import Ground
@@ -107,6 +107,47 @@ def marks(found: pd.DataFrame, frame: pd.Series, view_map: Frame, box: tuple) ->
     inside = (table[:, 0] > 0) & (table[:, 0] < right - left)
     inside &= (table[:, 1] > 0) & (table[:, 1] < bottom - top)
     return table[inside].round(1).tolist()
+
+
+def unseen_result(
+    found: pd.DataFrame, places: pd.DataFrame, visible: pd.DataFrame, cut: float
+) -> dict:
+    table = score.at_threshold(score.grade(places, visible, found), cut)
+    return {
+        "images": len(table),
+        "tanks": int(table["tanks"].sum()),
+        "found": int(table["found"].sum()),
+        "wrong_per_100_km2": round(float(100 * table["wrong"].sum() / table["area_km2"].sum()), 1),
+    }
+
+
+def judged_real(name: str) -> pd.DataFrame:
+    folder = CACHE / "exam" / "test" / "crops"
+    key = pd.read_csv(folder / "key" / "key.csv")
+    answers = {reader: pd.read_csv(folder / "reader" / f"answers_{reader}.csv") for reader in "ab"}
+    real, _ = exam.judge(exam.joined(key, answers), list(answers))
+    pooled = pd.read_csv(folder / "key" / "pool.csv")
+    return pooled[pooled["group"].isin(real) & (pooled["scene"] == name)]
+
+
+def view_result(tanks: pd.DataFrame, found: pd.DataFrame, real: pd.DataFrame, inside) -> dict:
+    tanks, found = tanks.reset_index(drop=True), found.reset_index(drop=True)
+    taken = scoring.pairs(tanks, found)
+    counted = tanks["counts"].to_numpy(bool) & inside(
+        tanks["row"].to_numpy(), tanks["col"].to_numpy()
+    )
+    gaps = np.hypot(
+        found["row"].to_numpy()[:, None] - real["row"].to_numpy(),
+        found["col"].to_numpy()[:, None] - real["col"].to_numpy(),
+    )
+    wrong = inside(found["row"].to_numpy(), found["col"].to_numpy())
+    wrong &= ~np.isin(np.arange(len(found)), taken)
+    wrong &= ~(gaps < found["radius"].to_numpy()[:, None]).any(axis=1)
+    return {
+        "tanks": int(counted.sum()),
+        "found": int((counted & (taken >= 0)).sum()),
+        "wrong": int(wrong.sum()),
+    }
 
 
 def fixed_roofs() -> set[str]:
@@ -207,6 +248,7 @@ def last_scene(run: str, name: str, frames: pd.DataFrame, test_opened: bool) -> 
     picture(scene, f"last_{name}", around).save(ASSETS / "last.webp", quality=62, method=6)
     circles = marks(found, frames.loc[name], around, (0, 0, LAST_SIZE, LAST_SIZE))
     last = {
+        "scene": name,
         "port": scene["port"],
         "unseen": bool(scene["role"] == "test"),
         "size": [LAST_SIZE, LAST_SIZE],
@@ -214,6 +256,19 @@ def last_scene(run: str, name: str, frames: pd.DataFrame, test_opened: bool) -> 
         "found": circles,
         "built": hashlib.sha256((ASSETS / "last.webp").read_bytes()).hexdigest()[:10],
     }
+    if last["unseen"]:
+        visible = pd.read_csv(DATA / "visible.csv")
+        places = pd.read_csv(DATA / "places.csv")
+
+        def inside(rows, cols):
+            y, x = around.to_pixel(*view.to_world(rows, cols))
+            return (x > 0) & (x < LAST_SIZE) & (y > 0) & (y < LAST_SIZE)
+
+        tanks = visible[visible["scene"] == name]
+        last["view"] = view_result(tanks, found, judged_real(name), inside)
+        last["test"] = unseen_result(
+            finds(run, "test"), places[places["role"] == "test"], visible, limit(run)
+        )
     (ASSETS / "last.json").write_text(json.dumps(last))
 
 

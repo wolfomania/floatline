@@ -1,9 +1,12 @@
 import json
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from page import build
+from tanks import scoring
+from tanks.frame import Frame
 
 INSET = 1.5
 
@@ -68,3 +71,62 @@ def test_finds_of_a_run_are_those_of_its_three_models(role, name):
     assert [path.name for path in sources] == [
         f"finds_{name}_s{seed}_{role}.csv" for seed in range(3)
     ]
+
+
+def test_view_counts_tanks_found_and_circles_on_nothing():
+    tanks = pd.DataFrame(
+        {
+            "row": [10.0, 50.0, 90.0, 200.0],
+            "col": [10.0, 50.0, 90.0, 200.0],
+            "radius": 5.0,
+            "counts": True,
+        }
+    )
+    found = pd.DataFrame(
+        {"row": [10.0, 130.0, 160.0], "col": [10.0, 130.0, 160.0], "radius": 5.0, "score": 0.9}
+    )
+    real = pd.DataFrame({"row": [130.0], "col": [130.0]})
+
+    result = build.view_result(tanks, found, real, lambda rows, cols: rows < 180)
+
+    assert result == {"tanks": 3, "found": 1, "wrong": 1}
+
+
+@pytest.mark.skipif(
+    not all(path.exists() for role in ("tune", "test") for path in build.sources(build.RUN, role)),
+    reason="the finds are not in cache/",
+)
+def test_numbers_of_the_unseen_port_are_those_of_the_test_data():
+    last = json.loads((build.ASSETS / "last.json").read_text())
+    places = pd.read_csv(build.DATA / "places.csv")
+    visible = pd.read_csv(build.DATA / "visible.csv")
+    exam = json.loads((build.PAGE.parent / "experiments" / "exam" / "result.json").read_text())
+
+    tanks = scoring.matched(
+        places[places["role"] == "test"],
+        visible,
+        build.finds(build.RUN, "test"),
+        build.limit(build.RUN),
+    )
+
+    assert (last["test"]["images"], last["test"]["tanks"]) == (exam["images"]["used"], len(tanks))
+    assert last["test"]["found"] == int(tanks["seen"].sum())
+    name = last["scene"]
+    frame = pd.read_csv(build.DATA / "frames.csv", index_col="scene").loc[name]
+    view = Frame(**frame[["lon", "lat", "bearing", "layover", "size", "pixel"]])
+    found = build.sure(build.RUN, "test", name).reset_index(drop=True)
+    lon, lat = view.to_world(found["row"].median(), found["col"].median())
+    around = Frame(float(lon), float(lat), 0, 0, build.LAST_SIZE, build.LAST_PIXEL)
+    listed = visible[visible["scene"] == name].reset_index(drop=True)
+    y, x = around.to_pixel(*view.to_world(listed["row"].to_numpy(), listed["col"].to_numpy()))
+    shown = (
+        listed["counts"].to_numpy(bool)
+        & (x > 0)
+        & (x < build.LAST_SIZE)
+        & (y > 0)
+        & (y < build.LAST_SIZE)
+    )
+    taken = scoring.pairs(listed, found)
+    assert last["view"]["tanks"] == int(shown.sum())
+    assert last["view"]["found"] == int((shown & (taken >= 0)).sum())
+    assert last["view"]["wrong"] <= len(last["found"]) - last["view"]["found"]

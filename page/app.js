@@ -134,7 +134,12 @@ if (last) {
     map: "last",
     size: last.size,
     text: last.unseen
-      ? words(`${last.port}, a port never seen`, "No model was trained on this port.", "The tanks are found from the radar image alone, without a map.", "Some tanks are missed, and some circles are wrong.")
+      ? words(
+          `${last.port}, a port never seen`,
+          "No model was trained on this port, and no map is used here.",
+          `${last.view.found} of the ${last.view.tanks} tanks at least 20 m wide in this view are found, and ${last.view.wrong} circles are wrong.`,
+          `Over ${last.test.images} test images of such ports it is ${last.test.found} of ${last.test.tanks}.`,
+        )
       : words(last.port, "The same models find tanks in another port from the radar image alone, without a map."),
     draw: (time) => circles(last.found, map, time - 1),
   });
