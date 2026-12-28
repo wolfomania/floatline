@@ -25,7 +25,7 @@ The label check leaves out mapped tanks that a vision-language model does not se
 
 The heights were checked on Umbra images of the Botlek part of Rotterdam, with tank positions from the map and the Dutch AHN6 laser survey as reference. For 92% of the 61 floating-roof tanks the wall height is within 1.5 m of the laser. For 6 of 8 tanks with a stable level the roof height is within 1 m of the laser, and the largest difference is 3 m. The limit set before this check was 7 in 10, and the first count was 6 of 9. The ninth tank is no longer read, because its roof is within 2.5 m of the top edge. In images taken minutes apart, 96% of 105 pairs of roof heights agree within 1 m. The roof offset and the tank size were changed after the first runs on these images, so this is not a blind test. No measured oil volumes were available for comparison.
 
-A single image shows the roof level of about 4 in 10 floating-roof tanks. On the Botlek images about 3 in 10 roof readings are on tanks with a fixed roof, where they mean nothing.
+A single Botlek image shows the roof level of about 4 in 10 floating-roof tanks. The two ICEYE images of Europoort show 55 of 85 and 45 of 82. The laser survey counts a roof as floating when it lies more than 1 m below the top edge, so a full tank can be counted as fixed. On the Botlek images about 3 in 10 roof readings are on tanks counted as fixed.
 
 All runs, settings and charts are in [docs/experiments.md](docs/experiments.md). What the training images hold and which tanks are missed is in [docs/data.md](docs/data.md).
 
