@@ -191,3 +191,18 @@ def test_more_empty_tiles_go_to_their_own_folder(data, monkeypatch):
     cloud.tile.info.raw_f(empty_share=1.0)
     assert {(job[3], job[6]) for job in remote.jobs} == {("tiles_v2_empty", 1.0)}
     assert not (data / "tiles.csv").exists()
+
+
+def test_searching_the_test_images_needs_the_flag(data):
+    with pytest.raises(SystemExit, match="--exam"):
+        cloud.search.info.raw_f("name", "test")
+
+
+def test_a_whole_search_with_a_failed_image_writes_nothing(tmp_path):
+    path = tmp_path / "finds.csv"
+    rows = [{"scene": "x1", "score": 0.9}, {"scene": "x1", "score": 0.01}]
+    with pytest.raises(SystemExit, match="nothing written"):
+        cloud.save_finds(path, [rows, ValueError("lost")], 0.05, whole=True)
+    assert not list(tmp_path.iterdir())
+    assert cloud.save_finds(path, [rows], 0.05, whole=True) == 1
+    assert path.read_text().splitlines() == ["scene,score", "x1,0.9"]

@@ -223,20 +223,21 @@ def train(
     timeout=3600,
     max_containers=GPUS,
 )
-def find(name: str, scenes: list[str], recipe: dict, flip: bool) -> list[dict]:
+def find(name: str, scenes: list[str], recipe: dict, flip: bool, floor: float) -> list[dict]:
     import rasterio
 
     from tanks import finder
 
     settings = finder.Recipe(**(recipe or saved_recipe(name)))
     model = finder.open_model(ROOT / "models" / name / "checkpoint_best_total.pth", settings)
-    folder = ROOT / "finds" / (f"{name}_flip" if flip else name)
+    lower = "" if floor == finder.FLOOR else f"_{floor}"
+    folder = ROOT / "finds" / ((f"{name}_flip" if flip else name) + lower)
     rows = []
     for scene in scenes:
         saved = folder / f"{scene}.json"
         if not saved.exists():
             with rasterio.open(ROOT / "scenes" / f"{scene}.tif") as source:
-                finds = finder.rows(scene, *finder.find(model, source.read(1), flip))
+                finds = finder.rows(scene, *finder.find(model, source.read(1), flip, floor))
             saved.parent.mkdir(parents=True, exist_ok=True)
             saved.write_text(json.dumps(finds))
             volume.commit()
@@ -244,8 +245,8 @@ def find(name: str, scenes: list[str], recipe: dict, flip: bool) -> list[dict]:
     return rows
 
 
-@app.function(image=light, volumes={ROOT: volume}, cpu=4, memory=24576, timeout=1800)
-def find_simply(scene: str) -> list[dict]:
+@app.function(image=light, volumes={ROOT: volume}, cpu=1, memory=8192, timeout=1800)
+def find_simply(scene: str, most: int = 0) -> list[dict]:
     import rasterio
     from rasterio.enums import Resampling
 
@@ -256,8 +257,22 @@ def find_simply(scene: str) -> list[dict]:
         half = (frame.size // 2, frame.size // 2)
         image = source.read(1, out_shape=half, resampling=Resampling.average)
     finds = baseline.search(image, 2 * frame.pixel)
+    if most:
+        finds = finds.head(most)
     finds[["row", "col", "radius"]] *= 2
     return [{"scene": scene, **row} for row in finds.round(3).to_dict("records")]
+
+
+@app.function(
+    image=light, volumes={ROOT: volume}, cpu=1, memory=8192, timeout=900, max_containers=10
+)
+def crop(job: dict) -> list[tuple[dict, bytes]]:
+    import rasterio
+
+    from tanks import exam
+
+    with rasterio.open(ROOT / "scenes" / f"{job['scene']}.tif") as source:
+        return exam.crops_of(source.read(1), job)
 
 
 @app.function(image=light, volumes={ROOT: volume}, cpu=4, memory=8192, timeout=1800)
@@ -546,25 +561,87 @@ def learn(
     print(train.remote(name, folder, chosen, epochs, seed, rate, settings, fold, held))
 
 
+def save_finds(path: Path, answers, floor: float, whole: bool) -> int:
+    """Write the finds image by image; a whole search is written only when nothing failed."""
+    part, count, failed = path.with_suffix(".part"), 0, []
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with part.open("w", newline="") as table:
+        writer = None
+        for answer in answers:
+            if isinstance(answer, Exception):
+                failed.append(repr(answer)[:300])
+                continue
+            rows = [row for row in answer if row["score"] >= floor]
+            if rows and writer is None:
+                writer = csv.DictWriter(table, rows[0].keys())
+                writer.writeheader()
+            if rows:
+                writer.writerows(rows)
+            count += len(rows)
+    if failed:
+        print("failed", *failed)
+    if failed and whole:
+        part.unlink()
+        raise SystemExit("nothing written")
+    part.replace(path)
+    return count
+
+
 @app.local_entrypoint()
 def search(
-    name: str, role: str, only: str = "", recipe: str = "", flip: bool = False, fold: int = -1
+    name: str,
+    role: str,
+    only: str = "",
+    recipe: str = "",
+    flip: bool = False,
+    fold: int = -1,
+    exam: bool = False,
+    most: int = 0,
 ):
     from dataclasses import asdict
 
+    from tanks import exam as test
     from tanks import finder
 
+    test.guard([role], exam)
+    sealed = role == test.TEST
+    if sealed and (only or fold >= 0 or most):
+        raise SystemExit("role test is searched whole")
     chosen = search_images(role, only, fold)
+    floor = test.FLOOR if sealed else finder.FLOOR
     if name == "simple":
-        answers = list(find_simply.map(chosen, return_exceptions=True))
+        answers = find_simply.map(chosen, kwargs={"most": most}, return_exceptions=True)
     else:
         settings = asdict(finder.read_recipe(recipe)) if recipe else {}
-        jobs = [(name, chosen[s::GPUS], settings, flip) for s in range(min(GPUS, len(chosen)))]
-        answers = list(find.starmap(jobs, return_exceptions=True))
-    rows = [row for part in sort_out(answers) for row in part]
-    path = finds_path(name, role, flip, fold)
-    write(path, rows)
-    print(len(rows), "boxes in", path)
+        jobs = [
+            (name, chosen[s::GPUS], settings, flip, floor) for s in range(min(GPUS, len(chosen)))
+        ]
+        answers = find.starmap(jobs, return_exceptions=True)
+    path = Path(finds_path(name, role, flip, fold))
+    count = save_finds(path, answers, floor if sealed and name != "simple" else 0, sealed)
+    print(count, "boxes in", path)
+
+
+@app.local_entrypoint()
+def crops(seeds: str, role: str = "test", exam: bool = False, fold: int = -1, out: str = ""):
+    from tanks import exam as test
+
+    roles = role.split(",")
+    test.guard(roles, exam)
+    sealed = test.TEST in roles
+    if sealed and (fold >= 0 or out):
+        raise SystemExit("role test takes no --fold and no --out")
+    work = Path(out) if out else test.CACHE / "exam" / (test.TEST if sealed else "dry")
+    target = work / "crops"
+    if (target / "reader" / "sheets").exists():
+        raise SystemExit(f"{target} holds crops already")
+    places, visible = test.tables(roles)
+    half = None if fold < 0 else fold
+    found = test.methods(places, seeds.split(","), half, work / "pool")
+    pooled = test.pool(places, visible, found)
+    jobs = test.plan(places, visible, pooled)
+    made = [pair for part in crop.map(jobs) for pair in part]
+    print(test.lay(made, pooled, target), "in", target)
 
 
 @app.local_entrypoint()

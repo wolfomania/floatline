@@ -11,7 +11,7 @@ from PIL import Image
 from tanks import rings
 from tanks.frame import Frame
 from tanks.render import BYTES_PER_DOUBLING
-from tanks.tiles import TILE, area, clip, corners, typical_height
+from tanks.tiles import TILE, area, clip, corners, keep_in_order, typical_height
 
 SMALLEST = 8.0
 COUNTED = 20.0
@@ -173,12 +173,13 @@ def outline(frame: Frame, shift: rings.Placement, found: np.ndarray) -> pd.DataF
 
 def stand_apart(found: np.ndarray, scores: np.ndarray) -> np.ndarray:
     row, col, radius = base(found)
-    kept = []
-    for index in np.argsort(-scores, kind="stable"):
-        gap = np.hypot(row[kept] - row[index], col[kept] - col[index])
-        if (gap >= CLOSEST * (radius[kept] + radius[index])).all():
-            kept.append(index)
-    return np.array(kept, int)
+
+    def clashes(index: int, near: list[int]) -> np.ndarray:
+        gap = np.hypot(row[near] - row[index], col[near] - col[index])
+        return ~(gap >= CLOSEST * (radius[near] + radius[index]))
+
+    cell = float(2 * CLOSEST * radius.max(initial=0))
+    return keep_in_order(np.column_stack([col, row]), cell, scores, clashes)
 
 
 def cut(

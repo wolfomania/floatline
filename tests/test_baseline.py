@@ -25,3 +25,12 @@ def test_bright_rings_are_found_with_their_size():
 
 def test_an_empty_picture_gives_nothing():
     assert baseline.search(np.zeros((700, 700), "uint8"), pixel=0.5).empty
+
+
+def test_searching_block_by_block_changes_nothing(monkeypatch):
+    whole = baseline.search(scene(), pixel=0.5)
+    monkeypatch.setattr(baseline, "BLOCK", 256)
+    blocks = baseline.search(scene(), pixel=0.5)
+    columns = ["row", "col", "radius"]
+    assert blocks[columns].to_numpy().tolist() == whole[columns].to_numpy().tolist()
+    assert np.allclose(blocks["score"], whole["score"], atol=1e-5)

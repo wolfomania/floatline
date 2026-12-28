@@ -54,7 +54,8 @@ def pairs(tanks: pd.DataFrame, finds: pd.DataFrame) -> np.ndarray:
     if not len(tanks):
         return taken
     spots = finds[["row", "col"]].to_numpy(float)
-    for index in np.argsort(-finds["score"].to_numpy(float), kind="stable"):
+    order = np.argsort(-finds["score"].to_numpy(float), kind="stable")
+    for index in order[score.within(places, reach, spots)[order]]:
         gap = np.hypot(*(places - spots[index]).T) / reach
         free = np.where(taken < 0, gap, np.inf)
         nearest = int(np.argmin(free))

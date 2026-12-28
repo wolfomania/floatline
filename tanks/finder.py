@@ -20,6 +20,7 @@ SIZES = {"medium": "RFDETRMedium", "large": "RFDETRLarge"}
 RESOLUTION_STEP = 32
 CUT_EMPTY_SHARE = 0.5
 SAME_BOX = 0.5
+FLOOR = 0.1
 
 
 @dataclass(frozen=True)
@@ -157,9 +158,11 @@ def average_views(seen, mirrored, width: int) -> tuple[np.ndarray, np.ndarray]:
     )
 
 
-def answers(model, pictures, flip: bool) -> list[tuple[np.ndarray, np.ndarray]]:
+def answers(
+    model, pictures, flip: bool, floor: float = FLOOR
+) -> list[tuple[np.ndarray, np.ndarray]]:
     def look(views):
-        return model.predict(views, threshold=0.1, include_source_image=False)
+        return model.predict(views, threshold=floor, include_source_image=False)
 
     seen = look(pictures)
     if not flip:
@@ -169,7 +172,9 @@ def answers(model, pictures, flip: bool) -> list[tuple[np.ndarray, np.ndarray]]:
     return [average_views(a, b, width) for a, b in zip(seen, mirrored, strict=True)]
 
 
-def find(model, image: np.ndarray, flip: bool = False) -> tuple[np.ndarray, np.ndarray]:
+def find(
+    model, image: np.ndarray, flip: bool = False, floor: float = FLOOR
+) -> tuple[np.ndarray, np.ndarray]:
     import torch
 
     cut = dataset.cut(image, np.empty((0, 4)), 0, seed=0, everything=True)
@@ -178,7 +183,7 @@ def find(model, image: np.ndarray, flip: bool = False) -> tuple[np.ndarray, np.n
         batch = cut[start : start + BATCH]
         pixels = torch.from_numpy(np.stack([tile.pixels for tile in batch])).cuda()
         pictures = (pixels.float() / 255)[:, None].expand(-1, 3, -1, -1)
-        for tile, (found, sure) in zip(batch, answers(model, pictures, flip), strict=True):
+        for tile, (found, sure) in zip(batch, answers(model, pictures, flip, floor), strict=True):
             boxes.append(found + [tile.col, tile.row, tile.col, tile.row])
             scores.append(sure)
     boxes, scores = np.concatenate(boxes), np.concatenate(scores)

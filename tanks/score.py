@@ -2,22 +2,35 @@
 
 import numpy as np
 import pandas as pd
+from scipy.spatial import cKDTree
+
+
+def within(places: np.ndarray, reach: np.ndarray, spots: np.ndarray) -> np.ndarray:
+    """Which spots lie near any place, to skip the others when matching."""
+    near = np.zeros(len(spots), bool)
+    if len(spots) and len(places):
+        for found in cKDTree(spots).query_ball_point(places, reach * (1 + 1e-9)):
+            near[found] = True
+    return near
 
 
 def match(tanks: pd.DataFrame, finds: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
     places = tanks[["row", "col"]].to_numpy(float)
     reach = tanks["radius"].to_numpy(float)
     taken = np.full(len(tanks), np.nan)
-    wrong = []
-    for find in finds.sort_values("score", ascending=False, kind="stable").itertuples():
-        gap = np.hypot(*(places - [find.row, find.col]).T) / reach
+    ordered = finds.sort_values("score", ascending=False, kind="stable")
+    spots, scores = ordered[["row", "col"]].to_numpy(float), ordered["score"].to_numpy(float)
+    near = within(places, reach, spots)
+    wrong = ~near
+    for index in np.flatnonzero(near):
+        gap = np.hypot(*(places - spots[index]).T) / reach
         free = np.where(np.isnan(taken), gap, np.inf)
-        nearest = int(np.argmin(free)) if len(free) else -1
-        if nearest >= 0 and free[nearest] <= 1:
-            taken[nearest] = find.score
+        nearest = int(np.argmin(free))
+        if free[nearest] <= 1:
+            taken[nearest] = scores[index]
         else:
-            wrong.append(find.score)
-    return taken[tanks["counts"].to_numpy(bool)], np.array(wrong)
+            wrong[index] = True
+    return taken[tanks["counts"].to_numpy(bool)], scores[wrong]
 
 
 def cut_offs(wrong: np.ndarray, area_km2: float, budgets) -> np.ndarray:

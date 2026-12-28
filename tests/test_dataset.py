@@ -255,3 +255,18 @@ def test_no_left_out_image_is_in_the_tables():
     assert len(left) == 5
     for name in ("places", "visible"):
         assert not pd.read_csv(f"data/{name}.csv")["scene"].isin(left["scene"]).any()
+
+
+def test_standing_apart_by_cells_keeps_what_comparing_every_pair_keeps():
+    rng = np.random.default_rng(1)
+    corner = rng.uniform(0, 400, (2000, 2))
+    width = rng.uniform(4, 80, 2000)
+    found = np.column_stack([corner, corner + np.column_stack([width, width])])
+    scores = rng.integers(1, 100, len(found)) / 100
+    row, col, radius = dataset.base(found)
+    kept = []
+    for index in np.argsort(-scores, kind="stable"):
+        gap = np.hypot(row[kept] - row[index], col[kept] - col[index])
+        if (gap >= dataset.CLOSEST * (radius[kept] + radius[index])).all():
+            kept.append(index)
+    assert dataset.stand_apart(found, scores).tolist() == kept

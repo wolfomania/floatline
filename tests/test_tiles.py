@@ -40,3 +40,23 @@ def test_merge_of_nothing():
 @pytest.mark.parametrize(("height", "expected"), [(12.0, 12.0), (float("nan"), 15.0)])
 def test_unknown_heights_use_the_typical_value(height, expected):
     assert tiles.typical_height(np.array([40.0]), np.array([height])) == pytest.approx(expected)
+
+
+def one_by_one(boxes, scores, overlap=0.5):
+    waiting, kept = np.argsort(-scores, kind="stable"), []
+    while waiting.size:
+        best, rest = waiting[0], waiting[1:]
+        kept.append(best)
+        waiting = rest[tiles.iou(boxes[best], boxes[rest]) < overlap]
+    return kept
+
+
+@pytest.mark.filterwarnings("ignore:invalid value")
+def test_merge_by_cells_keeps_what_comparing_every_pair_keeps():
+    rng = np.random.default_rng(0)
+    corner = rng.uniform(0, 300, (3000, 2))
+    size = rng.uniform(5, 60, (3000, 2))
+    size[::200] = 0
+    boxes = np.column_stack([corner, corner + size])
+    scores = rng.integers(1, 100, len(boxes)) / 100
+    assert tiles.merge(boxes, scores).tolist() == one_by_one(boxes, scores)
