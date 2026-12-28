@@ -122,3 +122,19 @@ export function drawDisc(pen, story, tank, year, share, strength) {
     pen.stroke();
   });
 }
+
+export function drawUnread(pen, story, tank, year, strength) {
+  if (strength <= 0) return;
+  const { x, y } = onScreen(pen, story, tank, year, tank.wall, 0);
+  const { a, b } = pen.getTransform();
+  const radius = Math.max(tank.radius * Math.hypot(a, b) * 1.1, 6 * ratio());
+  inScreenSpace(pen, strength, () => {
+    pen.beginPath();
+    pen.arc(x, y, radius, 0, FULL);
+    pen.fillStyle = "rgba(120, 122, 126, .8)";
+    pen.fill();
+    pen.lineWidth = ratio();
+    pen.strokeStyle = `rgb(${BONE})`;
+    pen.stroke();
+  });
+}

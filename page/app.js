@@ -1,4 +1,4 @@
-import { drawDisc, drawLabel, drawMark, drawRing, drawScale } from "./draw.js";
+import { drawDisc, drawLabel, drawMark, drawRing, drawScale, drawUnread } from "./draw.js";
 import { ease, mixCamera } from "./motion.js";
 
 const canvas = document.querySelector("#view");
@@ -62,10 +62,10 @@ function beside(found) {
 const near = (year) => ({ x: story.example.at[0], y: story.example.at[1], width: 150, height: 150, angle: -turned(year) });
 
 const read = tanks.filter((tank) => clear(tank, "2026"));
+const unread = tanks.filter((tank) => tank["2026"] && tank.floating && !clear(tank, "2026"));
 const spots = [...story.found, ...read.map((tank) => tank["2026"].at)];
 const port = framed(harbour, spots);
 const { numbers } = story;
-const left = story.excluded === 2 ? "two" : story.excluded;
 
 const words = (title, ...sentences) => `${title}<small>${sentences.join(" ")}</small>`;
 const circles = (found, map, time) => found.forEach((mark, index) => drawMark(pen, map, mark, map.year, ease(time * 1.2 - index / 60)));
@@ -121,8 +121,16 @@ const scenes = [
   },
   {
     camera: port,
-    text: words(`${numbers.count} tank levels in August 2026`, "Each disc is filled as high as the oil stands in the tank.", "The other tanks gave no clear reading, and a tank filled to within 2.5 m of the top edge never does.", story.excluded ? `Fixed-roof tanks have no level to read, and ${left} false readings on them are left out.` : ""),
-    draw: (time) => read.forEach((tank, index) => drawDisc(pen, story, tank, "2026", (tank["2026"].roof / tank.wall) * ease(time * 1.1 - 0.8 - index / 90), ease(time * 1.1 - 0.6 - index / 90))),
+    text: words(
+      `${numbers.count} of ${numbers.floating} oil levels in August 2026`,
+      "Each disc is filled as high as the oil stands in the tank.",
+      `A laser survey shows a floating roof on the ${numbers.floating - numbers.count} grey tanks too, but their level is not clear.`,
+      `${numbers.near_top} of them may be nearly full, with the roof too close to the top edge to tell the two apart.`,
+    ),
+    draw: (time) => {
+      unread.forEach((tank) => drawUnread(pen, story, tank, "2026", ease(time * 1.1 - 1.6)));
+      read.forEach((tank, index) => drawDisc(pen, story, tank, "2026", (tank["2026"].roof / tank.wall) * ease(time * 1.1 - 0.8 - index / 90), ease(time * 1.1 - 0.6 - index / 90)));
+    },
   },
 ];
 

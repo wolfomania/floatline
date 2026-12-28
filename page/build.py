@@ -161,7 +161,7 @@ def without_fixed(tanks: dict, fixed: set[str]) -> tuple[dict, int]:
         if name in fixed:
             excluded += any(tank.get(year, {}).get("roof") is not None for year in YEARS)
             tank = tank | {year: tank[year] | {"roof": None} for year in YEARS if year in tank}
-        kept[name] = tank
+        kept[name] = tank | {"floating": name not in fixed}
     return kept, excluded
 
 
@@ -179,8 +179,17 @@ def numbers(tanks: dict, example: str, laser_wall: float) -> dict:
         }
         for year in YEARS
     }
-    count = sum(tank.get("2026", {}).get("roof") is not None for tank in tanks.values())
-    return {"count": count, "wall": tank["wall"], "laser_wall": laser_wall} | both
+    shown = [tank for tank in tanks.values() if "2026" in tank]
+    count = sum(tank["2026"]["roof"] is not None for tank in shown)
+    floating = [tank["2026"] for tank in shown if tank["floating"]]
+    near_top = sum(view["roof"] is None and view["near_top"] for view in floating)
+    return {
+        "count": count,
+        "floating": len(floating),
+        "near_top": near_top,
+        "wall": tank["wall"],
+        "laser_wall": laser_wall,
+    } | both
 
 
 def harbour(run: str, frames: pd.DataFrame) -> dict:
@@ -202,6 +211,7 @@ def harbour(run: str, frames: pd.DataFrame) -> dict:
                 "at": place(row, frames.loc[scene], outlines.loc[row.osm_id]),
                 "layover": row.layover,
                 "roof": round(row.roof, 2) if row.shows_roof else None,
+                "near_top": row.wall - row.roof <= rings.RIM_BAND,
             }
     tanks, excluded = without_fixed(tanks, fixed_roofs())
     y, x = MAP.to_pixel(example.lon, example.lat)

@@ -12,7 +12,11 @@ INSET = 1.5
 
 
 def tank(radius, wall, before, after):
-    return {"radius": radius, "wall": wall, "2024": {"roof": before}, "2026": {"roof": after}}
+    heights = {
+        year: {"roof": roof, "near_top": roof is None}
+        for year, roof in (("2024", before), ("2026", after))
+    }
+    return {"radius": radius, "wall": wall, "floating": True} | heights
 
 
 def litres(radius, height):
@@ -25,6 +29,8 @@ def test_numbers_give_the_count_and_one_tank_on_both_dates():
     numbers = build.numbers(tanks, "a", 20.4)
 
     assert numbers["count"] == 2
+    assert numbers["floating"] == 2
+    assert numbers["near_top"] == 0
     assert numbers["wall"] == 20
     assert numbers["laser_wall"] == 20.4
     assert numbers["2024"] == {"roof": 10, "share": 0.5, "litres": pytest.approx(litres(11.5, 10))}
@@ -38,6 +44,19 @@ def test_the_page_data_holds_no_total_of_the_port():
     assert not {"stored", "room", "before", "after"} & set(story["numbers"])
 
 
+def test_the_page_counts_the_floating_roofs_of_the_laser_survey():
+    laser = pd.read_csv(build.RESULTS / "laser.csv").query("area == 'Europoort' and floating")
+    levels = pd.read_csv(build.RESULTS / "levels_europoort.csv")
+    shown = levels[levels["scene"] == build.YEARS["2026"]]
+    floating = shown[shown["osm_id"].isin(laser["osm_id"])]
+    numbers = json.loads((build.ASSETS / "story.json").read_text())["numbers"]
+
+    assert numbers["floating"] == len(floating)
+    assert numbers["count"] == floating["shows_roof"].sum()
+    unread = floating[~floating["shows_roof"]]
+    assert numbers["near_top"] == (unread["wall"] - unread["roof"] <= 2.5).sum()
+
+
 def test_fixed_roofs_leave_every_total_and_are_counted_once():
     tanks = {"a": tank(11.5, 20, 10, 5), "b": tank(21.5, 20, None, 10)}
 
@@ -46,6 +65,7 @@ def test_fixed_roofs_leave_every_total_and_are_counted_once():
     assert excluded == 1
     assert kept["b"]["2026"]["roof"] is None
     assert build.numbers(kept, "a", 20.4)["count"] == 1
+    assert build.numbers(kept, "a", 20.4)["floating"] == 1
     assert tanks["b"]["2026"]["roof"] == 10
 
 
