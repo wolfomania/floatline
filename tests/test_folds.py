@@ -103,3 +103,10 @@ def test_a_port_missing_from_the_written_split_is_an_error():
 def test_a_fold_index_other_than_0_or_1_is_an_error():
     with pytest.raises(ValueError):
         folds.fold(SCENES, VISIBLE, PLACES, 2)
+
+
+def test_the_written_split_matches_the_labels():
+    scenes = pd.read_csv("data/scenes.csv").to_dict("records")
+    visible, places = pd.read_csv("data/visible.csv"), pd.read_csv("data/places.csv")
+    now = folds.table(scenes, visible, places)[["port", "fold", "tanks"]]
+    pd.testing.assert_frame_equal(pd.read_csv("data/folds.csv"), now)
