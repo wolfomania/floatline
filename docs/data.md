@@ -1,6 +1,6 @@
 # Training data and missed tanks
 
-This page shows the training data and the tanks the finder misses. Most training boxes come from repeated Umbra views of three ports. Most missed tanks sit in three ICEYE images. The numbers cover the roles train, tune and check. The test ports were not looked at.
+This page shows the training data and the tanks the finder misses. Most training boxes come from repeated Umbra views of three ports. Most missed tanks sit in three ICEYE images. The numbers cover the roles train, tune and check. The test ports are not part of this page.
 
 The numbers use labels version 3 (commit f6cf8a4). The finds come from runs trained with labels version 2, with three Umbra ports. Eight more Umbra ports were added later (commit cc64e83). The overview shows both states. All other sections leave the eight new ports out.
 

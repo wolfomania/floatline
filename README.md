@@ -33,7 +33,51 @@ uv sync
 uv run jupyter lab notebook.ipynb
 ```
 
-Training runs on [Modal](https://modal.com):
+### Find tanks with the released weights
+
+The finder is the three models of [release v1.0](https://github.com/wolfomania/floatline/releases/tag/v1.0). It needs an NVIDIA GPU. Download the weights:
+
+```bash
+gh release download v1.0 --repo wolfomania/floatline --pattern "*.pth" --dir weights
+```
+
+Save this as `find.py`. It redraws the first image of `data/scenes.csv` to 0.5 m pixels and prints the boxes in pixels of that picture:
+
+```python
+import csv
+from pathlib import Path
+
+import numpy as np
+import rasterio
+
+from tanks import finder, fuse
+from tanks.render import render
+from tanks.terrain import Ground
+
+with open("data/scenes.csv") as table:
+    scene = next(csv.DictReader(table))
+box = tuple(float(scene[side]) for side in ("west", "south", "east", "north"))
+render(f"/vsicurl/{scene['url']}", box, Ground(box), Path("image.tif"))
+with rasterio.open("image.tif") as source:
+    image = source.read(1)
+
+found = []
+for seed in range(3):
+    model = finder.open_model(Path(f"weights/floatline-final-s{seed}.pth"))
+    boxes, scores = finder.find(model, image, floor=0.05)
+    found.append(np.column_stack([boxes, scores]))
+boxes, scores = fuse.fuse(found)
+for row in finder.rows(scene["scene"], boxes[scores >= 0.5], scores[scores >= 0.5]):
+    print(row)
+```
+
+```bash
+uv run --with "rfdetr==1.14.1" python find.py
+```
+
+### Train
+
+On [Modal](https://modal.com), these commands redraw the images, place the map on them, cut the tiles and train one model:
 
 ```bash
 uv sync --group remote
@@ -43,8 +87,29 @@ uv run modal run cloud.py::tile
 uv run modal run cloud.py::learn --name finder
 ```
 
+`learn` trains on every training image of the current tables, 71 of them. The released weights used 63 of these and labels version 2 (commit acef542).
+
+[kaggle/train.py](kaggle/train.py) trains on the 63 images. Fetch the tiles, then run it on your own GPU:
+
+```bash
+uv run modal volume get floatline tiles_v3
+uv run --with "rfdetr[train,augment]==1.14.1" python kaggle/train.py --tiles tiles_v3 --seed 0 --out weights
+```
+
+To run it on Kaggle, upload the tiles as a dataset, put your user name in `kaggle/kernel-metadata.json` and run `kaggle kernels push -p kaggle`. The script then trains seed 0.
+
 ## Data
 
-Radar images come from [ICEYE](https://www.iceye.com/open-data-initiative) and [Umbra](https://registry.opendata.aws/umbra-open-data/) (CC BY 4.0), tank outlines from © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL), laser heights from [AHN](https://www.ahn.nl) and ground heights from the Copernicus DEM.
+| Data | Use | Licence |
+| --- | --- | --- |
+| [ICEYE](https://www.iceye.com/open-data-initiative) and [Umbra](https://registry.opendata.aws/umbra-open-data/) radar images | training, tests, heights | CC BY 4.0 |
+| © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, read through [Overture Maps](https://overturemaps.org) | tank outlines | ODbL |
+| [Copernicus DEM GLO-30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) and the EGM2008 geoid | ground height | free with the notice below; public domain |
+| [AHN](https://www.ahn.nl) laser survey | check of heights and roof types | CC0 |
+| [RF-DETR](https://github.com/roboflow/rf-detr) Medium weights | start of training | Apache 2.0 |
+
+Tanks that the map lacks are listed in `data/unmapped.csv`. [docs/data.md](docs/data.md) says how they were added.
+
+The ground heights are produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 
 The code is under the [MIT licence](LICENSE). Tables derived from OpenStreetMap stay under the ODbL.
