@@ -1,0 +1,57 @@
+{
+ "finder": "mean_of_three",
+ "held_out_found_20_100": {
+  "mean_of_three": 92.6,
+  "mean_of_three_relabel": 92.5
+ },
+ "label_version_of_the_scores": 3,
+ "recipe": {
+  "augmentation": {
+   "HorizontalFlip": {
+    "p": 0.5
+   },
+   "RandomBrightnessContrast": {
+    "brightness_limit": 0.15,
+    "contrast_limit": 0.2,
+    "p": 0.5
+   },
+   "GaussianBlur": {
+    "blur_limit": [
+     3,
+     7
+    ],
+    "p": 0.3
+   }
+  },
+  "multi_scale": false,
+  "scale_jitter": false,
+  "freeze_encoder": false,
+  "size": "medium",
+  "resolution": null,
+  "batch_size": 16,
+  "grad_accum_steps": 1,
+  "empty_share": null
+ },
+ "training": {
+  "images": 63,
+  "validation": [
+   "ICEYE_WWGTZ2_20251109T141525Z_6987409_X44_SLED"
+  ],
+  "label_commit": "acef5425f37c48921a917ccc3cf4c9ee95ff2ac8",
+  "hardware": "NVIDIA T4 (Kaggle)"
+ },
+ "weights": {
+  "final_s0": {
+   "seed": 0,
+   "sha256": "ca5f022f126913527c8e85b464878b5da1f4d33c0670a7ecea0015594fc91af6"
+  },
+  "final_s1": {
+   "seed": 1,
+   "sha256": "721ac1ab948ae83f584adbeaee35779042ab5424098d224b5928ca44f7522593"
+  },
+  "final_s2": {
+   "seed": 2,
+   "sha256": "8407f3498ec6e0c14cec0fd9618dd6e5b85f116875a92cc7109da71636b9c33b"
+  }
+ }
+}
