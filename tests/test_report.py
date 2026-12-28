@@ -313,8 +313,8 @@ def test_the_held_out_row_gives_the_mean_of_the_seeds():
 def test_the_held_out_scores_agree_with_the_runner_tables():
     records = {r["run"]: r for r in report.read_records()}
     scores = records["base"]["held_out"]
-    assert [scores[f"found_{k}"] for k in (20, 50, 100)] == [80.5, 89.6, 92.6]
-    assert records["flip_seed_2"]["held_out"]["compared"]["20-100"]["difference"] == -1.17
+    assert [scores[f"found_{k}"] for k in (20, 50, 100)] == [87.3, 91.5, 93.0]
+    assert records["flip_seed_2"]["held_out"]["compared"]["20-100"]["difference"] == -0.28
 
 
 def test_each_half_of_a_run_is_one_training_curve():
@@ -383,7 +383,7 @@ def test_the_average_of_the_seeds_is_the_partner_of_a_run_that_combines_them():
 def test_the_difference_of_a_combined_run_names_the_average_of_the_seeds():
     page = report.render(report.read_records())
     line = row(page, "| mean_of_three | average of 0, 1, 2 |")
-    assert "+0.86 (0.44 to 1.46)" in line
+    assert "+0.85 (0.35 to 1.48)" in line
     assert "| mean_of_three | 3 combined |" in page
 
 

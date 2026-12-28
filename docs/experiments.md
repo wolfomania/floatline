@@ -3,7 +3,7 @@
 Detector runs, scored on training ports left out of training and, for the runs trained on all training ports, on Tianjin and Rotterdam. A row is one recipe: the mean over its seeds, with the range in brackets. Single runs are in ../experiments/*.json and are the thin lines and dots in the charts.
 
 ## Held-out training ports
-Held-out numbers are scored with labels version 2 (commit acef542).
+Held-out numbers are scored with labels version 3 (commit f6cf8a4). Version 3 adds 740 tanks on the ICEYE training images to version 2 and strikes one outline; none of the added tanks is counted, so a box on one of them counts neither as found nor as wrong. They come from boxes of mean_of_three and mean_of_three_ibm that two readers accept, so a find of another model on a tank that nobody listed still counts as wrong. The models were trained with version 2.
 
 ![held out](held_out.png)
 Share of held-out tanks found against allowed wrong boxes, log scale. Each panel: one recipe in colour against the base in its title; thick line the mean over seeds, thin lines the seeds.
@@ -12,18 +12,18 @@ Held-out: both halves joined, 34 ICEYE training images, 1,082 counted tanks, % f
 
 | run | seeds | held-out 20 | held-out 50 | held-out 100 | held-out 20-100 | Tianjin 20-100 | Europoort 20-100 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ring search | - | 6.1 | 13.1 | 23.3 | 15.5 | 10.4 | 6.2 |
-| base | 3 | 79.8 (79.0-80.5) | 89.8 (89.4-90.5) | 92.8 (92.3-93.5) | 89.8 (89.5-90.4) | 89.0 (87.8-90.6) | 97.7 (97.5-97.9) |
-| base_ibm | 3 | 75.8 (73.6-77.4) | 88.4 (87.9-88.7) | 92.4 (92.0-92.8) | 88.5 (87.9-88.8) | 86.0 (82.2-88.8) | 98.0 (97.8-98.3) |
-| flip | 3 | 77.7 (77.0-78.7) | 88.9 (88.4-89.6) | 93.2 (92.6-93.7) | 89.0 (88.4-89.5) | 87.9 (86.2-90.0) | 97.8 (97.2-98.1) |
-| mean_of_three | 3 combined | 81.3 | 90.8 | 93.5 | 90.7 | 90.2 | 98.0 |
-| mean_of_three_ibm | 3 combined | 78.9 | 90.1 | 92.8 | 89.6 | 87.8 | 98.0 |
-| speckle | 3 | 76.4 (74.1-78.7) | 88.8 (88.1-89.4) | 92.6 (91.7-93.3) | 88.7 (87.5-89.4) | 86.2 (82.5-88.9) | 97.5 (97.0-97.8) |
-| scale | 3 | 77.7 (76.5-79.4) | 88.7 (87.9-89.2) | 92.1 (91.8-92.3) | 88.5 (88.0-88.9) | 85.4 (82.8-90.5) | 98.0 (97.8-98.1) |
-| map_only | 1 | 77.0 | 88.6 | 92.2 | 88.7 | 81.7 | 96.2 |
-| empty | 3 | 79.5 (78.6-80.1) | 89.1 (88.2-89.8) | 92.3 (91.6-93.3) | 89.0 (88.0-89.7) | 88.6 (87.7-89.7) | 97.7 (97.3-97.9) |
-| frozen | 1 | 67.5 | 78.3 | 83.5 | 78.6 | 77.9 | 96.5 |
-| large | 1 | 77.9 | 88.5 | 91.3 | 88.4 | 90.0 | 97.5 |
+| ring search | - | 6.1 | 13.5 | 23.5 | 15.6 | 10.4 | 6.2 |
+| base | 3 | 87.8 (87.3-88.2) | 91.7 (91.5-92.2) | 93.3 (93.0-94.0) | 91.8 (91.4-92.4) | 89.0 (87.8-90.6) | 97.7 (97.5-97.9) |
+| base_ibm | 3 | 86.0 (85.2-86.5) | 90.5 (89.4-91.1) | 92.9 (92.5-93.2) | 90.8 (90.1-91.2) | 86.0 (82.2-88.8) | 98.0 (97.8-98.3) |
+| flip | 3 | 86.4 (85.5-86.9) | 91.7 (91.3-92.0) | 93.7 (93.3-94.2) | 91.6 (91.1-91.8) | 87.9 (86.2-90.0) | 97.8 (97.2-98.1) |
+| mean_of_three | 3 combined | 89.3 | 92.8 | 93.9 | 92.6 | 90.2 | 98.0 |
+| mean_of_three_ibm | 3 combined | 87.5 | 91.5 | 93.4 | 91.6 | 87.8 | 98.0 |
+| speckle | 3 | 86.4 (84.8-87.9) | 90.8 (89.7-91.6) | 93.3 (92.6-93.9) | 91.1 (90.1-91.8) | 86.2 (82.5-88.9) | 97.5 (97.0-97.8) |
+| scale | 3 | 85.6 (85.3-86.0) | 90.8 (90.2-91.2) | 92.6 (92.0-93.0) | 90.7 (90.2-91.0) | 85.4 (82.8-90.5) | 98.0 (97.8-98.1) |
+| map_only | 1 | 86.6 | 90.9 | 92.7 | 90.9 | 81.7 | 96.2 |
+| empty | 3 | 86.9 (85.5-88.0) | 91.0 (90.0-92.1) | 92.7 (92.3-93.5) | 91.0 (90.2-91.9) | 88.6 (87.7-89.7) | 97.7 (97.3-97.9) |
+| frozen | 1 | 74.9 | 80.2 | 84.5 | 81.0 | 77.9 | 96.5 |
+| large | 1 | 86.5 | 90.2 | 92.1 | 90.3 | 90.0 | 97.5 |
 
 | run | what it is |
 | --- | --- |
@@ -46,27 +46,27 @@ Difference to the base named in the row, percentage points, with the bootstrap i
 
 | run | seed | base | 20 | 50 | 100 | 20-100 |
 | --- | --- | --- | --- | --- | --- | --- |
-| flip | 0 | base | -1.76 (-3.20 to 1.85) | +0.09 (-1.95 to 1.20) | +0.55 (-0.54 to 1.19) | -0.10 (-1.07 to 0.84) |
-| flip | 1 | base | -2.03 (-4.65 to 2.03) | -1.76 (-3.20 to 0.57) | +0.18 (-1.79 to 0.70) | -1.14 (-2.31 to 0.13) |
-| flip | 2 | base | -2.22 (-5.94 to 0.18) | -0.92 (-5.02 to 0.60) | +0.28 (-1.05 to 0.93) | -1.17 (-3.10 to 0.17) |
-| flip | mean of 3 seeds | base | -2.00 (-4.21 to 0.78) | -0.86 (-3.13 to 0.36) | +0.34 (-0.76 to 0.69) | -0.80 (-2.02 to 0.21) |
-| mean_of_three | average of 0, 1, 2 | base | +1.57 (-0.34 to 3.30) | +0.96 (0.06 to 1.65) | +0.71 (0.03 to 1.48) | +0.86 (0.44 to 1.46) |
-| mean_of_three_ibm | average of 0, 1, 2 | base_ibm | +3.14 (-0.57 to 4.03) | +1.66 (0.31 to 2.16) | +0.43 (-0.08 to 1.16) | +1.12 (0.45 to 1.58) |
-| speckle | 0 | base | -3.97 (-6.39 to 1.74) | -0.18 (-3.03 to 1.67) | +0.65 (-0.77 to 1.58) | -0.27 (-2.23 to 1.25) |
-| speckle | 1 | base_ibm | +2.31 (-1.25 to 5.48) | +0.18 (-2.48 to 4.84) | +0.55 (-1.22 to 2.73) | +0.61 (-1.43 to 3.78) |
-| speckle | 2 | base_ibm | -3.33 (-9.47 to 0.93) | +0.18 (-2.85 to 1.84) | -0.28 (-1.29 to 1.50) | -0.40 (-2.62 to 1.31) |
-| speckle | mean of 3 seeds | base, base_ibm | -1.66 (-3.96 to 1.00) | +0.06 (-1.10 to 1.18) | +0.31 (-0.38 to 1.08) | -0.02 (-0.94 to 0.93) |
-| scale | 0 | base | -1.11 (-3.45 to 6.88) | -0.37 (-4.34 to 1.98) | -0.55 (-2.63 to 0.95) | -0.74 (-2.95 to 1.29) |
-| scale | 1 | base_ibm | +0.18 (-2.62 to 12.66) | +0.18 (-2.01 to 1.52) | +0.00 (-1.24 to 1.57) | -0.24 (-1.13 to 1.49) |
-| scale | 2 | base_ibm | -0.28 (-7.44 to 2.37) | +0.00 (-2.50 to 1.95) | -0.18 (-1.26 to 1.16) | +0.11 (-1.97 to 1.21) |
-| scale | mean of 3 seeds | base, base_ibm | -0.40 (-1.77 to 4.17) | -0.06 (-2.25 to 1.17) | -0.25 (-1.14 to 0.53) | -0.29 (-1.34 to 0.70) |
-| map_only | 0 | base | -3.51 (-5.94 to 9.35) | -0.92 (-4.34 to 0.92) | -0.37 (-2.28 to 0.63) | -0.90 (-2.97 to 0.56) |
-| empty | 0 | base_ibm | +4.99 (-3.51 to 17.32) | -0.55 (-3.44 to 2.28) | -1.20 (-2.72 to 0.00) | -0.65 (-2.82 to 2.80) |
-| empty | 1 | base_ibm | +3.33 (-1.48 to 12.83) | +0.65 (-2.01 to 4.35) | -0.28 (-1.73 to 1.86) | +0.57 (-1.59 to 4.00) |
-| empty | 2 | base_ibm | +2.68 (-2.28 to 7.15) | +1.94 (-1.46 to 5.64) | +1.29 (-0.95 to 4.22) | +1.76 (-0.94 to 4.98) |
-| empty | mean of 3 seeds | base_ibm | +3.67 (-1.18 to 11.62) | +0.68 (-1.23 to 2.17) | -0.06 (-1.07 to 1.02) | +0.56 (-1.07 to 2.67) |
-| frozen | 0 | base | -13.03 (-17.88 to 1.51) | -11.28 (-14.86 to -5.19) | -9.15 (-13.41 to -3.82) | -10.97 (-14.19 to -4.98) |
-| large | 0 | base_ibm | +4.34 (-3.89 to 18.86) | -0.18 (-3.24 to 3.44) | -1.48 (-2.87 to 0.43) | -0.26 (-2.94 to 3.96) |
+| flip | 0 | base | -0.46 (-2.01 to 1.39) | +0.37 (-0.68 to 1.23) | +0.74 (-0.35 to 1.27) | +0.35 (-0.28 to 0.86) |
+| flip | 1 | base | -1.48 (-3.77 to 0.41) | -0.28 (-2.47 to 0.66) | +0.18 (-0.59 to 0.72) | -0.58 (-1.51 to 0.21) |
+| flip | 2 | base | -2.31 (-5.51 to -0.31) | -0.18 (-1.35 to 0.93) | +0.28 (-0.45 to 0.93) | -0.28 (-1.33 to 0.38) |
+| flip | mean of 3 seeds | base | -1.42 (-3.49 to 0.31) | -0.03 (-1.00 to 0.49) | +0.40 (-0.27 to 0.75) | -0.17 (-0.92 to 0.31) |
+| mean_of_three | average of 0, 1, 2 | base | +1.51 (0.09 to 2.33) | +1.05 (0.13 to 1.56) | +0.59 (-0.12 to 1.34) | +0.85 (0.35 to 1.48) |
+| mean_of_three_ibm | average of 0, 1, 2 | base_ibm | +1.51 (0.84 to 2.70) | +0.96 (0.04 to 1.68) | +0.55 (-0.06 to 1.02) | +0.84 (0.28 to 1.33) |
+| speckle | 0 | base | -0.74 (-3.60 to 2.12) | +0.09 (-1.03 to 1.13) | +0.92 (-0.43 to 1.64) | +0.28 (-0.87 to 1.23) |
+| speckle | 1 | base_ibm | +1.57 (-1.20 to 5.48) | +0.00 (-2.18 to 3.05) | +0.37 (-0.99 to 2.38) | +0.31 (-1.43 to 3.11) |
+| speckle | 2 | base_ibm | -0.37 (-3.07 to 1.77) | +0.37 (-1.25 to 1.66) | +0.09 (-1.24 to 1.47) | +0.00 (-1.15 to 1.51) |
+| speckle | mean of 3 seeds | base, base_ibm | +0.15 (-1.25 to 1.41) | +0.15 (-0.81 to 1.10) | +0.46 (-0.30 to 1.14) | +0.20 (-0.47 to 1.05) |
+| scale | 0 | base | -1.39 (-5.18 to 2.07) | -0.65 (-2.89 to 1.22) | -0.18 (-2.30 to 0.94) | -0.58 (-2.93 to 1.08) |
+| scale | 1 | base_ibm | -1.02 (-2.83 to 1.60) | +0.09 (-1.16 to 1.07) | +0.00 (-1.31 to 1.59) | -0.10 (-1.21 to 1.23) |
+| scale | 2 | base_ibm | +0.18 (-2.12 to 2.66) | +0.83 (-1.17 to 1.85) | -0.55 (-1.22 to 0.59) | +0.07 (-0.99 to 1.11) |
+| scale | mean of 3 seeds | base, base_ibm | -0.74 (-2.68 to 1.29) | +0.09 (-1.17 to 0.87) | -0.25 (-1.09 to 0.55) | -0.20 (-1.25 to 0.69) |
+| map_only | 0 | base | -0.74 (-4.37 to 1.51) | -0.55 (-2.66 to 0.55) | -0.28 (-1.89 to 0.61) | -0.60 (-2.58 to 0.47) |
+| empty | 0 | base_ibm | -1.02 (-3.81 to 3.19) | -1.11 (-2.91 to 0.71) | -0.83 (-2.50 to 0.00) | -1.02 (-2.66 to 0.48) |
+| empty | 1 | base_ibm | +1.66 (-1.21 to 5.25) | -0.28 (-2.00 to 2.54) | -0.65 (-1.64 to 1.09) | -0.04 (-1.70 to 2.42) |
+| empty | 2 | base_ibm | +2.03 (-1.27 to 6.12) | +2.68 (-0.68 to 5.59) | +1.02 (-1.08 to 3.53) | +1.74 (-0.62 to 4.76) |
+| empty | mean of 3 seeds | base_ibm | +0.89 (-1.09 to 3.00) | +0.43 (-1.19 to 1.70) | -0.15 (-1.01 to 0.74) | +0.23 (-1.06 to 1.35) |
+| frozen | 0 | base | -12.48 (-17.74 to -6.27) | -11.28 (-14.86 to -5.17) | -8.50 (-12.47 to -3.76) | -10.45 (-14.03 to -4.80) |
+| large | 0 | base_ibm | +0.00 (-3.63 to 4.59) | -0.92 (-3.16 to 1.59) | -1.02 (-2.65 to 0.00) | -0.90 (-2.91 to 1.16) |
 
 Settings per model. flip has no training of its own; the search minutes of base cover both searches. mean_of_three has no training of its own and searches each image with 3 models. mean_of_three_ibm has no training of its own and searches each image with 3 models. Minutes of base_ibm are of 2 of its 6 models. Minutes of speckle are of 1 of its 6 models. Minutes of scale are of 2 of its 6 models. Minutes of empty are of 2 of its 6 models.
 

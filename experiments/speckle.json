@@ -130,35 +130,37 @@
   },
   "compare_with": "base",
   "held_out": {
+    "label_version": 3,
+    "label_commit": "f6cf8a4",
     "images": 34,
     "tanks": 1082,
     "area_km2": 3673.16,
-    "found_20": 76.5,
-    "found_50": 89.4,
-    "found_100": 93.3,
-    "found_20_100": 89.3,
-    "found_curve": [18.5, 26.7, 34.4, 41.3, 45.4, 56.9, 64.1, 68.9, 73.1, 76.5, 79.8, 82.5, 84.9, 87.0, 88.6, 89.4, 90.8, 91.5, 92.3, 93.1, 93.5, 93.9, 94.3, 94.4, 94.7],
+    "found_20": 86.6,
+    "found_50": 91.6,
+    "found_100": 93.9,
+    "found_20_100": 91.8,
+    "found_curve": [72.5, 75.0, 76.0, 78.0, 79.6, 82.1, 82.8, 84.2, 85.4, 86.6, 87.6, 88.7, 89.4, 90.2, 91.2, 91.6, 92.1, 92.8, 93.3, 93.7, 93.9, 94.3, 94.4, 94.6, 94.7],
     "compared": {
       "run": "base",
       "20": {
-        "difference": -3.97,
-        "low": -6.39,
-        "high": 1.74
+        "difference": -0.74,
+        "low": -3.6,
+        "high": 2.12
       },
       "50": {
-        "difference": -0.18,
-        "low": -3.03,
-        "high": 1.67
+        "difference": 0.09,
+        "low": -1.03,
+        "high": 1.13
       },
       "100": {
-        "difference": 0.65,
-        "low": -0.77,
-        "high": 1.58
+        "difference": 0.92,
+        "low": -0.43,
+        "high": 1.64
       },
       "20-100": {
-        "difference": -0.27,
-        "low": -2.23,
-        "high": 1.25
+        "difference": 0.28,
+        "low": -0.87,
+        "high": 1.23
       }
     },
     "mean_of_seeds": {
@@ -173,29 +175,29 @@
         "base_ibm"
       ],
       "20": {
-        "difference": -1.66,
-        "low": -3.96,
-        "high": 1.0
+        "difference": 0.15,
+        "low": -1.25,
+        "high": 1.41
       },
       "50": {
-        "difference": 0.06,
-        "low": -1.1,
-        "high": 1.18
+        "difference": 0.15,
+        "low": -0.81,
+        "high": 1.1
       },
       "100": {
-        "difference": 0.31,
-        "low": -0.38,
-        "high": 1.08
+        "difference": 0.46,
+        "low": -0.3,
+        "high": 1.14
       },
       "20-100": {
-        "difference": -0.02,
-        "low": -0.94,
-        "high": 0.93
+        "difference": 0.2,
+        "low": -0.47,
+        "high": 1.05
       }
     }
   },
   "scores": {
-    "label_commit": "acef542",
+    "label_commit": "f6cf8a4",
     "ports": {
       "tianjin": {
         "images": 1,

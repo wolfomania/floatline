@@ -118,40 +118,42 @@
   },
   "compare_with": "base_ibm",
   "held_out": {
+    "label_version": 3,
+    "label_commit": "f6cf8a4",
     "images": 34,
     "tanks": 1082,
     "area_km2": 3673.16,
-    "found_20": 80.1,
-    "found_50": 89.8,
-    "found_100": 93.3,
-    "found_20_100": 89.7,
-    "found_curve": [37.9, 44.5, 48.7, 54.1, 58.6, 66.1, 70.2, 74.5, 76.9, 80.1, 81.6, 83.4, 85.8, 87.2, 88.4, 89.8, 90.7, 91.9, 92.4, 93.0, 93.4, 93.5, 93.6, 94.0, 94.3],
+    "found_20": 87.2,
+    "found_50": 92.1,
+    "found_100": 93.5,
+    "found_20_100": 91.9,
+    "found_curve": [78.3, 80.0, 81.0, 81.5, 82.0, 83.4, 84.7, 85.9, 86.7, 87.2, 88.2, 89.1, 89.9, 90.4, 91.3, 92.1, 92.2, 92.8, 93.3, 93.5, 93.6, 93.6, 93.9, 94.3, 94.6],
     "compared": {
       "run": "base_ibm_seed_2",
       "20": {
-        "difference": 2.68,
-        "low": -2.28,
-        "high": 7.15
+        "difference": 2.03,
+        "low": -1.27,
+        "high": 6.12
       },
       "50": {
-        "difference": 1.94,
-        "low": -1.46,
-        "high": 5.64
+        "difference": 2.68,
+        "low": -0.68,
+        "high": 5.59
       },
       "100": {
-        "difference": 1.29,
-        "low": -0.95,
-        "high": 4.22
+        "difference": 1.02,
+        "low": -1.08,
+        "high": 3.53
       },
       "20-100": {
-        "difference": 1.76,
-        "low": -0.94,
-        "high": 4.98
+        "difference": 1.74,
+        "low": -0.62,
+        "high": 4.76
       }
     }
   },
   "scores": {
-    "label_commit": "acef542",
+    "label_commit": "f6cf8a4",
     "ports": {
       "tianjin": {
         "images": 1,
