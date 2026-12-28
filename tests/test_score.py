@@ -70,3 +70,10 @@ def test_a_threshold_from_one_set_counts_finds_in_another():
     counted = score.at_threshold(graded, limit).iloc[0]
     assert limit == 0.6
     assert (counted["tanks"], counted["found"], counted["wrong"]) == (2, 1, 1)
+
+
+def test_a_curve_gives_the_share_at_every_budget():
+    hits = np.array([0.9, 0.8, 0.3, np.nan])
+    wrong = np.array([0.4, 0.85, 0.5])
+    shares = score.curve(hits, wrong, 100, [0, 1, 3, 4])
+    assert shares.tolist() == pytest.approx([0.25, 0.5, 0.75, 0.75])

@@ -20,15 +20,24 @@ def match(tanks: pd.DataFrame, finds: pd.DataFrame) -> tuple[np.ndarray, np.ndar
     return taken[tanks["counts"].to_numpy(bool)], np.array(wrong)
 
 
+def cut_offs(wrong: np.ndarray, area_km2: float, budgets) -> np.ndarray:
+    allowed = np.floor(np.asarray(budgets) * area_km2 / 100).astype(int)
+    ordered = np.append(np.sort(wrong)[::-1], -np.inf)
+    return ordered[np.minimum(allowed, len(wrong))]
+
+
 def cut_off(wrong: np.ndarray, area_km2: float, budget: float) -> float:
-    allowed = int(np.floor(budget * area_km2 / 100))
-    ordered = np.sort(wrong)[::-1]
-    return float(ordered[allowed]) if allowed < len(ordered) else -np.inf
+    return float(cut_offs(wrong, area_km2, budget))
+
+
+def curve(hits: np.ndarray, wrong: np.ndarray, area_km2: float, budgets) -> np.ndarray:
+    ordered = np.sort(np.nan_to_num(hits, nan=-np.inf))
+    above = len(ordered) - np.searchsorted(ordered, cut_offs(wrong, area_km2, budgets), "right")
+    return above / len(ordered)
 
 
 def found_at(hits: np.ndarray, wrong: np.ndarray, area_km2: float, budget: float) -> float:
-    threshold = cut_off(wrong, area_km2, budget)
-    return float(np.mean(np.nan_to_num(hits, nan=-np.inf) > threshold))
+    return float(curve(hits, wrong, area_km2, budget))
 
 
 def grade(places: pd.DataFrame, visible: pd.DataFrame, finds: pd.DataFrame) -> pd.DataFrame:
