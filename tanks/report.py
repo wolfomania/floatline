@@ -22,6 +22,8 @@ RECORDS = ROOT / "experiments"
 DOCS = ROOT / "docs"
 PAGE = DOCS / "experiments.md"
 EXAMPLES = RECORDS / "examples.csv"
+ROOF = RECORDS / "roof_type" / "results.json"
+ROOF_RATE = "3%"
 LABEL_COMMIT = "d4f0ff5"
 BUDGETS = compare.BUDGETS
 SIZE_BUDGET = 100
@@ -576,6 +578,37 @@ def example_pictures() -> list[str]:
     return parts
 
 
+def read_roof() -> dict | None:
+    return json.loads(ROOF.read_text()) if ROOF.exists() else None
+
+
+def roof_section(roof: dict | None) -> list[str]:
+    if roof is None:
+        return []
+    header = ["model", f"Botlek recognised at {ROOF_RATE}", "Europoort recognised"]
+    header += ["Europoort fixed roofs wrong", "Europoort AUC"]
+    rows = []
+    for model in [m for m in roof["models"] if "europoort" in m]:
+        check = model["europoort"][ROOF_RATE]
+        row = [model["name"], model["botlek"][ROOF_RATE]["recall"], check["recall"]]
+        rows.append([*row, check["wrong"], f"{model['europoort_auc']['value']:.2f}"])
+    train, other = roof["training_data"], roof["check_data"]
+    data = (
+        f"{train['area']}: {train['tanks']} tanks ({train['floating_tanks']} floating), "
+        f"{train['readings']:,} readings, {train['images']} {train['satellite']} images, "
+        f"cross-validated; {other['area']}: {other['tanks']} tanks "
+        f"({other['floating_tanks']} floating), {other['readings']} readings, "
+        f"{other['images']} {other['satellite']} images; floating is an open roof in the AHN4 or "
+        "AHN6 laser survey; the Europoort share of the rule was known before the check, and no "
+        "model output was."
+    )
+    caption = (
+        "Shares are in % of readings, lines are 95% intervals over tanks, and Europoort uses "
+        f"the thresholds of {ROOF_RATE} wrong on Botlek."
+    )
+    return ["## Roof type", picture("roof_type", caption), table(header, rows), data]
+
+
 def render(records: list[dict]) -> str:
     sections = [
         "# Experiments",
@@ -603,6 +636,7 @@ def render(records: list[dict]) -> str:
         *seen_pictures(records),
         *training_ports(records),
         *example_pictures(),
+        *roof_section(read_roof()),
         "## Benchmarks",
         table(["name", "definition"], [list(row) for row in BENCHMARKS]),
     ]
@@ -624,6 +658,9 @@ def draw(records: list[dict]):
         if record.get("scores", {}).get("training_ports"):
             pictures.seen_unseen(record, paint[record["run"]], DOCS / "seen_unseen.png")
             break
+    roof = read_roof()
+    if roof:
+        pictures.roof_type(roof, ROOF_RATE, DOCS / "roof_type.png")
     if EXAMPLES.exists():
         for port, rows in pd.read_csv(EXAMPLES).groupby("port", sort=False):
             title = f"Found, missed and wrong boxes, {port.title()}"

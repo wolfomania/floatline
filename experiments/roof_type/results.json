@@ -1,0 +1,348 @@
+{
+  "question": "Does one radar image show whether a tank has a floating or a fixed roof?",
+  "score": "share of floating-roof readings recognised at a share of fixed-roof readings called floating, with 95% bootstrap intervals over tanks",
+  "label_source": "results/laser.csv: floating where the roof is open in the AHN4 or AHN6 laser survey",
+  "folds": "5, grouped by 60 m tank-farm clusters",
+  "gpu": "NVIDIA T4 (Modal); gradient boosting on Modal CPU",
+  "training_data": {
+    "area": "Botlek",
+    "satellite": "Umbra",
+    "images": 19,
+    "tanks": 415,
+    "floating_tanks": 61,
+    "readings": 7862
+  },
+  "check_data": {
+    "area": "Europoort",
+    "satellite": "ICEYE",
+    "images": 2,
+    "tanks": 114,
+    "floating_tanks": 85,
+    "readings": 225,
+    "floating_readings": 167
+  },
+  "check_frozen_utc": "2026-12-28 01:31:25",
+  "known_before_check": "the Europoort shares of the rule; no model output on Europoort",
+  "models": [
+    {
+      "name": "rule",
+      "inputs": "roof margin of the ring search, -1 where wall - roof <= 2.5 m",
+      "botlek": {
+        "1%": {
+          "recall": 15.3,
+          "low": 7.0,
+          "high": 27.9
+        },
+        "3%": {
+          "recall": 42.5,
+          "low": 29.4,
+          "high": 54.0
+        },
+        "5%": {
+          "recall": 53.2,
+          "low": 42.1,
+          "high": 62.7
+        }
+      },
+      "europoort": {
+        "1%": {
+          "recall": 21.6,
+          "low": 15.4,
+          "high": 28.7,
+          "wrong": 1.7,
+          "wrong_low": 0.0,
+          "wrong_high": 5.9
+        },
+        "3%": {
+          "recall": 58.1,
+          "low": 50.0,
+          "high": 66.0,
+          "wrong": 3.4,
+          "wrong_low": 0.0,
+          "wrong_high": 8.9
+        },
+        "5%": {
+          "recall": 68.9,
+          "low": 61.5,
+          "high": 75.9,
+          "wrong": 3.4,
+          "wrong_low": 0.0,
+          "wrong_high": 8.9
+        }
+      },
+      "europoort_auc": {
+        "value": 0.84,
+        "low": 0.786,
+        "high": 0.887
+      }
+    },
+    {
+      "name": "ResNet-18",
+      "inputs": "radar crop of one image (196 x 112 px); wall/radius, layover, layover*wall/radius, radius, wall",
+      "settings": {
+        "weights": "ImageNet (IMAGENET1K_V1)",
+        "epochs": 4,
+        "batch_size": 128,
+        "optimizer": "AdamW",
+        "learning_rate": {
+          "body": 0.0001,
+          "head": 0.001
+        },
+        "weight_decay": 0.05,
+        "schedule": "one cycle",
+        "augmentation": "horizontal flip, gain, offset, shift of up to 4 px",
+        "seeds": [
+          0,
+          1
+        ]
+      },
+      "botlek": {
+        "1%": {
+          "recall": 53.9,
+          "low": 41.4,
+          "high": 63.8
+        },
+        "3%": {
+          "recall": 66.2,
+          "low": 56.4,
+          "high": 76.2
+        },
+        "5%": {
+          "recall": 73.7,
+          "low": 63.3,
+          "high": 82.8
+        }
+      },
+      "europoort": {
+        "1%": {
+          "recall": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "wrong": 0.0,
+          "wrong_low": 0.0,
+          "wrong_high": 0.0
+        },
+        "3%": {
+          "recall": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "wrong": 0.0,
+          "wrong_low": 0.0,
+          "wrong_high": 0.0
+        },
+        "5%": {
+          "recall": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "wrong": 0.0,
+          "wrong_low": 0.0,
+          "wrong_high": 0.0
+        }
+      },
+      "europoort_auc": {
+        "value": 0.307,
+        "low": 0.219,
+        "high": 0.401
+      }
+    },
+    {
+      "name": "rule + ResNet-18",
+      "inputs": "mean of the two Botlek percentiles of rule and ResNet-18",
+      "botlek": {
+        "1%": {
+          "recall": 64.2,
+          "low": 54.1,
+          "high": 73.3
+        },
+        "3%": {
+          "recall": 69.7,
+          "low": 59.7,
+          "high": 78.7
+        },
+        "5%": {
+          "recall": 73.2,
+          "low": 63.0,
+          "high": 82.1
+        }
+      },
+      "europoort": {
+        "1%": {
+          "recall": 35.9,
+          "low": 28.2,
+          "high": 43.9,
+          "wrong": 1.7,
+          "wrong_low": 0.0,
+          "wrong_high": 5.7
+        },
+        "3%": {
+          "recall": 62.3,
+          "low": 54.3,
+          "high": 69.8,
+          "wrong": 3.4,
+          "wrong_low": 0.0,
+          "wrong_high": 8.9
+        },
+        "5%": {
+          "recall": 71.3,
+          "low": 64.4,
+          "high": 77.9,
+          "wrong": 5.2,
+          "wrong_low": 0.0,
+          "wrong_high": 11.5
+        }
+      },
+      "europoort_auc": {
+        "value": 0.793,
+        "low": 0.732,
+        "high": 0.85
+      }
+    },
+    {
+      "name": "ResNet-18, crop only",
+      "inputs": "radar crop of one image (196 x 112 px)",
+      "settings": {
+        "epochs": 4,
+        "seeds": [
+          0,
+          1
+        ]
+      },
+      "botlek": {
+        "1%": {
+          "recall": 51.1,
+          "low": 38.9,
+          "high": 61.9
+        },
+        "3%": {
+          "recall": 65.2,
+          "low": 54.3,
+          "high": 74.8
+        },
+        "5%": {
+          "recall": 73.3,
+          "low": 62.5,
+          "high": 82.7
+        }
+      }
+    },
+    {
+      "name": "gradient boosting",
+      "inputs": "ring features without size",
+      "settings": {
+        "learning_rate": 0.03,
+        "iterations": 200,
+        "leaf_nodes": 7,
+        "min_samples_leaf": 200,
+        "l2": 1.0,
+        "seeds": [
+          0,
+          1,
+          2
+        ]
+      },
+      "botlek": {
+        "1%": {
+          "recall": 43.3,
+          "low": 32.9,
+          "high": 52.6
+        },
+        "3%": {
+          "recall": 57.0,
+          "low": 46.5,
+          "high": 66.0
+        },
+        "5%": {
+          "recall": 64.7,
+          "low": 54.7,
+          "high": 73.9
+        }
+      }
+    },
+    {
+      "name": "logistic regression",
+      "inputs": "ring features without size",
+      "settings": {
+        "l2_penalty": 0.3,
+        "seeds": [
+          0,
+          1,
+          2
+        ]
+      },
+      "botlek": {
+        "1%": {
+          "recall": 30.7,
+          "low": 21.4,
+          "high": 43.8
+        },
+        "3%": {
+          "recall": 53.2,
+          "low": 43.1,
+          "high": 62.5
+        },
+        "5%": {
+          "recall": 59.2,
+          "low": 49.2,
+          "high": 68.1
+        }
+      }
+    },
+    {
+      "name": "DINOv2-small, linear layer",
+      "inputs": "frozen DINOv2-small embedding of the crop; wall/radius, layover, layover*wall/radius, radius, wall",
+      "settings": {
+        "l2_penalty": 0.1,
+        "seeds": [
+          0,
+          1,
+          2
+        ]
+      },
+      "botlek": {
+        "1%": {
+          "recall": 29.9,
+          "low": 21.4,
+          "high": 39.2
+        },
+        "3%": {
+          "recall": 44.9,
+          "low": 36.0,
+          "high": 54.3
+        },
+        "5%": {
+          "recall": 53.8,
+          "low": 44.3,
+          "high": 62.6
+        }
+      }
+    },
+    {
+      "name": "gradient boosting, size only",
+      "inputs": "radius, wall, layover, layover*wall/radius",
+      "settings": {
+        "seeds": [
+          0,
+          1,
+          2
+        ]
+      },
+      "botlek": {
+        "1%": {
+          "recall": 1.6,
+          "low": 0.0,
+          "high": 5.8
+        },
+        "3%": {
+          "recall": 4.5,
+          "low": 0.0,
+          "high": 11.5
+        },
+        "5%": {
+          "recall": 8.3,
+          "low": 1.8,
+          "high": 14.7
+        }
+      }
+    }
+  ]
+}

@@ -89,6 +89,18 @@ iceye_umbra_more_labels at 100 wrong boxes per 100 km², the 1 km window with th
 ![examples rotterdam](examples_rotterdam.png)
 iceye_umbra_more_labels at 100 wrong boxes per 100 km², the 1 km window with the most mapped tanks (100 m steps, first on a tie), image of 2024-09-04: ICEYE Open Data, CC BY 4.0; tank outlines © OpenStreetMap contributors. Not counted: tanks missing from the map, under 20 m wide or for water.
 
+## Roof type
+![roof type](roof_type.png)
+Shares are in % of readings, lines are 95% intervals over tanks, and Europoort uses the thresholds of 3% wrong on Botlek.
+
+| model | Botlek recognised at 3% | Europoort recognised | Europoort fixed roofs wrong | Europoort AUC |
+| --- | --- | --- | --- | --- |
+| rule | 42.5 | 58.1 | 3.4 | 0.84 |
+| ResNet-18 | 66.2 | 0.0 | 0.0 | 0.31 |
+| rule + ResNet-18 | 69.7 | 62.3 | 3.4 | 0.79 |
+
+Botlek: 415 tanks (61 floating), 7,862 readings, 19 Umbra images, cross-validated; Europoort: 114 tanks (85 floating), 225 readings, 2 ICEYE images; floating is an open roof in the AHN4 or AHN6 laser survey; the Europoort share of the rule was known before the check, and no model output was.
+
 ## Benchmarks
 | name | definition |
 | --- | --- |

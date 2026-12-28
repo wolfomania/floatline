@@ -124,7 +124,7 @@ def test_a_run_without_scores_or_history_still_renders():
 
 def test_the_page_is_short_and_has_no_lists():
     lines = report.render(report.read_records()).splitlines()
-    assert len(lines) <= 110
+    assert len(lines) <= 115
     assert not [line for line in lines if line.startswith(("- ", "* "))]
 
 
@@ -166,6 +166,19 @@ def test_each_run_has_one_colour_and_a_new_run_gets_its_own():
 
 def test_every_picture_of_the_page_is_in_docs_and_small():
     names = re.findall(r"\]\((\w+\.png)\)", report.PAGE.read_text())
-    assert len(names) == 7
+    assert len(names) == 8
     for name in names:
         assert (report.DOCS / name).stat().st_size < 500_000
+
+
+def test_the_roof_record_is_not_taken_for_a_detector_run():
+    assert all("models" not in record for record in report.read_records())
+
+
+def test_the_roof_table_gives_each_checked_model_its_scores():
+    rows = report.roof_section(report.read_roof())[-2].splitlines()
+    assert rows[2:] == [
+        "| rule | 42.5 | 58.1 | 3.4 | 0.84 |",
+        "| ResNet-18 | 66.2 | 0.0 | 0.0 | 0.31 |",
+        "| rule + ResNet-18 | 69.7 | 62.3 | 3.4 | 0.79 |",
+    ]

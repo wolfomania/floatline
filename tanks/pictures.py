@@ -175,6 +175,42 @@ def seen_unseen(record: dict, paint: str, path: Path):
     save(figure, path)
 
 
+def roof_type(roof: dict, rate: str, path: Path):
+    models = [model for model in roof["models"] if "europoort" in model]
+    names = [model["name"] for model in models]
+    panels = (
+        ("botlek", "Botlek, cross-validation (Umbra)"),
+        ("europoort", "Europoort, Botlek thresholds (ICEYE)"),
+    )
+    figure, axes = stacked(len(panels), 4.2)
+    figure.suptitle(
+        f"Floating-roof readings recognised\nat {rate} wrong on fixed roofs",
+        fontsize=10,
+        fontweight="bold",
+    )
+    for axis, (area, title) in zip(axes, panels, strict=True):
+        scores = [model[area][rate] for model in models]
+        values = [score["recall"] for score in scores]
+        places = np.arange(len(names))
+        axis.barh(places, values, color=figures.GREY, height=0.7)
+        spread = [
+            [score["recall"] - score["low"] for score in scores],
+            [score["high"] - score["recall"] for score in scores],
+        ]
+        axis.errorbar(values, places, xerr=spread, fmt="none", ecolor=figures.INK, lw=1)
+        for place, score in zip(places, scores, strict=True):
+            label = f"{score['recall']:.1f}"
+            axis.text(score["high"] + 2, place, label, va="center", fontsize=8)
+        axis.set_yticks(places, names, fontsize=9)
+        axis.tick_params(axis="y", colors=figures.INK, length=0)
+        axis.invert_yaxis()
+        axis.set_xlim(0, 100)
+        axis.tick_params(axis="x", labelsize=8)
+        axis.set_title(title, fontsize=10)
+    axes[-1].set_xlabel("floating-roof readings recognised, %")
+    save(figure, path)
+
+
 def examples(crop: Path, boxes: pd.DataFrame, title: str, path: Path):
     figures.style()
     picture = np.asarray(Image.open(crop))
