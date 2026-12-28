@@ -1,0 +1,207 @@
+{
+  "order": 21,
+  "run": "flip",
+  "group": "flip",
+  "color": "#257de0",
+  "change": "Compared with base: mirrored search, same weights.",
+  "volume_name": "flip_s0",
+  "halves": [0, 1],
+  "search": "plain and mirrored",
+  "started_utc": "2026-12-28 05:28",
+  "model": "RF-DETR Medium",
+  "encoder": "dinov2_windowed_small",
+  "pretrained_weights": "rf-detr-medium.pth",
+  "satellites": [
+    "ICEYE",
+    "Umbra"
+  ],
+  "label_version": 2,
+  "label_source": "data/tanks.csv (OpenStreetMap) and data/unmapped.csv (tanks missing from the map)",
+  "data_commit": "53a54b6",
+  "validation": {
+    "image": "Tianjin, ICEYE",
+    "tiles": 183,
+    "boxes": 901
+  },
+  "note": "flip has the weights of base and searches each tile as is and mirrored: matching boxes are averaged, single boxes keep half their score. The search minutes of base cover both passes.",
+  "settings": {
+    "learning_rate": 0.0001,
+    "encoder_learning_rate": 0.00015,
+    "batch_size": 16,
+    "gradient_accumulation": 1,
+    "optimizer": "adamw",
+    "weight_decay": 0.0001,
+    "ema_decay": 0.993,
+    "epoch_limit": 10,
+    "early_stopping_patience": 3,
+    "augmentation": {
+      "HorizontalFlip": {
+        "p": 0.5
+      },
+      "RandomBrightnessContrast": {
+        "brightness_limit": 0.15,
+        "contrast_limit": 0.2,
+        "p": 0.5
+      },
+      "GaussianBlur": {
+        "blur_limit": [3, 7],
+        "p": 0.3
+      }
+    },
+    "multi_scale": "off",
+    "scale_jitter": false,
+    "freeze_encoder": false,
+    "resolution": 576,
+    "seed": 0,
+    "precision": "fp16",
+    "workers": 2,
+    "score_threshold": 0.05,
+    "merging": "grid"
+  },
+  "half_runs": [
+    {
+      "half": 0,
+      "held_ports": [
+        "Albuquerque",
+        "Berlin",
+        "Bluff",
+        "Dublin",
+        "Houston",
+        "Ljubljana",
+        "Mailiao",
+        "McMurdo",
+        "Ras Laffan",
+        "Rio de Janeiro",
+        "Santorini",
+        "Starbase",
+        "Tuktoyaktuk",
+        "Vancouver"
+      ],
+      "training_images": 46,
+      "iceye_images": 17,
+      "tiles": 7787,
+      "boxes": 43421,
+      "epochs_run": 5,
+      "best_epoch": 2
+    },
+    {
+      "half": 1,
+      "held_ports": [
+        "Chittagong",
+        "Djibouti",
+        "Doha",
+        "Hong Kong",
+        "Indianapolis",
+        "Iwo Jima",
+        "Jamnagar",
+        "Los Angeles",
+        "Norman Wells",
+        "Panama",
+        "Saint John",
+        "Semarang",
+        "Suva",
+        "Sydney"
+      ],
+      "training_images": 46,
+      "iceye_images": 17,
+      "tiles": 8072,
+      "boxes": 43747,
+      "epochs_run": 4,
+      "best_epoch": 1
+    }
+  ],
+  "gpu": "NVIDIA T4 (Kaggle)",
+  "software": {
+    "rfdetr": "1.14.1",
+    "python": "3.13",
+    "torch": "2.11.0"
+  },
+  "compare_with": "base",
+  "weights_of": "base",
+  "held_out": {
+    "images": 34,
+    "tanks": 1082,
+    "area_km2": 3673.16,
+    "found_20": 78.7,
+    "found_50": 89.6,
+    "found_100": 93.2,
+    "found_20_100": 89.5,
+    "found_curve": [24.2, 31.2, 39.9, 45.5, 50.4, 61.5, 67.7, 72.4, 75.9, 78.7, 81.3, 83.0, 85.3, 86.7, 88.2, 89.6, 91.1, 91.8, 92.2, 92.8, 93.6, 93.9, 94.3, 94.6, 94.8],
+    "compared": {
+      "run": "base",
+      "20": {
+        "difference": -1.76,
+        "low": -3.2,
+        "high": 1.85
+      },
+      "50": {
+        "difference": 0.09,
+        "low": -1.95,
+        "high": 1.2
+      },
+      "100": {
+        "difference": 0.55,
+        "low": -0.54,
+        "high": 1.19
+      },
+      "20-100": {
+        "difference": -0.1,
+        "low": -1.07,
+        "high": 0.84
+      }
+    }
+  },
+  "scores": {
+    "label_commit": "acef542",
+    "ports": {
+      "tianjin": {
+        "images": 1,
+        "tanks": 168,
+        "area_km2": 24.99,
+        "found_20": 77.65,
+        "found_50": 87.2,
+        "found_100": 91.05,
+        "found_20_100": 87.5,
+        "average_precision": 95.25,
+        "precision_at_score": 74.65,
+        "recall_at_score": 96.1,
+        "found_curve": [69.95, 69.95, 69.95, 69.95, 72.05, 72.05, 72.65, 72.65, 77.65, 77.65, 79.15, 80.95, 82.45, 84.2, 86.3, 87.2, 88.7, 89.55, 90.45, 91.05, 91.35, 92.85, 94.95, 96.1, 96.4],
+        "precision_curve": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 99.45, 99.45, 99.45, 99.45, 99.45, 99.45, 98.45, 98.1, 98.1, 98.1, 98.1, 98.1, 97.75, 97.75, 97.4, 97.4, 97.4, 97.15, 97.15, 97.15, 96.9, 96.9, 96.9, 96.55, 96.4, 96.4, 96.4, 96.4, 96.1, 95.25, 95.25, 95.25, 94.7, 94.45, 93.7, 92.15, 91.5, 91.0, 90.9, 90.5, 90.45, 89.85, 89.45, 88.95, 88.85, 88.85, 85.55, 80.45, 77.4, 45.75, null, null]
+      },
+      "rotterdam": {
+        "images": 2,
+        "tanks": 285,
+        "area_km2": 50.0,
+        "found_20": 96.8,
+        "found_50": 98.05,
+        "found_100": 98.6,
+        "found_20_100": 98.1,
+        "average_precision": 99.2,
+        "precision_at_score": 97.05,
+        "recall_at_score": 96.65,
+        "found_curve": [93.5, 94.7, 94.7, 95.1, 95.1, 95.25, 95.45, 96.3, 96.65, 96.8, 96.8, 96.8, 97.7, 97.7, 97.7, 98.05, 98.25, 98.4, 98.6, 98.6, 98.6, 98.6, 98.75, 98.75, 98.75],
+        "precision_curve": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 99.8, 99.6, 99.1, 98.55, 98.2, 97.05, 96.55, 93.35, 63.45, 22.45]
+      }
+    },
+    "by_diameter": {
+      "20-30 m": {
+        "tanks": 137,
+        "found": 91.6
+      },
+      "30-50 m": {
+        "tanks": 110,
+        "found": 98.65
+      },
+      "over 50 m": {
+        "tanks": 206,
+        "found": 99.05
+      }
+    },
+    "box_position": {
+      "matched_tanks": 438.0,
+      "median_centre_distance_m": 3.69,
+      "median_diameter_error_m": 1.1
+    }
+  },
+  "summary": "base weights, each tile searched as it is and mirrored, boxes averaged"
+}

@@ -299,7 +299,7 @@ def full_runs() -> list[dict]:
 def test_runs_on_halves_have_their_own_tables_above_the_others():
     page = report.render(report.read_records())
     above, below = page.split("## Runs trained on all training ports")
-    assert "| base | 3 |" in above
+    assert "| base | 3 |" in above and "| flip | 3 |" in above
     assert "| base |" not in below and "| iceye |" not in above
 
 
@@ -314,6 +314,7 @@ def test_the_held_out_scores_agree_with_the_runner_tables():
     records = {r["run"]: r for r in report.read_records()}
     scores = records["base"]["held_out"]
     assert [scores[f"found_{k}"] for k in (20, 50, 100)] == [80.5, 89.6, 92.6]
+    assert records["flip_seed_2"]["held_out"]["compared"]["20-100"]["difference"] == -1.17
 
 
 def test_each_half_of_a_run_is_one_training_curve():

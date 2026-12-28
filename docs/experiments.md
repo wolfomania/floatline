@@ -11,18 +11,29 @@ Held-out: both halves joined, 34 ICEYE training images, 1,082 counted tanks, % f
 | run | seeds | held-out 20 | held-out 50 | held-out 100 | held-out 20-100 | Tianjin 20-100 | Europoort 20-100 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | base | 3 | 79.8 (79.0-80.5) | 89.8 (89.4-90.5) | 92.8 (92.3-93.5) | 89.8 (89.5-90.4) | 89.0 (87.8-90.6) | 97.7 (97.5-97.9) |
+| flip | 3 | 77.7 (77.0-78.7) | 88.9 (88.4-89.6) | 93.2 (92.6-93.7) | 89.0 (88.4-89.5) | 87.9 (86.2-90.0) | 97.8 (97.2-98.1) |
 
 | run | what it is |
 | --- | --- |
 | base | RF-DETR Medium at 576 px, ICEYE and Umbra images, labels from the map plus the tanks missing from it |
+| flip | base weights, each tile searched as it is and mirrored, boxes averaged |
 
 Each seed trains two models, one per half of the training ports (data/folds.csv), and each model is scored on the ports it did not see. Finds are kept from score 0.05; models are trained on NVIDIA T4 (Kaggle) unless the table of settings says otherwise.
 
-Settings per model.
+Difference to base of the same seed, percentage points, with the bootstrap interval.
+
+| run | seed | 20 | 50 | 100 | 20-100 |
+| --- | --- | --- | --- | --- | --- |
+| flip | 0 | -1.76 (-3.20 to 1.85) | +0.09 (-1.95 to 1.20) | +0.55 (-0.54 to 1.19) | -0.10 (-1.07 to 0.84) |
+| flip | 1 | -2.03 (-4.65 to 2.03) | -1.76 (-3.20 to 0.57) | +0.18 (-1.79 to 0.70) | -1.14 (-2.31 to 0.13) |
+| flip | 2 | -2.22 (-5.94 to 0.18) | -0.92 (-5.02 to 0.60) | +0.28 (-1.05 to 0.93) | -1.17 (-3.10 to 0.17) |
+
+Settings per model. flip has no training of its own; the search minutes of base cover both searches.
 
 | run | search | images | of them ICEYE | tiles | boxes | training minutes | search minutes | GPU |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | base | plain | 46 | 17 | 7787, 8072 | 43421, 43747 | 50.0-72.3 | 26.7-49.3 | NVIDIA T4 (Kaggle) |
+| flip | plain and mirrored | 46 | 17 | 7787, 8072 | 43421, 43747 | - | - | NVIDIA T4 (Kaggle) |
 
 ![training held out](training_held_out.png)
 Loss and validation mAP50-95 per epoch of each model; the dot is the best epoch.
