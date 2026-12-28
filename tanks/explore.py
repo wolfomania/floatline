@@ -17,6 +17,7 @@ from tanks.report import labelled
 
 ROOT = Path(__file__).resolve().parents[1]
 ROLES = ("train", "tune", "check")
+LABELS = "f6cf8a4"
 RUN = {"volume_name": "mean3", "settings": {"score_threshold": 0.05}, "halves": [0, 1]}
 SIZE_EDGES = [20, 25, 30, 40, 60, np.inf]
 HIDDEN_SAMPLES = 15
@@ -39,11 +40,11 @@ def of_scenes(table: pd.DataFrame, scenes: pd.DataFrame) -> pd.DataFrame:
     return table[table["scene"].isin(scenes["scene"])].reset_index(drop=True)
 
 
-def load() -> dict[str, pd.DataFrame]:
+def load(labels: str = LABELS) -> dict[str, pd.DataFrame]:
     """Every table cut down to the images whose role may be looked at."""
     data = ROOT / "data"
     listed = allowed(pd.read_csv(data / "scenes.csv"))
-    places, visible = labelled(scoring.LABEL_COMMIT)
+    places, visible = labelled(labels)
     places = of_scenes(places, listed)
     extra = pd.read_csv(data / "unmapped.csv")
     outlines = pd.concat([pd.read_csv(data / "tanks.csv"), extra], ignore_index=True)
@@ -235,11 +236,9 @@ CELL = 300
 CAPTION = 20
 MISSED = [
     ("covered", "Chittagong", "w910471808"),
-    ("covered", "Mailiao", "w206944083"),
     ("covered", "Mailiao", "w206822826"),
     ("covered", "Los Angeles", "w408501875"),
     ("faint", "Los Angeles", "w441377493"),
-    ("faint", "Los Angeles", "w408502040"),
     ("faint", "McMurdo", "w181187266"),
     ("dotted roof", "Los Angeles", "w408513976"),
     ("dotted roof", "Los Angeles", "w408512339"),
@@ -534,7 +533,7 @@ def draw_missed(folder: Path, found: pd.DataFrame, path: Path) -> None:
         box = full_boxes(tank.to_frame().T)[0]
         text = f"{reason}: {port}, {tank['diameter']:.0f} m"
         cells.append(crop(folder, tank["scene"], box, "#ffd400", text))
-    grid(cells, 4, path)
+    grid(cells, 5, path)
 
 
 def draw_wrong(folder: Path, scenes: pd.DataFrame, wrong: pd.DataFrame, path: Path) -> None:

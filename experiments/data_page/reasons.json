@@ -1,0 +1,12 @@
+{
+ "from": "a vision-language model, one reading of crops of the tanks missed at 50 with labels version 2, not blind, no second run",
+ "missed": 100,
+ "with_reason": 96,
+ "reasons": {
+  "covered or crossed by pipe racks, structures, clutter or neighbours": 41,
+  "faint echo": 27,
+  "doubtful outline": 13,
+  "unusual dotted roof": 9,
+  "no visible reason": 6
+ }
+}

@@ -1,0 +1,261 @@
+{
+ "crops": {
+  "box": 2154,
+  "empty": 340,
+  "tank": 340,
+  "oversized": 12
+ },
+ "readers": {
+  "a": {
+   "known_tanks_yes": 73.8,
+   "empty_places_yes": 0.0
+  },
+  "b": {
+   "known_tanks_yes": 75.3,
+   "empty_places_yes": 0.0
+  }
+ },
+ "agreement": 89.2,
+ "kappa": 0.82,
+ "accepted_boxes": 789,
+ "one_reader_only": 120,
+ "added_tanks": 740,
+ "ports": {
+  "Los Angeles": {
+   "judged": 604,
+   "added": 313
+  },
+  "Jamnagar": {
+   "judged": 234,
+   "added": 168
+  },
+  "Norman Wells": {
+   "judged": 208,
+   "added": 4
+  },
+  "Semarang": {
+   "judged": 196,
+   "added": 27
+  },
+  "Mailiao": {
+   "judged": 122,
+   "added": 85
+  },
+  "Albuquerque": {
+   "judged": 104,
+   "added": 14
+  },
+  "Berlin": {
+   "judged": 102,
+   "added": 18
+  },
+  "Ras Laffan": {
+   "judged": 84,
+   "added": 19
+  },
+  "Rio de Janeiro": {
+   "judged": 82,
+   "added": 14
+  },
+  "Ljubljana": {
+   "judged": 82,
+   "added": 7
+  },
+  "Chittagong": {
+   "judged": 52,
+   "added": 15
+  },
+  "Santorini": {
+   "judged": 36,
+   "added": 3
+  },
+  "Djibouti": {
+   "judged": 31,
+   "added": 1
+  },
+  "Sydney": {
+   "judged": 25,
+   "added": 4
+  },
+  "Dublin": {
+   "judged": 24,
+   "added": 4
+  },
+  "Doha": {
+   "judged": 23,
+   "added": 12
+  },
+  "Vancouver": {
+   "judged": 22,
+   "added": 6
+  },
+  "Indianapolis": {
+   "judged": 20,
+   "added": 4
+  },
+  "Suva": {
+   "judged": 19,
+   "added": 2
+  },
+  "Houston": {
+   "judged": 16,
+   "added": 4
+  },
+  "Hong Kong": {
+   "judged": 15,
+   "added": 5
+  },
+  "Tuktoyaktuk": {
+   "judged": 12,
+   "added": 2
+  },
+  "McMurdo": {
+   "judged": 11,
+   "added": 6
+  },
+  "Saint John": {
+   "judged": 10,
+   "added": 3
+  },
+  "Starbase": {
+   "judged": 9,
+   "added": 0
+  },
+  "Bluff": {
+   "judged": 9,
+   "added": 0
+  },
+  "Iwo Jima": {
+   "judged": 2,
+   "added": 0
+  }
+ },
+ "oversized": [
+  {
+   "number": 78,
+   "osm_id": "w1072684151",
+   "scene": "UMBRA_JebelAli_2025-10-20-19-00-59",
+   "a": "unsure",
+   "b": "unsure"
+  },
+  {
+   "number": 213,
+   "osm_id": "w217798027",
+   "scene": "UMBRA_Hamburg_2025-07-25-19-49-05",
+   "a": "yes",
+   "b": "yes"
+  },
+  {
+   "number": 668,
+   "osm_id": "w1072684151",
+   "scene": "UMBRA_JebelAli_2025-02-03-18-38-14",
+   "a": "unsure",
+   "b": "unsure"
+  },
+  {
+   "number": 976,
+   "osm_id": "w217798025",
+   "scene": "UMBRA_Hamburg_2025-10-26-21-13-54",
+   "a": "no",
+   "b": "no"
+  },
+  {
+   "number": 1004,
+   "osm_id": "w217798027",
+   "scene": "UMBRA_Hamburg_2025-02-20-20-40-22",
+   "a": "unsure",
+   "b": "yes"
+  },
+  {
+   "number": 1084,
+   "osm_id": "w217798027",
+   "scene": "UMBRA_Hamburg_2025-04-12-19-37-50",
+   "a": "yes",
+   "b": "yes"
+  },
+  {
+   "number": 1457,
+   "osm_id": "w458106118",
+   "scene": "UMBRA_Antwerp_2025-10-24-22-06-21",
+   "a": "no",
+   "b": "no"
+  },
+  {
+   "number": 2162,
+   "osm_id": "w458106118",
+   "scene": "UMBRA_Antwerp_2025-07-27-09-29-35",
+   "a": "no",
+   "b": "no"
+  },
+  {
+   "number": 2312,
+   "osm_id": "w458106118",
+   "scene": "UMBRA_Antwerp_2025-02-11-10-49-56",
+   "a": "no",
+   "b": "no"
+  },
+  {
+   "number": 2336,
+   "osm_id": "w1072684151",
+   "scene": "UMBRA_JebelAli_2025-07-09-18-44-01",
+   "a": "no",
+   "b": "no"
+  },
+  {
+   "number": 2369,
+   "osm_id": "w217798025",
+   "scene": "UMBRA_Hamburg_2025-02-20-20-40-22",
+   "a": "yes",
+   "b": "yes"
+  },
+  {
+   "number": 2397,
+   "osm_id": "w217798025",
+   "scene": "UMBRA_Hamburg_2025-07-25-19-49-05",
+   "a": "yes",
+   "b": "yes"
+  }
+ ],
+ "new_label_errors": [
+  {
+   "scene": "UMBRA_Antwerp_2024-12-21-21-48-40",
+   "osm_id": "w458106118"
+  },
+  {
+   "scene": "UMBRA_Antwerp_2025-02-11-10-49-56",
+   "osm_id": "w458106118"
+  },
+  {
+   "scene": "UMBRA_Antwerp_2025-03-23-21-26-01",
+   "osm_id": "w458106118"
+  },
+  {
+   "scene": "UMBRA_Antwerp_2025-05-15-21-57-55",
+   "osm_id": "w458106118"
+  },
+  {
+   "scene": "UMBRA_Antwerp_2025-06-15-22-07-04",
+   "osm_id": "w458106118"
+  },
+  {
+   "scene": "UMBRA_Antwerp_2025-07-27-09-29-35",
+   "osm_id": "w458106118"
+  },
+  {
+   "scene": "UMBRA_Antwerp_2025-09-12-21-21-04",
+   "osm_id": "w458106118"
+  },
+  {
+   "scene": "UMBRA_Antwerp_2025-10-17-22-19-17",
+   "osm_id": "w458106118"
+  },
+  {
+   "scene": "UMBRA_Antwerp_2025-10-24-22-06-21",
+   "osm_id": "w458106118"
+  },
+  {
+   "scene": "UMBRA_Antwerp_2025-11-19-21-04-37",
+   "osm_id": "w458106118"
+  }
+ ]
+}

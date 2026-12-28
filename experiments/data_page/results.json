@@ -1,0 +1,585 @@
+{
+ "overview": {
+  "ICEYE": {
+   "images": 34,
+   "ports": 28,
+   "area_km2": 3673,
+   "counted": 1082,
+   "distinct": 1015,
+   "median_diameter_m": 36.2,
+   "incidence": [
+    20,
+    40
+   ],
+   "counted_under_30_m": 36.3,
+   "boxes_under_20_m": 45.3,
+   "counted_above_35_degrees": 28
+  },
+  "Umbra": {
+   "images": 29,
+   "ports": 3,
+   "area_km2": 718,
+   "counted": 6385,
+   "distinct": 698,
+   "median_diameter_m": 30.6,
+   "incidence": [
+    21,
+    44
+   ],
+   "counted_under_30_m": 44.7,
+   "boxes_under_20_m": 61.0,
+   "counted_above_35_degrees": 3364
+  },
+  "Umbra, 11 ports": {
+   "images": 37,
+   "ports": 11,
+   "area_km2": 919,
+   "counted": 7306,
+   "distinct": 1619,
+   "median_diameter_m": 31.8,
+   "incidence": [
+    21,
+    45
+   ],
+   "counted_under_30_m": 42.5,
+   "boxes_under_20_m": 59.4,
+   "counted_above_35_degrees": 4063
+  },
+  "new ports": {
+   "images": 8,
+   "ports": 8,
+   "area_km2": 201,
+   "counted": 921,
+   "distinct": 921,
+   "median_diameter_m": 40.1,
+   "incidence": [
+    26,
+    45
+   ],
+   "counted_under_30_m": 27.4,
+   "boxes_under_20_m": 41.4,
+   "counted_above_35_degrees": 699
+  }
+ },
+ "tiles": {
+  "ICEYE": {
+   "tiles": 2477,
+   "boxes": 6767,
+   "empty_share": 32.5,
+   "boxes_per_tile": 2.7,
+   "most_boxes": 53,
+   "cut_share": 19.6,
+   "width_first_percentile_px": 16.5
+  },
+  "Umbra": {
+   "tiles": 6691,
+   "boxes": 40406,
+   "empty_share": 33.4,
+   "boxes_per_tile": 6.0,
+   "most_boxes": 84,
+   "cut_share": 16.3,
+   "width_first_percentile_px": 16.2
+  },
+  "new ports": {
+   "tiles": 701,
+   "boxes": 1357,
+   "empty_share": 44.7,
+   "boxes_per_tile": 1.9,
+   "most_boxes": 21,
+   "cut_share": 28.4,
+   "width_first_percentile_px": 16.0
+  }
+ },
+ "ports": {
+  "Antwerp": {
+   "counted": 3678,
+   "boxes": 26583
+  },
+  "Hamburg": {
+   "counted": 1347,
+   "boxes": 8948
+  },
+  "Jebel Ali": {
+   "counted": 1360,
+   "boxes": 4875
+  }
+ },
+ "iceye_ports_without_counted_tank": 4,
+ "modes": {
+  "SLEA": [
+   12,
+   304
+  ],
+  "SLED": [
+   3,
+   89
+  ],
+  "SLEDF": [
+   3,
+   34
+  ],
+  "SLEDP": [
+   4,
+   71
+  ],
+  "SLF": [
+   1,
+   6
+  ],
+  "SLF3L": [
+   1,
+   8
+  ],
+  "SLH": [
+   6,
+   300
+  ],
+  "SLP3L": [
+   4,
+   270
+  ]
+ },
+ "counted_tanks_in_no_tile": 7,
+ "rejected_iceye_rows": 96,
+ "rejected_by_port": {
+  "Los Angeles": 25,
+  "Chittagong": 18,
+  "Mailiao": 17
+ },
+ "counted_close_pairs": {
+  "ICEYE": 16,
+  "Umbra": 48
+ },
+ "added_boxes": {
+  "ICEYE": 1088,
+  "Umbra": 1035
+ },
+ "los_angeles_outlines": 662,
+ "duplicate_outlines": 18,
+ "views_per_tank": {
+  "ICEYE": 2.2,
+  "Umbra": 19.9
+ },
+ "grey": {
+  "ICEYE": {
+   "median": 83.0,
+   "p75": 99.5,
+   "p95": 131.0,
+   "tile_std": 31.2,
+   "flat_spread": 9.5,
+   "floor": 6.2,
+   "median_range": [
+    74.0,
+    107.0
+   ],
+   "flat_images": 29
+  },
+  "Umbra": {
+   "median": 85.0,
+   "p75": 122.0,
+   "p95": 170.0,
+   "tile_std": 48.9,
+   "flat_spread": 19.8,
+   "floor": 19.2,
+   "median_range": [
+    79.0,
+    98.0
+   ],
+   "flat_images": 5
+  },
+  "Umbra toned": {
+   "median": 83.0,
+   "p75": 105.0,
+   "p95": 134.0,
+   "tile_std": 40.1,
+   "flat_spread": 12.6,
+   "floor": 19.2,
+   "flat_images": 16
+  },
+  "tune": {
+   "median": 87.0,
+   "p75": 105.0,
+   "p95": 148.0,
+   "tile_std": 28.5,
+   "flat_spread": 8.0,
+   "floor": 3.0
+  }
+ },
+ "grain_with_lowest_level": {
+  "ICEYE": 12.0,
+  "Umbra": 30.7,
+  "Umbra toned": 21.0
+ },
+ "halves": {
+  "half 0": {
+   "tanks": 541,
+   "median_diameter_m": 44,
+   "under_30_m": 29.8,
+   "median_gap_m": 26,
+   "median_contrast": -0.3
+  },
+  "half 1": {
+   "tanks": 541,
+   "median_diameter_m": 32,
+   "under_30_m": 42.9,
+   "median_gap_m": 13,
+   "median_contrast": 1.6
+  },
+  "tune": {
+   "tanks": 168,
+   "median_diameter_m": 29,
+   "under_30_m": 53.6,
+   "median_gap_m": 13,
+   "median_contrast": 14.8
+  }
+ },
+ "share_in_half_models": {
+  "half 0": {
+   "umbra_tiles": 85.9,
+   "umbra_boxes": 92.5,
+   "antwerp_tiles": 50.4,
+   "antwerp_boxes": 60.8
+  },
+  "half 1": {
+   "umbra_tiles": 82.9,
+   "umbra_boxes": 92.1,
+   "antwerp_tiles": 48.6,
+   "antwerp_boxes": 60.6
+  }
+ },
+ "tune_images": [
+  "SLED"
+ ],
+ "outliers": {
+  "counted_views": 7467,
+  "over_100_m": [
+   [
+    "ICEYE",
+    "Mailiao",
+    10
+   ],
+   [
+    "ICEYE",
+    "Ras Laffan",
+    2
+   ],
+   [
+    "Umbra",
+    "Hamburg",
+    8
+   ],
+   [
+    "Umbra",
+    "Jebel Ali",
+    10
+   ]
+  ],
+  "over_100_m_distinct": {
+   "ICEYE": 12,
+   "Umbra": 3
+  },
+  "widest_m": 186,
+  "overlapping": [
+   [
+    "ICEYE",
+    "Albuquerque",
+    1
+   ],
+   [
+    "ICEYE",
+    "Chittagong",
+    1
+   ],
+   [
+    "ICEYE",
+    "Los Angeles",
+    8
+   ],
+   [
+    "ICEYE",
+    "Starbase",
+    2
+   ],
+   [
+    "Umbra",
+    "Antwerp",
+    64
+   ]
+  ],
+  "overlapping_distinct": {
+   "ICEYE": 12,
+   "Umbra": 7
+  },
+  "far_images": {
+   "ICEYE median": [
+    "Djibouti",
+    "Santorini",
+    "Vancouver"
+   ],
+   "ICEYE tile_std": [],
+   "ICEYE flat_spread": [],
+   "Umbra median": [],
+   "Umbra tile_std": [],
+   "Umbra flat_spread": []
+  },
+  "tanks_median_image": 10.0,
+  "tanks_most": [
+   [
+    "Mailiao",
+    238
+   ],
+   [
+    "Los Angeles",
+    216
+   ],
+   [
+    "Chittagong",
+    127
+   ],
+   [
+    "Ras Laffan",
+    72
+   ],
+   [
+    "Dublin",
+    63
+   ],
+   [
+    "Jamnagar",
+    63
+   ]
+  ]
+ },
+ "model": {
+  "tanks": 1082,
+  "found": {
+   "20": 89.3,
+   "50": 92.8,
+   "100": 93.9
+  },
+  "missed": {
+   "20": 116,
+   "50": 78,
+   "100": 66
+  },
+  "worst_images_at_50": {
+   "Los Angeles": 37,
+   "Mailiao": 19,
+   "Chittagong": 10
+  },
+  "worst_share": {
+   "20": 79,
+   "50": 85,
+   "100": 86
+  },
+  "missed_without_box": 25,
+  "missed_below_cut": 53,
+  "repeated_tanks": 58,
+  "repeated_found_every_time": 57,
+  "repeated_found_sometimes": 1,
+  "covered": {
+   "20": {
+    "tanks": 72,
+    "in": 72.2,
+    "out": 90.5,
+    "ports": 5,
+    "lower": 3,
+    "higher": 0,
+    "mean_gap": -14.6
+   },
+   "50": {
+    "tanks": 72,
+    "in": 81.9,
+    "out": 93.6,
+    "ports": 5,
+    "lower": 3,
+    "higher": 0,
+    "mean_gap": -8.3
+   },
+   "100": {
+    "tanks": 72,
+    "in": 83.3,
+    "out": 94.7,
+    "ports": 5,
+    "lower": 3,
+    "higher": 0,
+    "mean_gap": -9.4
+   }
+  },
+  "gap_under_8_m": {
+   "20": {
+    "tanks": 233,
+    "in": 78.1,
+    "out": 92.3,
+    "ports": 8,
+    "lower": 4,
+    "higher": 2,
+    "mean_gap": -12.6
+   },
+   "50": {
+    "tanks": 233,
+    "in": 83.3,
+    "out": 95.4,
+    "ports": 8,
+    "lower": 4,
+    "higher": 1,
+    "mean_gap": -11.4
+   },
+   "100": {
+    "tanks": 233,
+    "in": 84.5,
+    "out": 96.5,
+    "ports": 8,
+    "lower": 3,
+    "higher": 1,
+    "mean_gap": -9.8
+   }
+  },
+  "under_30_m": {
+   "20": {
+    "tanks": 393,
+    "in": 87.8,
+    "out": 90.1,
+    "ports": 11,
+    "lower": 4,
+    "higher": 3,
+    "mean_gap": -2.9
+   },
+   "50": {
+    "tanks": 393,
+    "in": 91.1,
+    "out": 93.8,
+    "ports": 11,
+    "lower": 4,
+    "higher": 2,
+    "mean_gap": -6.5
+   },
+   "100": {
+    "tanks": 393,
+    "in": 92.4,
+    "out": 94.8,
+    "ports": 11,
+    "lower": 4,
+    "higher": 1,
+    "mean_gap": -7.6
+   }
+  },
+  "20_to_25_m_at_50": 88.1,
+  "modes_at_50": {
+   "SLEA": [
+    304,
+    85.5,
+    [
+     "Los Angeles"
+    ]
+   ],
+   "SLED": [
+    89,
+    100.0,
+    []
+   ],
+   "SLEDF": [
+    34,
+    100.0,
+    []
+   ],
+   "SLEDP": [
+    71,
+    100.0,
+    []
+   ],
+   "SLF": [
+    6,
+    100.0,
+    []
+   ],
+   "SLF3L": [
+    8,
+    87.5,
+    [
+     "Saint John"
+    ]
+   ],
+   "SLH": [
+    300,
+    95.7,
+    [
+     "Chittagong"
+    ]
+   ],
+   "SLP3L": [
+    270,
+    92.6,
+    [
+     "Mailiao"
+    ]
+   ]
+  },
+  "wrong_at_50": 1833,
+  "wrong_by_port_at_50": {
+   "Los Angeles": 343,
+   "Semarang": 203,
+   "Norman Wells": 202,
+   "Berlin": 136,
+   "Rio de Janeiro": 115
+  },
+  "wrong_per_100_km2_median": 62,
+  "wrong_per_100_km2_top": [
+   [
+    "Jamnagar",
+    351
+   ],
+   [
+    "Ras Laffan",
+    240
+   ],
+   [
+    "Mailiao",
+    220
+   ],
+   [
+    "Chittagong",
+    176
+   ],
+   [
+    "Sydney",
+    149
+   ]
+  ],
+  "gain_from_removing_wrong": {
+   "all of Los Angeles": {
+    "20": 10,
+    "50": 4,
+    "100": 3
+   },
+   "half of Los Angeles": {
+    "20": 3,
+    "50": 2,
+    "100": 2
+   }
+  }
+ },
+ "earlier_misses_at_50": {
+  "version_2": 100,
+  "shared": 78
+ },
+ "base_training": {
+  "last_loss": [
+   6.16,
+   6.826
+  ],
+  "first_loss": [
+   8.805,
+   8.872
+  ],
+  "best_epoch": [
+   1.0,
+   3.0
+  ],
+  "slip": [
+   0.004,
+   0.028
+  ]
+ },
+ "pixel_m": 0.5
+}

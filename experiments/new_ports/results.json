@@ -1,0 +1,68 @@
+{
+ "from": "printed by tanks.unlisted, mean of base_ibm seeds 0 to 2 (half 0), boxes from score 0.3",
+ "ports": {
+  "Freeport Bahamas": {
+   "unlisted_boxes": 24,
+   "tiles_before": 90,
+   "tiles": 76,
+   "boxes_before": 256,
+   "boxes": 198
+  },
+  "Houston": {
+   "unlisted_boxes": 136,
+   "tiles_before": 99,
+   "tiles": 62,
+   "boxes_before": 494,
+   "boxes": 129
+  },
+  "Jubail": {
+   "unlisted_boxes": 198,
+   "tiles_before": 207,
+   "tiles": 113,
+   "boxes_before": 465,
+   "boxes": 165
+  },
+  "Kaohsiung": {
+   "unlisted_boxes": 218,
+   "tiles_before": 173,
+   "tiles": 110,
+   "boxes_before": 509,
+   "boxes": 214
+  },
+  "Ras Tanura": {
+   "unlisted_boxes": 12,
+   "tiles_before": 79,
+   "tiles": 73,
+   "boxes_before": 211,
+   "boxes": 187
+  },
+  "Singapore Jurong": {
+   "unlisted_boxes": 65,
+   "tiles_before": 156,
+   "tiles": 104,
+   "boxes_before": 753,
+   "boxes": 245
+  },
+  "St Croix": {
+   "unlisted_boxes": 76,
+   "tiles_before": 163,
+   "tiles": 121,
+   "boxes_before": 483,
+   "boxes": 174
+  },
+  "Visakhapatnam": {
+   "unlisted_boxes": 106,
+   "tiles_before": 75,
+   "tiles": 42,
+   "boxes_before": 279,
+   "boxes": 45
+  }
+ },
+ "total": {
+  "unlisted_boxes": 835,
+  "tiles_before": 1042,
+  "tiles": 701,
+  "boxes_before": 3450,
+  "boxes": 1357
+ }
+}
