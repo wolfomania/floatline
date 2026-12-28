@@ -10,10 +10,6 @@ An RF-DETR detector is trained on ICEYE and Umbra images, with tank positions fr
 
 ## Results
 
-The heights were checked on Umbra images of the Botlek part of Rotterdam, with tank positions from the map and the Dutch AHN6 laser survey as reference. For 92% of the 61 floating-roof tanks the wall height is within 1.5 m of the laser. For 6 of 8 tanks with a stable level the roof height is within 1 m of the laser, and the largest difference is 3 m. In images taken minutes apart, 96% of 105 pairs of roof heights agree within 1 m. The roof offset and the tank size were changed after the first runs on these images, so this is not a blind test. No measured oil volumes were available for comparison.
-
-A single image shows the roof level of about 4 in 10 floating-roof tanks. On the Botlek images about 3 in 10 roof readings are on tanks with a fixed roof, where they mean nothing.
-
 The finder is the average of three trained models. The table compares it with a ring search that needs no training and gives the share in % of tanks at least 20 m wide that each finds when 20, 50 or 100 wrong boxes per 100 km² are allowed. The test on unseen ports was run once, after the finder was fixed.
 
 | Ports | Tanks | Finder, 20 / 50 / 100 | Ring search, 20 / 50 / 100 |
@@ -23,9 +19,13 @@ The finder is the average of three trained models. The table compares it with a 
 | Unseen ports, boxes judged | 294 | 89.1 / 92.5 / 93.5 | 2.4 / 3.7 / 6.8 |
 | Unseen ports, all mapped tanks | 338 | 73.4 / 82.5 / 84.9 | 2.1 / 3.3 / 5.9 |
 
-In the first and third row, boxes on tanks that the map lacks do not count as wrong. A vision-language model identified these tanks among the boxes in two separate runs. With the score cut-off set beforehand on Tianjin, the finder finds 245 of the 294 tanks with 21.5 wrong boxes per 100 km². Copenhagen and Durban hold 162 of the 294 tanks and are the hardest large ports: with a cut-off for each port alone, 47% and 52% of their tanks are found at 20 wrong boxes per 100 km².
+In the first and third row, boxes on tanks that the map lacks do not count as wrong. A vision-language model identified these tanks among the boxes in two separate runs. The mean over 20 to 100 wrong boxes, the main number of the test, is 90.9% for the 294 tanks and 82.1% for all 338. With the score cut-off set beforehand on Tianjin, the finder finds 245 of the 294 tanks with 21.5 wrong boxes per 100 km². Copenhagen and Durban hold 162 of the 294 tanks and are the hardest large ports: with a cut-off for each port alone, 47% and 52% of their tanks are found at 20 wrong boxes per 100 km².
 
 The label check leaves out mapped tanks that a vision-language model does not see in the image. The test uses 18 of 33 images: for 12 the map could not be aligned with certainty, and in 3 most mapped tanks were not visible.
+
+The heights were checked on Umbra images of the Botlek part of Rotterdam, with tank positions from the map and the Dutch AHN6 laser survey as reference. For 92% of the 61 floating-roof tanks the wall height is within 1.5 m of the laser. For 6 of 8 tanks with a stable level the roof height is within 1 m of the laser, and the largest difference is 3 m. The limit set before this check was 7 in 10, and the first count was 6 of 9. The ninth tank is no longer read, because its roof is within 2.5 m of the top edge. In images taken minutes apart, 96% of 105 pairs of roof heights agree within 1 m. The roof offset and the tank size were changed after the first runs on these images, so this is not a blind test. No measured oil volumes were available for comparison.
+
+A single image shows the roof level of about 4 in 10 floating-roof tanks. On the Botlek images about 3 in 10 roof readings are on tanks with a fixed roof, where they mean nothing.
 
 All runs, settings and charts are in [docs/experiments.md](docs/experiments.md). What the training images hold and which tanks are missed is in [docs/data.md](docs/data.md).
 

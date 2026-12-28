@@ -65,7 +65,7 @@ const read = tanks.filter((tank) => clear(tank, "2026"));
 const spots = [...story.found, ...read.map((tank) => tank["2026"].at)];
 const port = framed(harbour, spots);
 const { numbers } = story;
-const left = story.excluded === 2 ? "Two" : story.excluded;
+const left = story.excluded === 2 ? "two" : story.excluded;
 
 const words = (title, ...sentences) => `${title}<small>${sentences.join(" ")}</small>`;
 const circles = (found, map, time) => found.forEach((mark, index) => drawMark(pen, map, mark, map.year, ease(time * 1.2 - index / 60)));
@@ -98,7 +98,7 @@ const scenes = [
   {
     camera: near("2026"),
     close: "2026",
-    text: words("One tank, measured", "The satellite is beyond the top of the picture.", "Radar shifts high points towards it, so the top edge and the roof appear moved upwards.", "The roof floats on the oil, and its shift gives the oil level.", "A public map gives the position and width of the tank."),
+    text: words("One tank, measured", "The satellite is beyond the top of the picture.", "Radar shifts high points towards it, so the top edge and the roof appear moved upwards.", "The roof floats on the oil, and its shift gives the oil level.", "A public map gives the starting position and width."),
     draw: (time) => {
       rings("2026", ease(time - 1.6), ease(time - 2.6), ease(time - 3.8));
       drawLabel(pen, story, example, "2026", 0, "foot", ease(time - 2.2));
@@ -109,19 +109,19 @@ const scenes = [
   {
     camera: near("2026"),
     close: "2026",
-    text: words(`${percent("2026")}% full`, `The roof is about ${height("2026")} m up a wall of ${numbers.wall} m, so the tank holds about ${volume("2026")} million litres.`, `A laser survey gives ${numbers.laser_wall} m for the same wall.`),
+    text: words(`${percent("2026")}% full in August 2026`, `The roof is about ${height("2026")} m up a wall of ${numbers.wall} m, so the tank holds about ${volume("2026")} million litres.`, `A laser survey gives ${numbers.laser_wall} m for the same wall.`),
     draw: (time) => gauge("2026", time),
   },
   {
     camera: near("2024"),
     close: "2024",
     map: "2024",
-    text: words(`${percent("2024")}% full in September 2024`, `In an earlier image of the same tank the roof is about ${height("2024")} m up the wall.`, `The tank held about ${volume("2024")} million litres.`),
+    text: words(`${percent("2024")}% full in September 2024`, `An earlier image, taken from the other side, shows the roof of the same tank about ${height("2024")} m up the wall.`, `The tank held about ${volume("2024")} million litres.`),
     draw: (time) => gauge("2024", time),
   },
   {
     camera: port,
-    text: words(`${numbers.count} tank levels from one image`, "Each disc is filled as high as the oil stands in the tank.", "The other tanks gave no clear reading, and a tank filled to within 2.5 m of the top edge never does.", story.excluded ? `${left} tanks that a laser survey shows with a fixed roof are left out.` : ""),
+    text: words(`${numbers.count} tank levels in August 2026`, "Each disc is filled as high as the oil stands in the tank.", "The other tanks gave no clear reading, and a tank filled to within 2.5 m of the top edge never does.", story.excluded ? `Fixed-roof tanks have no level to read, and ${left} false readings on them are left out.` : ""),
     draw: (time) => read.forEach((tank, index) => drawDisc(pen, story, tank, "2026", (tank["2026"].roof / tank.wall) * ease(time * 1.1 - 0.8 - index / 90), ease(time * 1.1 - 0.6 - index / 90))),
   },
 ];
@@ -136,10 +136,10 @@ if (last) {
     text: last.unseen
       ? words(
           `${last.port}, unseen in training`,
-          "No model was trained on this port, and no map is used.",
-          `${last.view.found} of the ${last.view.tanks} tanks at least 20 m wide are found, and ${last.view.wrong} circles are wrong.`,
-          "The other circles are on smaller tanks or on tanks missing from the map.",
-          `On all ${last.test.images} test images ${last.test.found} of ${last.test.tanks} tanks are found.`,
+          "No model was trained on this port, and the circles are drawn without a map.",
+          `Of the ${last.view.tanks} mapped tanks at least 20 m wide that show in the image, ${last.view.found} are found.`,
+          `A vision-language model checked the circles that match no mapped tank and judged ${last.view.wrong} of them wrong.`,
+          `On the ${last.test.images} test images ${last.test.found} of ${last.test.tanks} tanks are found.`,
         )
       : words(last.port, "The same models find tanks in another port from the radar image alone, without a map."),
     draw: (time) => circles(last.found, map, time - 1),
