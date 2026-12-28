@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import re
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -11,7 +12,7 @@ import pandas as pd
 import rasterio
 from PIL import Image
 
-from tanks import patches, rings, score, scoring
+from tanks import fuse, patches, rings, score, scoring
 from tanks.frame import Frame
 from tanks.render import render
 from tanks.terrain import Ground
@@ -21,8 +22,9 @@ DATA = PAGE.parent / "data"
 CACHE = PAGE.parent / "cache"
 RESULTS = PAGE.parent / "results"
 ASSETS = PAGE / "assets"
-RUN = "mean3"
-FINDS = "finds_{run}_fold0_{role}.csv"
+RUN = "final"
+SEEDS = range(3)
+DEVELOPMENT_NAMES = {"final": "final_t4"}
 WRONG_PER_100_KM2 = 100
 MAP = Frame(4.1565, 51.9425, bearing=0, layover=0, size=4096, pixel=1.0)
 CROP = (0, 250, 3700, 3150)
@@ -71,8 +73,17 @@ def place(row, frame: pd.Series, outline: pd.Series) -> list[float]:
     return [round(float(x) - CROP[0], 1), round(float(y) - CROP[1], 1)]
 
 
+def sources(run: str, role: str) -> list[Path]:
+    name = run if role == "test" else DEVELOPMENT_NAMES.get(run, run)
+    return [CACHE / f"finds_{name}_s{seed}_{role}.csv" for seed in SEEDS]
+
+
+@cache
 def finds(run: str, role: str) -> pd.DataFrame:
-    return scoring.load_finds(CACHE / FINDS.format(run=run, role=role))
+    target = CACHE / "page" / f"finds_{run}_{role}.csv"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fuse.write(sources(run, role), target)
+    return scoring.load_finds(target)
 
 
 def limit(run: str) -> float:

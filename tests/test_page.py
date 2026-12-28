@@ -59,3 +59,12 @@ def test_served_page_carries_the_version_of_its_files():
     html = (build.PAGE / "index.html").read_text()
 
     assert build.stamp(html, build.version()) == html
+
+
+@pytest.mark.parametrize(("role", "name"), [("tune", "final_t4"), ("test", "final")])
+def test_finds_of_a_run_are_those_of_its_three_models(role, name):
+    sources = build.sources("final", role)
+
+    assert [path.name for path in sources] == [
+        f"finds_{name}_s{seed}_{role}.csv" for seed in range(3)
+    ]

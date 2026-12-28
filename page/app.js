@@ -55,7 +55,7 @@ function beside(found) {
   const [top, bottom] = span(found.map((mark) => mark[1]));
   const width = Math.min(Math.max((right - left) * 1.15, (bottom - top) * 1.15 * SCREEN), last.size[0]);
   const half = [width / 2, width / SCREEN / 2];
-  const [x, y] = [(left + right) / 2, (top + bottom) / 2 + 0.1 * (width / SCREEN)].map((value, axis) => Math.min(Math.max(value, half[axis]), last.size[axis] - half[axis]));
+  const [x, y] = [(left + right) / 2, (top + bottom) / 2].map((value, axis) => Math.min(Math.max(value, half[axis]), last.size[axis] - half[axis]));
   return { x, y, width, height: width / SCREEN, angle: 0 };
 }
 
@@ -92,7 +92,7 @@ const scenes = [
   },
   {
     camera: port,
-    text: words("Tanks found", "A model trained on other ports draws an orange circle around each tank it finds."),
+    text: words("Tanks found", "Models trained on other ports draw an orange circle around each tank they find."),
     draw: (time) => circles(story.found, { ...story, year: "2026" }, time),
   },
   {
@@ -134,8 +134,8 @@ if (last) {
     map: "last",
     size: last.size,
     text: last.unseen
-      ? words(`${last.port}, a port never seen`, "No model was trained on this port.", "The tanks are found from the radar image alone, without a map.")
-      : words(last.port, "The same model finds tanks in another port from the radar image alone, without a map."),
+      ? words(`${last.port}, a port never seen`, "No model was trained on this port.", "The tanks are found from the radar image alone, without a map.", "Some tanks are missed, and some circles are wrong.")
+      : words(last.port, "The same models find tanks in another port from the radar image alone, without a map."),
     draw: (time) => circles(last.found, map, time - 1),
   });
 }
