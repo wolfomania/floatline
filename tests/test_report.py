@@ -78,7 +78,7 @@ def test_epochs_in_a_record_agree_with_its_training_table(record):
 
 def test_the_results_table_holds_the_mean_of_each_recipe():
     table = pd.read_csv(report.ROOT / "results" / "experiments.csv", index_col="run")
-    groups = dict(pictures.groups(report.read_records()))
+    groups = dict(pictures.groups(full_runs()))
     for name in table.index:
         members = groups[name]
         for port in ("tianjin", "rotterdam"):
@@ -90,7 +90,7 @@ def test_the_results_table_holds_the_mean_of_each_recipe():
 def test_the_readme_table_holds_the_mean_of_each_recipe():
     text = (report.ROOT / "README.md").read_text()
     rows = [line for line in text.splitlines() if re.match(r"\| (Ring search|\d)", line)]
-    groups = pictures.groups(report.read_records())
+    groups = pictures.groups(full_runs())
     assert rows
     for row, (_, members) in zip(rows, groups, strict=False):
         cells = [cell.strip() for cell in row.strip("|").split("|")]
@@ -179,7 +179,7 @@ def test_judged_boxes_are_found_missed_or_wrong_above_the_cut_off():
 
 
 def test_each_run_has_one_colour_and_a_new_run_gets_its_own():
-    records = [*report.read_records(), added_run()]
+    records = [*full_runs(), added_run()]
     paint = pictures.colours(records)
     assert len(set(paint.values())) == len(pictures.groups(records))
 
@@ -384,3 +384,16 @@ def test_the_difference_of_a_combined_run_names_the_average_of_the_seeds():
     line = row(page, "| mean_of_three | average of 0, 1, 2 |")
     assert "+0.86 (0.44 to 1.46)" in line
     assert "| mean_of_three | 3 combined |" in page
+
+
+def test_a_run_without_training_has_one_set_of_development_finds():
+    record = {"volume_name": "simple", "satellites": [], "halves": [0, 1]}
+    assert held.path(record, 1, "train").name == "finds_simple_fold1_train.csv"
+    assert held.path(record, 1, "tune").name == "finds_simple_tune.csv"
+
+
+def test_the_ring_search_is_a_held_out_row_without_seeds_or_settings():
+    page = report.render(report.read_records())
+    above = page.split("## Runs trained on all training ports")[0]
+    assert "| ring search | - |" in above
+    assert "| ring search | plain" not in above

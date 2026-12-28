@@ -10,17 +10,19 @@ Held-out: both halves joined, 34 ICEYE training images, 1,082 counted tanks, % f
 
 | run | seeds | held-out 20 | held-out 50 | held-out 100 | held-out 20-100 | Tianjin 20-100 | Europoort 20-100 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| ring search | - | 6.1 | 13.1 | 23.3 | 15.5 | 10.4 | 6.2 |
 | base | 3 | 79.8 (79.0-80.5) | 89.8 (89.4-90.5) | 92.8 (92.3-93.5) | 89.8 (89.5-90.4) | 89.0 (87.8-90.6) | 97.7 (97.5-97.9) |
 | flip | 3 | 77.7 (77.0-78.7) | 88.9 (88.4-89.6) | 93.2 (92.6-93.7) | 89.0 (88.4-89.5) | 87.9 (86.2-90.0) | 97.8 (97.2-98.1) |
 | mean_of_three | 3 combined | 81.3 | 90.8 | 93.5 | 90.7 | 90.2 | 98.0 |
 
 | run | what it is |
 | --- | --- |
+| ring search | bright arc and dark disc search, no training |
 | base | RF-DETR Medium at 576 px, ICEYE and Umbra images, labels from the map plus the tanks missing from it |
 | flip | base weights, each tile searched as it is and mirrored, boxes averaged |
 | mean_of_three | finds of the three base seeds averaged, three models search each image |
 
-Each seed trains two models, one per half of the training ports (data/folds.csv), and each model is scored on the ports it did not see. Finds are kept from score 0.05; models are trained on NVIDIA T4 (Kaggle) unless the table of settings says otherwise.
+Each seed trains two models, one per half of the training ports (data/folds.csv), and each model is scored on the ports it did not see. Finds are kept from score 0.05; models are trained on NVIDIA T4 (Kaggle) unless the table of settings says otherwise. The ring search has no training and one run.
 
 Difference to base, percentage points, with the bootstrap interval. The seed column names the base run: the same seed, or the average of the seeds.
 

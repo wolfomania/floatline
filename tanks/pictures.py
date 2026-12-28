@@ -214,11 +214,15 @@ def held_out(records: list[dict], budgets: list[int], path: Path):
     for name, members in groups([r for r in records if r.get("held_out")]):
         shares = [member["held_out"]["found_curve"] for member in members]
         seeds = name if len(members) == 1 else f"{name} ({len(members)} seeds)"
-        curves.append((seeds, paint[members[0]["run"]], True, shares))
+        trained = bool(members[0].get("satellites", True))
+        curves.append((seeds, paint[members[0]["run"]], trained, shares))
     figure, (axis,) = stacked(1, 4.4)
-    lines(axis, budgets, curves)
+    lines(axis, budgets, [curve for curve in curves if curve[2]])
+    for name, colour, trained, shares in curves:
+        if not trained:
+            axis.plot(budgets, np.mean(shares, axis=0), color=colour, lw=0.8, label=name)
     lowest = min((value for *_, shares in curves for c in shares for value in c), default=0)
-    axis.set_ylim(int((lowest - 3) // 10 * 10), 100)
+    axis.set_ylim(max(int((lowest - 3) // 10 * 10), 0), 100)
     axis.set_xscale("log")
     ticks = [5, 10, 20, 50, 100, 200]
     axis.set_xticks(ticks, ticks)

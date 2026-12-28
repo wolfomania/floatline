@@ -9,6 +9,7 @@ import pandas as pd
 from tanks import compare, dataset, score
 from tanks.markdown import spread, table
 from tanks.scoring import (
+    BOXES,
     BUDGETS,
     CURVE_BUDGETS,
     PORTS,
@@ -23,7 +24,9 @@ NAMES = {"tianjin": "Tianjin", "rotterdam": "Europoort"}
 
 
 def path(record: dict, fold: int, role: str):
-    return ROOT / "cache" / f"finds_{record['volume_name']}_fold{fold}_{role}.csv"
+    """A run without training has one set of finds on the development images."""
+    half = f"_fold{fold}" if record.get("satellites", True) or role == "train" else ""
+    return ROOT / "cache" / f"finds_{record['volume_name']}{half}_{role}.csv"
 
 
 def complete(record: dict) -> bool:
@@ -33,7 +36,11 @@ def complete(record: dict) -> bool:
 
 @lru_cache(maxsize=16)
 def saved(source: Path, floor: float) -> pd.DataFrame:
-    found = dataset.read_finds(source)
+    found = pd.read_csv(source, dtype={"scene": "category"})
+    if "left" in found:
+        row, col, radius = dataset.base(found[BOXES].to_numpy(float))
+        found = found.assign(row=row, col=col, radius=radius)
+    found = found.astype({"scene": str})
     return found[found["score"] >= floor].reset_index(drop=True)
 
 
@@ -120,7 +127,7 @@ def score_record(record: dict, records: list[dict], places, visible) -> dict | N
             places,
             visible,
             {port: finds(record, fold, role) for port, role in PORTS.items()},
-            scored=True,
+            scored=bool(record.get("satellites", True)),
         )
         for fold in record["halves"]
     ]
@@ -149,12 +156,13 @@ def recipe_table(records: list[dict]) -> str:
 
 
 def shared(records: list[dict]) -> str:
+    records = [record for record in records if record.get("satellites", True)]
     settings = records[0]["settings"]
     return (
         "Each seed trains two models, one per half of the training ports (data/folds.csv), and "
         "each model is scored on the ports it did not see. Finds are kept from score "
         f"{settings['score_threshold']}; models are trained on {records[0]['gpu']} unless the "
-        "table of settings says otherwise."
+        "table of settings says otherwise. The ring search has no training and one run."
     )
 
 
@@ -170,6 +178,7 @@ def results(records: list[dict]) -> list[str]:
         ports = [development(members, port) for port in NAMES]
         combines = members[0].get("combines")
         seeds = f"{len(combines)} combined" if combines else len(members)
+        seeds = seeds if members[0].get("satellites", True) else "-"
         rows.append([name, seeds, *cells, *ports])
         for member in members:
             gain = member["held_out"].get("compared")
@@ -227,6 +236,7 @@ def span(values: list) -> str | None:
 
 def settings(records: list[dict]) -> list[str]:
     rows = []
+    records = [record for record in records if record.get("satellites", True)]
     for name, members in recipes(records):
         halves = [half for member in members for half in member["half_runs"]]
         cells = [name, members[0]["search"]]
