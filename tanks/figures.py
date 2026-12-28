@@ -43,14 +43,6 @@ def gallery(pictures: dict[str, np.ndarray]):
     figure.tight_layout()
 
 
-def tank_sizes(outlines: pd.DataFrame):
-    figure, axis = plt.subplots(figsize=(6, 2.6))
-    axis.hist(outlines["diameter"], bins=np.arange(0, 102, 2), color=GREY)
-    axis.axvline(20, color=ORANGE)
-    axis.text(21.5, axis.get_ylim()[1] * 0.9, "tested from 20 m", color=ORANGE)
-    axis.set(xlabel="tank width, m", ylabel="tanks")
-
-
 def boxes(picture: np.ndarray, finds: pd.DataFrame, title: str = ""):
     figure, axis = plt.subplots(figsize=(7, 7))
     show(axis, picture, title)
@@ -96,8 +88,10 @@ def recall_curves(graded: dict[str, pd.DataFrame]):
 def against(truth: pd.Series, measured: pd.Series, allowed: float, labels: tuple[str, str]):
     figure, axis = plt.subplots(figsize=(4.2, 4.2))
     top = max(truth.max(), measured.max()) + 2
-    axis.fill_between([0, top], [-allowed, top - allowed], [allowed, top + allowed], color=PALE)
+    low, high = [-allowed, top - allowed], [allowed, top + allowed]
+    axis.fill_between([0, top], low, high, color=PALE, label=f"within {allowed:g} m")
     axis.scatter(truth, measured, s=16, color=ORANGE, linewidths=0)
     axis.set(xlim=(0, top), ylim=(0, top), xlabel=labels[0], ylabel=labels[1])
     axis.set_xticks(np.arange(0, top, 5))
     axis.set_yticks(np.arange(0, top, 5))
+    axis.legend(loc="upper left")

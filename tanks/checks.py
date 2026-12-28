@@ -22,7 +22,7 @@ def within(first: pd.Series, second: pd.Series, metres: float) -> float:
     return float(((first - second).abs() < metres).mean())
 
 
-def quiet(levels: pd.DataFrame, since: str = "2025-10-15", images: int = 5) -> pd.DataFrame:
+def stable(levels: pd.DataFrame, since: str = "2025-10-15", images: int = 5) -> pd.DataFrame:
     clear = levels[levels["shows_roof"] & (taken_at(levels["scene"]) >= since)]
     roofs = clear.groupby("osm_id")["roof"].agg(["size", "median", "min", "max"])
     still = (roofs["size"] >= images) & (roofs["max"] - roofs["min"] <= STILL)
