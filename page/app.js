@@ -70,7 +70,7 @@ const scenes = [
   {
     camera: near("2026"),
     close: "2026",
-    text: words(`${Math.round((100 * roof) / example.wall)}% full`, `The roof is ${roof} m up a wall of ${example.wall} m.`, `The tank holds about ${(litres(example, roof, story.inset) / 1e6).toFixed(1)} million litres of oil.`),
+    text: words(`${Math.round((100 * roof) / example.wall)}% full`, `The roof is ${roof} m up a wall of ${example.wall} m.`, `The tank holds about ${(litres(example, roof, story.inset) / 1e6).toFixed(1)} million litres of oil.`, "No public record of the real volume exists to check this against."),
     draw: (time) => drawCylinder(pen, story, example, "2026", roof * ease(time / 1.8 - 0.3), 1),
   },
   {
