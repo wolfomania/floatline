@@ -26,7 +26,7 @@ The table shows the share of tanks at least 20 m wide that each training recipe 
 | 5 | ICEYE, Umbra | map and missing tanks | 3 | 78% / 92% | 97% / 98% |
 | 6, speckle noise added | ICEYE, Umbra | map and missing tanks | 1 | 80% / 95% | 97% / 98% |
 
-Tianjin (one image) and Rotterdam (two images of Europoort) are the development ports and are not part of the training images. All runs were trained with the labels before the correction of 28 December and are scored with the corrected ones. The settings, benchmarks and charts of all runs are in [docs/experiments.md](docs/experiments.md).
+Tianjin (one image) and Rotterdam (two images of Europoort) are the development ports and are not part of the training images. All runs were trained with the labels before the correction of 28 December and are scored with the corrected ones. The settings, benchmarks and charts of all runs are in [docs/experiments.md](docs/experiments.md). What the training images hold and which tanks are missed is in [docs/data.md](docs/data.md).
 
 ## Run
 
