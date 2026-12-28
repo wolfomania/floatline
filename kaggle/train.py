@@ -1,4 +1,13 @@
-"""Train the final finder on one GPU: the base recipe on all images of the released weights."""
+"""Train the final finder on one GPU: the base recipe on all images of the released weights.
+
+The tiles are the output of cloud.py::tile. To fetch them and train on your own GPU:
+
+    uv run modal volume get floatline tiles_v3
+    uv run --with "rfdetr[train,augment]==1.14.1" kaggle/train.py --tiles tiles_v3 --out weights
+
+On Kaggle, upload the tiles as a dataset, put your user name in kaggle/kernel-metadata.json and run
+kaggle kernels push -p kaggle. That run trains seed 0.
+"""
 
 import argparse
 import csv
@@ -23,7 +32,9 @@ KEPT = ("checkpoint_best_total.pth", "metrics.csv", "training_config.json")
 
 
 def read_arguments(arguments: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--seed", type=int, default=0, help="the released weights are 0, 1, 2")
     parser.add_argument("--tiles", type=Path, help="folder of the .npz tiles")
     parser.add_argument("--out", type=Path, default=OUTPUT)

@@ -4,6 +4,8 @@ This page shows the training data and the tanks the finder misses. Most training
 
 The numbers use labels version 3 (commit f6cf8a4). The finds come from runs trained with labels version 2, with three Umbra ports. Eight more Umbra ports were added later (commit cc64e83). The overview shows both states. All other sections leave the eight new ports out.
 
+The released weights used 63 training images and labels version 2 (commit acef542). `cloud.py::learn` now trains on 71 images with labels version 3.
+
 The pictures come from `python -m tanks.explore <tiles folder>`. The numbers are in [`experiments/data_page/results.json`](../experiments/data_page/results.json), written by `python -m tanks.data_facts <tiles folder> <new port tiles folder>`, unless another file is named.
 
 ## What the data has
