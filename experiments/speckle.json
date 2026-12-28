@@ -160,6 +160,38 @@
         "low": -2.23,
         "high": 1.25
       }
+    },
+    "mean_of_seeds": {
+      "seeds": [0, 1, 2],
+      "runs": [
+        "speckle",
+        "speckle_seed_1",
+        "speckle_seed_2"
+      ],
+      "bases": [
+        "base",
+        "base_ibm"
+      ],
+      "20": {
+        "difference": -1.66,
+        "low": -3.96,
+        "high": 1.0
+      },
+      "50": {
+        "difference": 0.06,
+        "low": -1.1,
+        "high": 1.18
+      },
+      "100": {
+        "difference": 0.31,
+        "low": -0.38,
+        "high": 1.08
+      },
+      "20-100": {
+        "difference": -0.02,
+        "low": -0.94,
+        "high": 0.93
+      }
     }
   },
   "scores": {
