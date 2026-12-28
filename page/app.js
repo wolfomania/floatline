@@ -121,7 +121,7 @@ const scenes = [
   },
   {
     camera: port,
-    text: words(`${numbers.count} tank levels from one image`, "Each disc is filled as high as the oil stands in the tank.", "Tanks filled to within 2.5 m of the top edge cannot be read, and they are among those left empty.", story.excluded ? `${left} tanks that a laser survey shows with a fixed roof are left out.` : ""),
+    text: words(`${numbers.count} tank levels from one image`, "Each disc is filled as high as the oil stands in the tank.", "The other tanks gave no clear reading, and a tank filled to within 2.5 m of the top edge never does.", story.excluded ? `${left} tanks that a laser survey shows with a fixed roof are left out.` : ""),
     draw: (time) => read.forEach((tank, index) => drawDisc(pen, story, tank, "2026", (tank["2026"].roof / tank.wall) * ease(time * 1.1 - 0.8 - index / 90), ease(time * 1.1 - 0.6 - index / 90))),
   },
 ];
