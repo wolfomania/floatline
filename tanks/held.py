@@ -87,7 +87,7 @@ def held_scores(places: pd.DataFrame, visible: pd.DataFrame, found: pd.DataFrame
     return result | {"found_curve": [percent(share) for share in curve]}
 
 
-def differences(places, visible, first: list[pd.DataFrame], second: pd.DataFrame) -> dict:
+def differences(places, visible, first: list[pd.DataFrame], second) -> dict:
     gains = 100 * compare.compare(places, visible, first, second)
     columns = ["difference", "low", "high"]
     return {key: {c: round(float(gains.loc[key, c]), 2) for c in columns} for key in KEYS}
@@ -118,6 +118,23 @@ def compared(record: dict, records: list[dict], places, visible, found: pd.DataF
     return {"compared": names | differences(places, visible, firsts, found)}
 
 
+def seed_mean(members: list[dict], records: list[dict], places, visible) -> dict:
+    """Three seeds against their bases, all resampled over the same ports."""
+    members = sorted(members, key=lambda member: member["settings"]["seed"])
+    if len(members) != 3 or any("compare_with" not in m or m.get("combines") for m in members):
+        return {}
+    others = [partners(member, records)[0] for member in members]
+    if not all(complete(run) for run in [*members, *others]):
+        return {}
+    firsts, seconds = ([joined(run, places, visible) for run in side] for side in (others, members))
+    names = {
+        "seeds": [member["settings"]["seed"] for member in members],
+        "runs": [member["run"] for member in members],
+        "bases": list(dict.fromkeys(member["compare_with"] for member in members)),
+    }
+    return {"mean_of_seeds": names | differences(places, visible, firsts, seconds)}
+
+
 def score_record(record: dict, records: list[dict], places, visible) -> dict | None:
     if not complete(record):
         return None
@@ -125,6 +142,9 @@ def score_record(record: dict, records: list[dict], places, visible) -> dict | N
     found = joined(record, pool, visible)
     record["held_out"] = held_scores(pool, visible, found)
     record["held_out"] |= compared(record, records, pool, visible, found)
+    if record.get("group") and record["settings"]["seed"] == 0:
+        group = [other for other in records if other.get("group") == record["group"]]
+        record["held_out"] |= seed_mean(group, records, pool, visible)
     halves = [
         development_scores(
             places,
@@ -169,6 +189,28 @@ def shared(records: list[dict]) -> str:
     )
 
 
+def gains_cells(gain: dict) -> list[str]:
+    values = [gain[key] for key in KEYS]
+    return [f"{v['difference']:+.2f} ({v['low']:.2f} to {v['high']:.2f})" for v in values]
+
+
+def gain_rows(name: str, members: list[dict]) -> list[list]:
+    rows = []
+    for member in members:
+        gain = member["held_out"].get("compared")
+        if gain:
+            seeds = gain.get("seeds")
+            seed = f"average of {', '.join(map(str, seeds))}" if seeds else None
+            seed = seed or member["settings"]["seed"]
+            rows.append([name, seed, member["compare_with"], *gains_cells(gain)])
+    for member in members:
+        mean = member["held_out"].get("mean_of_seeds")
+        if mean:
+            bases = ", ".join(mean["bases"])
+            rows.append([name, f"mean of {len(mean['seeds'])} seeds", bases, *gains_cells(mean)])
+    return rows
+
+
 def results(records: list[dict]) -> list[str]:
     scored = [record for record in records if record.get("held_out")]
     if not scored:
@@ -183,17 +225,7 @@ def results(records: list[dict]) -> list[str]:
         seeds = f"{len(combines)} combined" if combines else len(members)
         seeds = seeds if members[0].get("satellites", True) else "-"
         rows.append([name, seeds, *cells, *ports])
-        for member in members:
-            gain = member["held_out"].get("compared")
-            if gain:
-                values = [gain[key] for key in KEYS]
-                seeds = gain.get("seeds")
-                against = f"average of {', '.join(map(str, seeds))}" if seeds else None
-                text = [
-                    f"{v['difference']:+.2f} ({v['low']:.2f} to {v['high']:.2f})" for v in values
-                ]
-                seed = against or member["settings"]["seed"]
-                gains.append([name, seed, member["compare_with"], *text])
+        gains += gain_rows(name, members)
     first = scored[0]["held_out"]
     lead = (
         f"Held-out: both halves joined, {first['images']} ICEYE training images, "
@@ -210,7 +242,9 @@ def results(records: list[dict]) -> list[str]:
     if gains:
         note = (
             "Difference to the base named in the row, percentage points, with the bootstrap "
-            "interval: the base run of the same seed, or the average of its seeds."
+            "interval: the base run of the same seed, or the average of its seeds. Mean of 3 "
+            "seeds: the differences of the seeds averaged, with one bootstrap over ports that "
+            "resamples all seeds together."
         )
         parts += [note, table(["run", "seed", "base", *KEYS], gains)]
     return parts
@@ -254,10 +288,26 @@ def unrecorded(name: str, halves: list[dict]) -> str | None:
     return f"Minutes of {name} are of {known} of its {len(halves)} models."
 
 
+def machines(records: list[dict]) -> list[tuple[str, list[dict]]]:
+    """One entry per recipe, split where its seeds differ in machine or batch."""
+    result = []
+    for name, members in recipes(records):
+        found = {}
+        for member in members:
+            keys = ("precision", "batch_size", "gradient_accumulation")
+            key = (member["gpu"], *[member["settings"][k] for k in keys])
+            found.setdefault(key, []).append(member)
+        for part in found.values():
+            seeds = [str(member["settings"].get("seed")) for member in part]
+            suffix = f", seed{'s' * (len(seeds) > 1)} {', '.join(seeds)}"
+            result.append((name + suffix * (len(found) > 1), part))
+    return result
+
+
 def settings(records: list[dict]) -> list[str]:
     rows = []
     records = [record for record in records if record.get("satellites", True)]
-    for name, members in recipes(records):
+    for name, members in machines(records):
         halves = [half for member in members for half in member["half_runs"]]
         cells = [name, members[0]["search"]]
         for key in ("training_images", "iceye_images", "tiles", "boxes"):

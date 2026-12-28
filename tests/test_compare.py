@@ -100,3 +100,11 @@ def test_a_list_of_recipes_is_compared_as_the_average_of_their_shares():
     assert table["difference"].tolist() == [0.25] * 4
     assert table["low"].tolist() == [0.25] * 4
     assert table["high"].tolist() == [0.25] * 4
+
+
+def test_two_lists_give_the_average_difference_with_all_recipes_resampled_together():
+    table = compare.compare(PLACES, VISIBLE, [HALF, HALF], [ALL, HALF], draws=50)
+    assert table["second"].tolist() == [0.75] * 4
+    assert table["difference"].tolist() == [0.25] * 4
+    assert table["low"].tolist() == [0.25] * 4
+    assert table["high"].tolist() == [0.25] * 4

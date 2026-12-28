@@ -48,20 +48,23 @@ def compare(
     places: pd.DataFrame,
     visible: pd.DataFrame,
     first: pd.DataFrame | list[pd.DataFrame],
-    second: pd.DataFrame,
+    second: pd.DataFrame | list[pd.DataFrame],
     draws: int = 2000,
     seed: int = 0,
 ) -> pd.DataFrame:
     firsts = first if isinstance(first, list) else [first]
     olds = [by_port(places, visible, finds) for finds in firsts]
-    new = by_port(places, visible, second)
-    count = len(new)
+    seconds = second if isinstance(second, list) else [second]
+    news = [by_port(places, visible, finds) for finds in seconds]
+    count = len(news[0])
     if count < 2:
         raise ValueError("a bootstrap over ports needs at least two ports")
 
-    def both(pick) -> tuple[np.ndarray, np.ndarray]:
-        before = np.mean([shares([old[i] for i in pick]) for old in olds], axis=0)
-        return before, shares([new[i] for i in pick])
+    def both(pick) -> tuple[np.ndarray, ...]:
+        return tuple(
+            np.mean([shares([ports[i] for i in pick]) for ports in side], axis=0)
+            for side in (olds, news)
+        )
 
     before, after = both(range(count))
     picks = np.random.default_rng(seed).integers(count, size=(draws, count))

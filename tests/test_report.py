@@ -462,3 +462,36 @@ def test_each_panel_shows_a_run_against_the_mean_of_its_bases():
     assert sorted(shown) == ["base_ibm", "new", "ring"]
     assert shown["base_ibm"] == (["base"], [[10.0, 20.0]])
     assert shown["new"] == (["base", "base_ibm"], [[10.0, 20.0], [30.0, 40.0]])
+
+
+def test_every_recipe_of_three_seeds_with_a_base_has_the_mean_of_the_seeds():
+    for name, members in held.recipes(report.read_records()):
+        if len(members) == 3 and all("compare_with" in m for m in members):
+            first = next(m for m in members if m["settings"]["seed"] == 0)
+            mean = first["held_out"]["mean_of_seeds"]
+            expected = np.mean([m["held_out"]["compared"]["20-100"]["difference"] for m in members])
+            assert mean["20-100"]["difference"] == pytest.approx(expected, abs=0.02), name
+
+
+def test_the_difference_table_has_a_row_for_the_mean_of_the_seeds():
+    page = report.render(report.read_records())
+    assert "| flip | mean of 3 seeds | base | " in page
+    assert "one bootstrap" in page
+
+
+def test_two_seeds_give_no_mean():
+    records = [r for r in report.read_records() if r.get("group") == "flip"][:2]
+    assert held.seed_mean(records, report.read_records(), None, None) == {}
+
+
+def test_seeds_on_different_machines_have_their_own_settings_rows():
+    records = [copy.deepcopy(r) for r in report.read_records() if r.get("group") == "flip"]
+    records[1]["gpu"] = records[2]["gpu"] = "NVIDIA L4 (IBM)"
+    records[1]["settings"]["batch_size"] = records[2]["settings"]["batch_size"] = 8
+    rows = held.settings(records)[1].splitlines()
+    assert row("\n".join(rows), "| flip, seed 0 |").endswith(
+        "| NVIDIA T4 (Kaggle) | fp16 | 16 | 1 |"
+    )
+    assert row("\n".join(rows), "| flip, seeds 1, 2 |").endswith(
+        "| NVIDIA L4 (IBM) | fp16 | 8 | 1 |"
+    )

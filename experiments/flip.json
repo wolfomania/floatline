@@ -149,6 +149,37 @@
         "low": -1.07,
         "high": 0.84
       }
+    },
+    "mean_of_seeds": {
+      "seeds": [0, 1, 2],
+      "runs": [
+        "flip",
+        "flip_seed_1",
+        "flip_seed_2"
+      ],
+      "bases": [
+        "base"
+      ],
+      "20": {
+        "difference": -2.0,
+        "low": -4.21,
+        "high": 0.78
+      },
+      "50": {
+        "difference": -0.86,
+        "low": -3.13,
+        "high": 0.36
+      },
+      "100": {
+        "difference": 0.34,
+        "low": -0.76,
+        "high": 0.69
+      },
+      "20-100": {
+        "difference": -0.8,
+        "low": -2.02,
+        "high": 0.21
+      }
     }
   },
   "scores": {

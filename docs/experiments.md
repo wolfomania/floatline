@@ -38,13 +38,14 @@ Held-out: both halves joined, 34 ICEYE training images, 1,082 counted tanks, % f
 
 Each seed trains two models, one per half of the training ports (data/folds.csv), and each model is scored on the ports it did not see. Finds are kept from score 0.05; models are trained on NVIDIA T4 (Kaggle) unless the table of settings says otherwise. The ring search has no training and one run.
 
-Difference to the base named in the row, percentage points, with the bootstrap interval: the base run of the same seed, or the average of its seeds.
+Difference to the base named in the row, percentage points, with the bootstrap interval: the base run of the same seed, or the average of its seeds. Mean of 3 seeds: the differences of the seeds averaged, with one bootstrap over ports that resamples all seeds together.
 
 | run | seed | base | 20 | 50 | 100 | 20-100 |
 | --- | --- | --- | --- | --- | --- | --- |
 | flip | 0 | base | -1.76 (-3.20 to 1.85) | +0.09 (-1.95 to 1.20) | +0.55 (-0.54 to 1.19) | -0.10 (-1.07 to 0.84) |
 | flip | 1 | base | -2.03 (-4.65 to 2.03) | -1.76 (-3.20 to 0.57) | +0.18 (-1.79 to 0.70) | -1.14 (-2.31 to 0.13) |
 | flip | 2 | base | -2.22 (-5.94 to 0.18) | -0.92 (-5.02 to 0.60) | +0.28 (-1.05 to 0.93) | -1.17 (-3.10 to 0.17) |
+| flip | mean of 3 seeds | base | -2.00 (-4.21 to 0.78) | -0.86 (-3.13 to 0.36) | +0.34 (-0.76 to 0.69) | -0.80 (-2.02 to 0.21) |
 | mean_of_three | average of 0, 1, 2 | base | +1.57 (-0.34 to 3.30) | +0.96 (0.06 to 1.65) | +0.71 (0.03 to 1.48) | +0.86 (0.44 to 1.46) |
 | speckle | 0 | base | -3.97 (-6.39 to 1.74) | -0.18 (-3.03 to 1.67) | +0.65 (-0.77 to 1.58) | -0.27 (-2.23 to 1.25) |
 | scale | 0 | base | -1.11 (-3.45 to 6.88) | -0.37 (-4.34 to 1.98) | -0.55 (-2.63 to 0.95) | -0.74 (-2.95 to 1.29) |
@@ -216,4 +217,4 @@ Botlek: 415 tanks (61 floating), 7,862 readings, 19 Umbra images, cross-validate
 | loss, mAP50-95 | training loss per epoch from 1; validation on Tianjin tiles, EMA weights; best epoch by mAP50-95 |
 | minutes | first to last line of the training log |
 | held-out | each model is searched on the ICEYE training ports left out of its training; the finds of both halves are joined and scored as one set |
-| difference to base | paired over ports against the base run of the same seed, or against the average of the base seeds, with a 95% bootstrap interval over ports |
+| difference to base | paired over ports against the base run of the same seed, or against the average of the base seeds, with a 95% bootstrap interval over ports; the mean of 3 seeds has one bootstrap in which all seeds are resampled together |
