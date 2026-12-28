@@ -1,5 +1,7 @@
 """Train the tank finder and run it over a whole image."""
 
+from copy import deepcopy
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -13,15 +15,60 @@ AUGMENTATION = {
     "RandomBrightnessContrast": {"brightness_limit": 0.15, "contrast_limit": 0.2, "p": 0.5},
     "GaussianBlur": {"blur_limit": (3, 7), "p": 0.3},
 }
+SIZES = {"medium": "RFDETRMedium", "large": "RFDETRLarge"}
+RESOLUTION_STEP = 32
+CUT_EMPTY_SHARE = 0.5
+SAME_BOX = 0.5
 
 
-def load(path: Path) -> list[tuple[str, Tile]]:
+@dataclass(frozen=True)
+class Recipe:
+    augmentation: dict = field(default_factory=lambda: deepcopy(AUGMENTATION))
+    multi_scale: bool = False
+    scale_jitter: bool = False
+    freeze_encoder: bool = False
+    size: str = "medium"
+    resolution: int | None = None
+    batch_size: int = 16
+    grad_accum_steps: int = 1
+    empty_share: float | None = None
+
+    def __post_init__(self):
+        if self.size not in SIZES:
+            raise ValueError(f"size must be one of {sorted(SIZES)}, not {self.size}")
+        if self.resolution is not None and self.resolution % RESOLUTION_STEP:
+            raise ValueError(f"resolution must be a multiple of {RESOLUTION_STEP}")
+        if self.empty_share is not None and not 0 <= self.empty_share <= CUT_EMPTY_SHARE:
+            raise ValueError(
+                f"the saved tiles allow an empty_share from 0 to {CUT_EMPTY_SHARE}; "
+                "cut the tiles again for more"
+            )
+
+
+def thin(pairs: list, share: float, seed: int) -> list:
+    empty = [index for index, (_, tile) in enumerate(pairs) if not len(tile.boxes)]
+    wanted = min(round(share * (len(pairs) - len(empty))), len(empty))
+    dropped = np.random.default_rng(seed).choice(empty, len(empty) - wanted, replace=False)
+    gone = set(dropped.tolist())
+    return [pair for index, pair in enumerate(pairs) if index not in gone]
+
+
+def load(path: Path, empty_share: float | None = None, seed: int = 0) -> list[tuple[str, Tile]]:
     with np.load(path) as saved:
         pixels, corners, owner, boxes = (saved[k] for k in ("pixels", "corners", "owner", "boxes"))
-    return [
+    pairs = [
         (path.stem, Tile(int(row), int(col), pixels[index], boxes[owner == index]))
         for index, (row, col) in enumerate(corners)
     ]
+    return pairs if empty_share is None else thin(pairs, empty_share, seed)
+
+
+def build(recipe: Recipe, **settings):
+    import rfdetr
+
+    if recipe.resolution is not None:
+        settings["resolution"] = recipe.resolution
+    return getattr(rfdetr, SIZES[recipe.size])(**settings)
 
 
 def choose(scenes: list[dict], satellites: list[str]) -> dict[str, list[str]]:
@@ -43,26 +90,28 @@ def train(
     seed: int = 0,
     rate: float = 1e-4,
     workers: int = 6,
+    recipe: Recipe | None = None,
 ) -> Path:
-    from rfdetr import RFDETRMedium
-
+    recipe = recipe or Recipe()
     for part, names in chosen.items():
-        pairs = [pair for name in names for pair in load(source / f"{name}.npz")]
+        share = recipe.empty_share if part == "train" else None
+        pairs = [pair for name in names for pair in load(source / f"{name}.npz", share)]
         dataset.save(pairs, folder / "tiles" / part)
     output = folder / "output"
-    RFDETRMedium().train(
+    frozen = {"freeze_encoder": True} if recipe.freeze_encoder else {}
+    build(recipe, **frozen).train(
         dataset_dir=str(folder / "tiles"),
         output_dir=str(output),
         epochs=epochs,
-        batch_size=16,
-        grad_accum_steps=1,
+        batch_size=recipe.batch_size,
+        grad_accum_steps=recipe.grad_accum_steps,
         num_workers=workers,
         seed=seed,
         lr=rate,
         lr_encoder=1.5 * rate,
-        multi_scale=False,
-        scale_jitter=False,
-        aug_config=AUGMENTATION,
+        multi_scale=recipe.multi_scale,
+        scale_jitter=recipe.scale_jitter,
+        aug_config=recipe.augmentation,
         early_stopping=True,
         early_stopping_patience=3,
         tensorboard=False,
@@ -71,15 +120,47 @@ def train(
     return output
 
 
-def open_model(weights: Path):
+def open_model(weights: Path, recipe: Recipe | None = None):
     import torch
-    from rfdetr import RFDETRMedium
 
-    model = RFDETRMedium(pretrain_weights=str(weights))
+    model = build(recipe or Recipe(), pretrain_weights=str(weights))
     return model.inference(compile=False, dtype=torch.float16)
 
 
-def find(model, image: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def average_views(seen, mirrored, width: int) -> tuple[np.ndarray, np.ndarray]:
+    boxes, scores = seen.xyxy.astype(float), seen.confidence.astype(float)
+    others = mirrored.xyxy.astype(float)[:, [2, 1, 0, 3]] * [-1, 1, -1, 1] + [width, 0, width, 0]
+    other_scores = mirrored.confidence.astype(float)
+    merged, halved = boxes.copy(), scores / 2
+    free = np.ones(len(others), bool)
+    for index in np.argsort(-scores, kind="stable"):
+        if not free.any():
+            break
+        overlap = np.where(free, tiles.iou(boxes[index], others), 0)
+        best = int(np.argmax(overlap))
+        if overlap[best] >= SAME_BOX:
+            merged[index] = (boxes[index] + others[best]) / 2
+            halved[index] = (scores[index] + other_scores[best]) / 2
+            free[best] = False
+    return (
+        np.concatenate([merged, others[free]]),
+        np.concatenate([halved, other_scores[free] / 2]),
+    )
+
+
+def answers(model, pictures, flip: bool) -> list[tuple[np.ndarray, np.ndarray]]:
+    def look(views):
+        return model.predict(views, threshold=0.1, include_source_image=False)
+
+    seen = look(pictures)
+    if not flip:
+        return [(answer.xyxy, answer.confidence) for answer in seen]
+    width = pictures.shape[-1]
+    mirrored = look(pictures.flip(-1))
+    return [average_views(a, b, width) for a, b in zip(seen, mirrored, strict=True)]
+
+
+def find(model, image: np.ndarray, flip: bool = False) -> tuple[np.ndarray, np.ndarray]:
     import torch
 
     cut = dataset.cut(image, np.empty((0, 4)), 0, seed=0, everything=True)
@@ -88,10 +169,9 @@ def find(model, image: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         batch = cut[start : start + BATCH]
         pixels = torch.from_numpy(np.stack([tile.pixels for tile in batch])).cuda()
         pictures = (pixels.float() / 255)[:, None].expand(-1, 3, -1, -1)
-        answers = model.predict(pictures, threshold=0.1, include_source_image=False)
-        for tile, answer in zip(batch, answers, strict=True):
-            boxes.append(answer.xyxy + [tile.col, tile.row, tile.col, tile.row])
-            scores.append(answer.confidence)
+        for tile, (found, sure) in zip(batch, answers(model, pictures, flip), strict=True):
+            boxes.append(found + [tile.col, tile.row, tile.col, tile.row])
+            scores.append(sure)
     boxes, scores = np.concatenate(boxes), np.concatenate(scores)
     keep = tiles.merge(boxes, scores)
     keep = keep[dataset.stand_apart(boxes[keep], scores[keep])]

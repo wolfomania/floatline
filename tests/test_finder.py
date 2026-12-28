@@ -1,3 +1,6 @@
+import sys
+import types
+
 import numpy as np
 import pytest
 
@@ -45,3 +48,227 @@ def test_rows_round_the_numbers():
         "bottom": 4.0,
         "score": 0.9876,
     }
+
+
+class FakeAnswer:
+    def __init__(self, boxes, scores):
+        self.xyxy = np.array(boxes, float).reshape(-1, 4)
+        self.confidence = np.array(scores, float)
+
+
+@pytest.fixture
+def calls(monkeypatch):
+    made = []
+
+    def fake(name):
+        class Model:
+            def __init__(self, **settings):
+                made.append((name, "open", settings))
+
+            def train(self, **settings):
+                made.append((name, "train", settings))
+
+            def inference(self, **settings):
+                return self
+
+        return Model
+
+    module = types.SimpleNamespace(RFDETRMedium=fake("medium"), RFDETRLarge=fake("large"))
+    monkeypatch.setitem(sys.modules, "rfdetr", module)
+    monkeypatch.setitem(sys.modules, "torch", types.SimpleNamespace(float16="float16"))
+    return made
+
+
+def scene_file(folder, full=4, empty=4):
+    count = full + empty
+    np.savez(
+        folder / "s.npz",
+        pixels=np.zeros((count, 4, 4), "uint8"),
+        corners=np.array([(0, index) for index in range(count)]),
+        owner=np.arange(full),
+        boxes=np.tile([1.0, 1, 2, 2], (full, 1)),
+    )
+    return folder / "s.npz"
+
+
+def run(tmp_path, **settings):
+    scene_file(tmp_path)
+    chosen = {"train": ["s"], "valid": ["s"]}
+    finder.train(tmp_path, chosen, tmp_path / "work", seed=3, **settings)
+
+
+def test_the_default_recipe_gives_the_same_training_call(calls, tmp_path):
+    run(tmp_path)
+    work = tmp_path / "work"
+    assert calls == [
+        ("medium", "open", {}),
+        (
+            "medium",
+            "train",
+            {
+                "dataset_dir": str(work / "tiles"),
+                "output_dir": str(work / "output"),
+                "epochs": 10,
+                "batch_size": 16,
+                "grad_accum_steps": 1,
+                "num_workers": 6,
+                "seed": 3,
+                "lr": 1e-4,
+                "lr_encoder": 1.5 * 1e-4,
+                "multi_scale": False,
+                "scale_jitter": False,
+                "aug_config": {
+                    "HorizontalFlip": {"p": 0.5},
+                    "RandomBrightnessContrast": {
+                        "brightness_limit": 0.15,
+                        "contrast_limit": 0.2,
+                        "p": 0.5,
+                    },
+                    "GaussianBlur": {"blur_limit": (3, 7), "p": 0.3},
+                },
+                "early_stopping": True,
+                "early_stopping_patience": 3,
+                "tensorboard": False,
+                "progress_bar": None,
+            },
+        ),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("change", "name", "value"),
+    [
+        ({"augmentation": {}}, "aug_config", {}),
+        ({"multi_scale": True}, "multi_scale", True),
+        ({"scale_jitter": True}, "scale_jitter", True),
+        ({"batch_size": 8}, "batch_size", 8),
+        ({"grad_accum_steps": 2}, "grad_accum_steps", 2),
+    ],
+)
+def test_a_recipe_changes_one_training_setting(calls, tmp_path, change, name, value):
+    run(tmp_path)
+    usual = calls[-1][2]
+    calls.clear()
+    run(tmp_path, recipe=finder.Recipe(**change))
+    assert calls[0] == ("medium", "open", {})
+    assert calls[1][2] == {**usual, name: value}
+
+
+@pytest.mark.parametrize(
+    ("change", "name", "settings"),
+    [
+        ({"freeze_encoder": True}, "medium", {"freeze_encoder": True}),
+        ({"resolution": 640}, "medium", {"resolution": 640}),
+        ({"size": "large"}, "large", {}),
+        ({"size": "large", "resolution": 576}, "large", {"resolution": 576}),
+    ],
+)
+def test_a_recipe_changes_the_model(calls, tmp_path, change, name, settings):
+    run(tmp_path, recipe=finder.Recipe(**change))
+    assert calls[0] == (name, "open", settings)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"size": "huge"}, {"resolution": 600}, {"empty_share": 2.0}, {"empty_share": -0.1}],
+)
+def test_a_recipe_refuses_what_cannot_be_done(change):
+    with pytest.raises(ValueError):
+        finder.Recipe(**change)
+
+
+def test_recipes_do_not_share_their_augmentation():
+    finder.Recipe().augmentation["HorizontalFlip"]["p"] = 0
+    assert finder.Recipe().augmentation == finder.AUGMENTATION
+    assert finder.AUGMENTATION["HorizontalFlip"]["p"] == 0.5
+
+
+def test_load_can_drop_empty_tiles(tmp_path):
+    path = scene_file(tmp_path)
+    tiles = [tile for _, tile in finder.load(path, empty_share=0.25)]
+    assert [len(tile.boxes) for tile in tiles].count(1) == 4
+    assert [len(tile.boxes) for tile in tiles].count(0) == 1
+    assert [t.col for t in tiles] == [t.col for _, t in finder.load(path, empty_share=0.25)]
+    assert len(finder.load(path, empty_share=0.0)) == 4
+
+
+def test_the_share_of_empty_tiles_leaves_validation_alone(calls, tmp_path):
+    run(tmp_path, recipe=finder.Recipe(empty_share=0.0))
+    tiles = tmp_path / "work" / "tiles"
+    assert len(list((tiles / "train").glob("*.png"))) == 4
+    assert len(list((tiles / "valid").glob("*.png"))) == 8
+
+
+@pytest.mark.parametrize(
+    ("recipe", "name", "settings"),
+    [
+        (finder.Recipe(), "medium", {}),
+        (finder.Recipe(freeze_encoder=True), "medium", {}),
+        (finder.Recipe(size="large"), "large", {}),
+        (finder.Recipe(resolution=640), "medium", {"resolution": 640}),
+    ],
+)
+def test_open_model_builds_the_model_of_the_recipe(calls, tmp_path, recipe, name, settings):
+    finder.open_model(tmp_path / "w.pth", recipe)
+    assert calls == [(name, "open", {**settings, "pretrain_weights": str(tmp_path / "w.pth")})]
+
+
+def test_a_box_seen_in_both_views_gets_the_mean():
+    boxes, scores = finder.average_views(
+        FakeAnswer([[10, 10, 30, 30]], [0.8]), FakeAnswer([[68, 10, 88, 30]], [0.4]), width=100
+    )
+    assert boxes.tolist() == [[11, 10, 31, 30]]
+    assert scores.tolist() == pytest.approx([0.6])
+
+
+def test_a_box_seen_in_one_view_gets_half_its_score():
+    boxes, scores = finder.average_views(
+        FakeAnswer([[10, 10, 30, 30]], [0.8]), FakeAnswer([[10, 10, 30, 30]], [0.4]), width=100
+    )
+    assert boxes.tolist() == [[10, 10, 30, 30], [70, 10, 90, 30]]
+    assert scores.tolist() == pytest.approx([0.4, 0.2])
+
+
+def test_one_box_matches_only_one_box():
+    boxes, scores = finder.average_views(
+        FakeAnswer([[10, 10, 30, 30], [11, 10, 31, 30]], [0.8, 0.6]),
+        FakeAnswer([[70, 10, 90, 30]], [0.8]),
+        width=100,
+    )
+    assert len(boxes) == 2
+    assert scores.tolist() == pytest.approx([0.8, 0.3])
+
+
+def test_views_without_boxes_stay_empty():
+    boxes, scores = finder.average_views(FakeAnswer([], []), FakeAnswer([], []), width=100)
+    assert boxes.shape == (0, 4)
+    assert scores.shape == (0,)
+
+
+class FakePictures:
+    shape = (1, 3, 100, 100)
+
+    def __init__(self, mirrored=False):
+        self.mirrored = mirrored
+
+    def flip(self, axis):
+        assert axis == -1
+        return FakePictures(mirrored=True)
+
+
+class Seeing:
+    def predict(self, pictures, threshold, include_source_image):
+        box = [[70, 10, 90, 30]] if pictures.mirrored else [[10, 10, 30, 30]]
+        return [FakeAnswer(box, [0.4 if pictures.mirrored else 0.8])]
+
+
+def test_answers_run_the_model_once_without_flip():
+    ((boxes, scores),) = finder.answers(Seeing(), FakePictures(), flip=False)
+    assert boxes.tolist() == [[10, 10, 30, 30]]
+    assert scores.tolist() == [0.8]
+
+
+def test_answers_average_the_mirrored_tile_with_flip():
+    ((boxes, scores),) = finder.answers(Seeing(), FakePictures(), flip=True)
+    assert boxes.tolist() == [[10, 10, 30, 30]]
+    assert scores.tolist() == pytest.approx([0.6])
