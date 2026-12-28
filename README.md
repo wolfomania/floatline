@@ -10,9 +10,9 @@ An RF-DETR detector is trained on ICEYE and Umbra images, with tank positions fr
 
 ## Results
 
-The heights were checked on Umbra images of the Botlek part of Rotterdam, with tank positions from the map and the Dutch AHN6 laser survey as reference. For 92% of the 61 floating-roof tanks the wall height is within 1.5 m of the laser. In images taken minutes apart, 96% of 105 pairs of roof heights agree within 1 m.
+The heights were checked on Umbra images of the Botlek part of Rotterdam, with tank positions from the map and the Dutch AHN6 laser survey as reference. For 92% of the 61 floating-roof tanks the wall height is within 1.5 m of the laser. For 6 of 8 tanks with a stable level the roof height is within 1 m of the laser, and the largest difference is 3 m. In images taken minutes apart, 96% of 105 pairs of roof heights agree within 1 m.
 
-A single image shows the roof level of about 4 in 10 floating-roof tanks. About 3 in 10 roof readings are on tanks with a fixed roof, where they mean nothing.
+A single image shows the roof level of about 4 in 10 floating-roof tanks. On the Botlek images about 3 in 10 roof readings are on tanks with a fixed roof, where they mean nothing.
 
 The table shows the share of tanks at least 20 m wide that each training recipe finds when 20 or 100 wrong boxes per 100 km² are allowed, as the mean over seeds. Tanks missing from OpenStreetMap are not counted as wrong; vision-language models identified them on image crops of the unmatched boxes.
 
