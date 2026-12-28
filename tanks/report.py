@@ -13,7 +13,7 @@ import rasterio
 from PIL import Image
 from rasterio.windows import Window
 
-from tanks import compare, dataset, held, pictures, score
+from tanks import compare, dataset, exam_report, held, pictures, score
 from tanks.markdown import mean, spread, table
 from tanks.render import PIXEL
 from tanks.scoring import (
@@ -617,6 +617,7 @@ def render(records: list[dict]) -> str:
         *training_ports(records),
         *example_pictures(),
         *roof_section(read_roof()),
+        *exam_report.section(),
         "## Benchmarks",
         table(["name", "definition"], [list(row) for row in benchmarks]),
     ]
@@ -636,6 +637,7 @@ def draw_held(records: list[dict]):
 
 def draw(records: list[dict]):
     DOCS.mkdir(exist_ok=True)
+    exam_report.draw(DOCS)
     draw_held([record for record in records if record.get("halves")])
     records = [record for record in records if not record.get("halves")]
     trained = [r for r in records if r["satellites"]]

@@ -186,7 +186,7 @@ def test_each_run_has_one_colour_and_a_new_run_gets_its_own():
 
 def test_every_picture_of_the_page_is_in_docs_and_small():
     names = re.findall(r"\]\((\w+\.png)\)", report.PAGE.read_text())
-    assert len(names) == 10
+    assert len(names) == 10 + report.exam_report.exam.RESULT.exists()
     for name in names:
         assert (report.DOCS / name).stat().st_size < 500_000
 
