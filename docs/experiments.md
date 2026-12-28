@@ -1,8 +1,39 @@
 # Experiments
 
-Runs were trained with labels version 1 and are scored with labels version 2 (commit acef542, 28 December 2026). A row is one recipe: the mean over its seeds, with the range in brackets. Single runs are in ../experiments/*.json and are the thin lines and dots in the charts.
+Detector runs, scored on training ports left out of training and, for the runs trained on all training ports, on Tianjin and Rotterdam. A row is one recipe: the mean over its seeds, with the range in brackets. Single runs are in ../experiments/*.json and are the thin lines and dots in the charts.
 
-## Results
+## Held-out training ports
+![held out](held_out.png)
+Share of held-out tanks found against allowed wrong boxes, log scale.
+
+Held-out: both halves joined, 34 ICEYE training images, 1,082 counted tanks, % found at 20, 50 and 100 wrong boxes per 100 km². Tianjin and Europoort (the two Rotterdam images): the mean of the two half models.
+
+| run | seeds | held-out 20 | held-out 50 | held-out 100 | held-out 20-100 | Tianjin 20-100 | Europoort 20-100 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| base | 3 | 79.8 (79.0-80.5) | 89.8 (89.4-90.5) | 92.8 (92.3-93.5) | 89.8 (89.5-90.4) | 89.0 (87.8-90.6) | 97.7 (97.5-97.9) |
+
+| run | what it is |
+| --- | --- |
+| base | RF-DETR Medium at 576 px, ICEYE and Umbra images, labels from the map plus the tanks missing from it |
+
+Each seed trains two models, one per half of the training ports (data/folds.csv), and each model is scored on the ports it did not see. Finds are kept from score 0.05; models are trained on NVIDIA T4 (Kaggle) unless the table of settings says otherwise.
+
+Settings per model.
+
+| run | search | images | of them ICEYE | tiles | boxes | training minutes | search minutes | GPU |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| base | plain | 46 | 17 | 7787, 8072 | 43421, 43747 | 50.0-72.3 | 26.7-49.3 | NVIDIA T4 (Kaggle) |
+
+![training held out](training_held_out.png)
+Loss and validation mAP50-95 per epoch of each model; the dot is the best epoch.
+
+| run | loss first | loss last | best epoch / epochs run | mAP50-95 at best | mAP50-95 last |
+| --- | --- | --- | --- | --- | --- |
+| base | 8.8 | 6.5 | 2/5, 1/4, 2/5, 3/6, 2/5, 1/4 | 0.41 (0.40-0.41) | 0.39 (0.38-0.40) |
+
+## Runs trained on all training ports
+Runs were trained with labels version 1 and are scored with labels version 2 (commit acef542, 28 December 2026). The numbers of these runs cannot be compared with the held-out ones.
+
 ![found](found.png)
 Share of mapped tanks found against allowed wrong boxes, log scale.
 
@@ -131,3 +162,5 @@ Botlek: 415 tanks (61 floating), 7,862 readings, 19 Umbra images, cross-validate
 | centre distance, diameter error | median of found against mapped at the same cut-off |
 | loss, mAP50-95 | training loss per epoch from 1; validation on Tianjin tiles, EMA weights; best epoch by mAP50-95 |
 | minutes | first to last line of the training log |
+| held-out | each model is searched on the ICEYE training ports left out of its training; the finds of both halves are joined and scored as one set |
+| difference to base | paired over ports against base of the same seed, with a 95% bootstrap interval over ports |

@@ -144,7 +144,7 @@ def test_a_run_without_scores_or_history_still_renders():
 def test_the_page_is_short_and_has_no_lists():
     records = report.read_records()
     lines = report.render(records).splitlines()
-    assert len(lines) <= 90 + 8 * len(pictures.groups(records))
+    assert len(lines) <= 110 + 8 * len(pictures.groups(records))
     assert not [line for line in lines if line.startswith(("- ", "* "))]
 
 
@@ -186,7 +186,7 @@ def test_each_run_has_one_colour_and_a_new_run_gets_its_own():
 
 def test_every_picture_of_the_page_is_in_docs_and_small():
     names = re.findall(r"\]\((\w+\.png)\)", report.PAGE.read_text())
-    assert len(names) == 8
+    assert len(names) == 10
     for name in names:
         assert (report.DOCS / name).stat().st_size < 500_000
 
@@ -292,27 +292,63 @@ def test_the_configuration_row_lists_the_settings_that_differ_between_seeds():
         assert f"| {cell} |" in line
 
 
+def full_runs() -> list[dict]:
+    return [r for r in report.read_records() if not r.get("halves")]
+
+
+def test_runs_on_halves_have_their_own_tables_above_the_others():
+    page = report.render(report.read_records())
+    above, below = page.split("## Runs trained on all training ports")
+    assert "| base | 3 |" in above
+    assert "| base |" not in below and "| iceye |" not in above
+
+
+def test_the_held_out_row_gives_the_mean_of_the_seeds():
+    members = dict(held.recipes(report.read_records()))["base"]
+    values = [m["held_out"]["found_20_100"] for m in members]
+    cell = f"{np.mean(values):.1f} ({min(values):.1f}-{max(values):.1f})"
+    assert cell in row(report.render(report.read_records()), "| base | 3 |")
+
+
+def test_the_held_out_scores_agree_with_the_runner_tables():
+    records = {r["run"]: r for r in report.read_records()}
+    scores = records["base"]["held_out"]
+    assert [scores[f"found_{k}"] for k in (20, 50, 100)] == [80.5, 89.6, 92.6]
+
+
+def test_each_half_of_a_run_is_one_training_curve():
+    halves = [r for r in report.read_records() if r.get("halves")]
+    models = held.models(halves)
+    assert len(models) == 6
+    for model in models:
+        base = next(r for r in halves if r["run"] == model["run"].split(" half ")[0])
+        stats = base["half_runs"][model["half"]]
+        epochs = report.history(model)
+        assert len(epochs) == stats["epochs_run"]
+        assert epochs["map_50_95"].idxmax() + 1 == stats["best_epoch"]
+
+
+def test_every_new_recipe_has_its_own_reserved_colour():
+    paint = list(pictures.RESERVED.values())
+    assert len(set(paint)) == len(paint) == 9
+
+
 def test_every_trained_run_states_the_label_version_it_was_trained_with():
     assert all(r["label_version"] in (1, 2) for r in report.read_records() if r["satellites"])
 
 
 def test_the_page_states_both_label_versions():
-    records = report.read_records()
-    page = report.render(records)
-    assert page.count(report.trained_on(records)) == 1
+    page = report.render(report.read_records())
+    assert page.count(report.trained_on(full_runs())) == 1
     assert "### Labels version 1 and 2" in page
 
 
 def test_a_run_on_new_labels_adds_the_label_version_column():
     record = added_run() | {"label_version": 2, "group": "made_up"}
     page = report.render([*report.read_records(), record])
-    assert "trained with labels version" not in page
+    older = page.split("## Runs trained on all training ports")[1]
+    assert "trained with labels version" not in older
     assert " labels version |" in row(page.split("## Configuration")[1], "| run | seeds |")
-
-
-def test_every_new_recipe_has_its_own_reserved_colour():
-    paint = list(pictures.RESERVED.values())
-    assert len(set(paint)) == len(paint) == 9
 
 
 def test_dropping_unreachable_finds_leaves_the_held_out_scores_as_they_are():
