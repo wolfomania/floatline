@@ -179,7 +179,9 @@ def both_sets(places, visible, found: dict[str, pd.DataFrame]) -> dict:
     }
 
 
-def unmatched(places: pd.DataFrame, visible: pd.DataFrame, finds: pd.DataFrame) -> pd.DataFrame:
+def unmatched(
+    places: pd.DataFrame, visible: pd.DataFrame, finds: pd.DataFrame, budget: float = BUDGET
+) -> pd.DataFrame:
     """Boxes that match no tank, down to the cut-off, without second boxes on listed tanks."""
     parts = []
     for scene in places["scene"]:
@@ -192,15 +194,20 @@ def unmatched(places: pd.DataFrame, visible: pd.DataFrame, finds: pd.DataFrame) 
         where, radius = (tanks[["row", "col"]].to_numpy(float), tanks["radius"].to_numpy(float))
         parts.append(found[free].assign(on_tank=score.within(where, radius, spots)[free]))
     wrong = pd.concat(parts)
-    limit = score.cut_off(wrong["score"].to_numpy(float), places["area_km2"].sum(), BUDGET)
+    limit = score.cut_off(wrong["score"].to_numpy(float), places["area_km2"].sum(), budget)
     chosen = wrong[~wrong["on_tank"] & (wrong["score"] > limit)]
     return chosen.assign(find=chosen.index)
 
 
-def pool(places: pd.DataFrame, visible: pd.DataFrame, found: dict) -> pd.DataFrame:
+def pool(
+    places: pd.DataFrame, visible: pd.DataFrame, found: dict, budget: float = BUDGET
+) -> pd.DataFrame:
     """Boxes of all methods, shuffled; boxes that overlap share one group and one crop."""
     boxes = pd.concat(
-        [unmatched(places, visible, finds).assign(method=name) for name, finds in found.items()],
+        [
+            unmatched(places, visible, finds, budget).assign(method=name)
+            for name, finds in found.items()
+        ],
         ignore_index=True,
     )[POOL]
     boxes = boxes.iloc[np.random.default_rng(SEED).permutation(len(boxes))].reset_index(drop=True)
@@ -261,11 +268,14 @@ def overlaps(row: float, col: float, radius: float, known: pd.DataFrame) -> bool
     return bool((beside & above).any())
 
 
-def empty_place(image: np.ndarray, known: pd.DataFrame, rng) -> dict | None:
+def empty_place(
+    image: np.ndarray, known: pd.DataFrame, rng, size: float | None = None
+) -> dict | None:
     counted = known[known["counts"].astype(bool)]
+    anchors = counted if len(counted) else known
     for _ in range(100000):
-        tank = counted.iloc[rng.integers(len(counted))]
-        radius = counted["radius"].iloc[rng.integers(len(counted))]
+        tank = anchors.iloc[rng.integers(len(anchors))]
+        radius = size or counted["radius"].iloc[rng.integers(len(counted))]
         step, angle = rng.uniform(*NEAR_EMPTY), rng.uniform(0, 2 * np.pi)
         row, col = tank["row"] + step * np.sin(angle), tank["col"] + step * np.cos(angle)
         if not overlaps(row, col, radius, known) and covered(image, row, col, radius):
@@ -305,8 +315,9 @@ def crops_of(image: np.ndarray, job: dict) -> list[tuple[dict, bytes]]:
     known = pd.DataFrame(job["known"])
     rng = np.random.default_rng(job["seed"])
     items = list(job["items"])
-    for _ in range(job["empties"]):
-        place = empty_place(image, known, rng)
+    empties = job["empties"]
+    for size in [None] * empties if isinstance(empties, int) else empties:
+        place = empty_place(image, known, rng, size)
         if place:
             items.append({"scene": job["scene"], "kind": "empty", "group": -1, **place})
     result = []

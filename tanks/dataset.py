@@ -108,6 +108,13 @@ def strike(rows: list[dict], errors: list[dict]) -> list[dict]:
     ]
 
 
+def replaced(rows: list[dict], new: list[dict]) -> list[dict]:
+    """The rows with those of the images in new swapped out, images in order of name."""
+    scenes = {row["scene"] for row in new}
+    kept = [row for row in rows if row["scene"] not in scenes]
+    return sorted(kept + new, key=lambda row: row["scene"])
+
+
 def countable(tanks: pd.DataFrame) -> pd.Series:
     return (tanks["diameter"] >= COUNTED) & ~tanks["is_water"]
 

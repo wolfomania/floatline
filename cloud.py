@@ -26,11 +26,12 @@ MIN_SEEN = 0.9
 GUIDES = 40
 SURE_WALL = 0.04
 GPUS = 3
-LABELS = "v2"
+LABELS = "v3"
 TILES = f"tiles_{LABELS}"
 MAP_TILES = f"tiles_map_{LABELS}"
 LABEL_FILES = [
-    f"data/{name}.csv" for name in ("tanks", "unmapped", "places", "label_errors", "left_out")
+    f"data/{name}.csv"
+    for name in ("tanks", "unmapped", "places", "label_errors", "left_out", "duplicates")
 ]
 
 
@@ -460,8 +461,12 @@ def label_commit() -> str:
 
 
 @app.local_entrypoint()
-def align(keep: bool = False):
+def align(keep: bool = False, training: bool = False):
+    """Rebuild the tables; with training, only the rows of the ICEYE training images."""
     from tanks import dataset, rings
+
+    if training and not keep:
+        raise SystemExit("--training needs --keep")
 
     outlines = every_outline()
     errors, gone = label_errors(), left_out()
@@ -470,6 +475,8 @@ def align(keep: bool = False):
         for scene in read("data/scenes.csv")
         if scene["role"] != "measure" and scene["scene"] not in gone
     ]
+    if training:
+        chosen = [s for s in chosen if s["role"] == "train" and s["satellite"] == "ICEYE"]
     spots = {}
     if keep:
         spots = {spot["scene"]: spot for spot in read("data/places.csv")}
@@ -484,9 +491,12 @@ def align(keep: bool = False):
         for spot, seen in answers
         if dataset.aligned(rings.Placement(*(float(spot[k]) for k in rings.Placement._fields)))
     ]
-    write("data/places.csv", [spot for spot, _ in kept])
-    seen = [tank for _, tanks in kept for tank in tanks]
-    write("data/visible.csv", dataset.strike(seen, errors))
+    seen = dataset.strike([tank for _, tanks in kept for tank in tanks], errors)
+    if training:
+        seen = dataset.replaced(read("data/visible.csv"), seen)
+    else:
+        write("data/places.csv", [spot for spot, _ in kept])
+    write("data/visible.csv", seen)
     for role in sorted({scene["role"] for scene in chosen}):
         done = sum(spot["role"] == role for spot, _ in kept)
         print(role, done, "of", sum(s["role"] == role for s in chosen), "images aligned")
@@ -513,7 +523,7 @@ def freeze():
 
 @app.local_entrypoint()
 def tile(mapped_only: bool = False, empty_share: float = EMPTY_SHARE):
-    from tanks import dataset
+    from tanks import dataset, relabel
 
     outlines = Path("data/tanks.csv").read_text() if mapped_only else every_outline()
     usual = empty_share == EMPTY_SHARE
@@ -527,7 +537,7 @@ def tile(mapped_only: bool = False, empty_share: float = EMPTY_SHARE):
             outlines,
             spots[scene["scene"]],
             folder,
-            dataset.rejected(errors, scene["scene"]),
+            dataset.rejected(errors, scene["scene"]) | relabel.duplicates(Path("data")),
             commit,
             empty_share,
         )
@@ -642,6 +652,52 @@ def crops(seeds: str, role: str = "test", exam: bool = False, fold: int = -1, ou
     jobs = test.plan(places, visible, pooled)
     made = [pair for part in crop.map(jobs) for pair in part]
     print(test.lay(made, pooled, target), "in", target)
+
+
+@app.local_entrypoint()
+def relabel_crops(out: str):
+    """Cut and lay out the crops of the check of unmatched boxes on the training images."""
+    from tanks import exam, relabel
+
+    target = Path(out)
+    if (target / "reader" / "sheets").exists():
+        raise SystemExit(f"{target} holds crops already")
+    places, visible = relabel.tables()
+    found = relabel.proposals(exam.CACHE)
+    pooled = relabel.pool(places, visible, found)
+    jobs = relabel.plan(places, visible, pooled, found)
+    made = [pair for part in crop.map(jobs) for pair in part]
+    print(exam.lay(made, pooled, target), "in", target)
+
+
+@app.local_entrypoint()
+def relabel_oversized(out: str):
+    """Mix views of the widest Umbra tanks into crops that no reader has seen yet."""
+    import shutil
+
+    import pandas as pd
+
+    from tanks import exam, relabel
+
+    target = Path(out)
+    if list((target / "reader").glob("answers*")):
+        raise SystemExit(f"{target} has answers already")
+    visible = pd.read_csv("data/visible.csv")
+    views = relabel.oversized()
+    jobs = [
+        {
+            "scene": scene,
+            "items": rows.to_dict("records"),
+            "known": visible[visible["scene"] == scene].to_dict("records"),
+            "empties": 0,
+            "seed": 0,
+        }
+        for scene, rows in views.groupby("scene")
+    ]
+    made = relabel.cells(target) + [pair for part in crop.map(jobs) for pair in part]
+    pooled = pd.read_csv(target / "key" / "pool.csv")
+    shutil.rmtree(target / "reader" / "sheets")
+    print(exam.lay(made, pooled, target), "in", target)
 
 
 @app.local_entrypoint()

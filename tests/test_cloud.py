@@ -178,8 +178,8 @@ def test_tiles_are_cut_without_label_errors_and_unaligned_images(data, monkeypat
     cloud.tile.info.raw_f(mapped_only=True)
     cut = {job[0]["scene"]: job[3:] for job in remote.jobs}
     assert sorted(cut) == ["a1", "a2", "b1", "t1"]
-    assert cut["a1"] == ("tiles_map_v2", {"w1"}, "abc", cloud.EMPTY_SHARE)
-    assert cut["b1"] == ("tiles_map_v2", set(), "abc", cloud.EMPTY_SHARE)
+    assert cut["a1"] == ("tiles_map_v3", {"w1"}, "abc", cloud.EMPTY_SHARE)
+    assert cut["b1"] == ("tiles_map_v3", set(), "abc", cloud.EMPTY_SHARE)
 
 
 def test_more_empty_tiles_go_to_their_own_folder(data, monkeypatch):
@@ -189,7 +189,7 @@ def test_more_empty_tiles_go_to_their_own_folder(data, monkeypatch):
     monkeypatch.setattr(cloud, "cut_tiles", remote)
     monkeypatch.setattr(cloud, "label_commit", lambda: "abc")
     cloud.tile.info.raw_f(empty_share=1.0)
-    assert {(job[3], job[6]) for job in remote.jobs} == {("tiles_v2_empty", 1.0)}
+    assert {(job[3], job[6]) for job in remote.jobs} == {("tiles_v3_empty", 1.0)}
     assert not (data / "tiles.csv").exists()
 
 
@@ -206,3 +206,36 @@ def test_a_whole_search_with_a_failed_image_writes_nothing(tmp_path):
     assert not list(tmp_path.iterdir())
     assert cloud.save_finds(path, [rows], 0.05, whole=True) == 1
     assert path.read_text().splitlines() == ["scene,score", "x1,0.9"]
+
+
+def test_aligning_the_training_images_keeps_every_other_row(data, monkeypatch):
+    (data / "tanks.csv").write_text("osm_id\nw1\n")
+    (data / "unmapped.csv").write_text("osm_id\n")
+    (data / "places.csv").write_text(
+        "scene,port,role,area_km2,up,side,strength\na1,A,train,25,0,0,0.9\nx1,X,test,25,0,0,0.9\n"
+    )
+    (data / "visible.csv").write_text(
+        "scene,osm_id,row,col,radius,counts\na1,w1,1,1,20,True\nx1,w5,1,1,20,True\n"
+    )
+    before = (data / "places.csv").read_text()
+    asked = []
+
+    def starmap(jobs, **options):
+        asked.extend(scene["scene"] for scene, *_ in jobs)
+        for scene, _, spot in jobs:
+            rows = [
+                {"scene": scene["scene"], "osm_id": name, "row": 1, "col": 1, "radius": 20}
+                | {"counts": False}
+                for name in ("w1", "new0000")
+            ]
+            yield spot, rows
+
+    monkeypatch.setattr(cloud.place, "starmap", starmap)
+    cloud.align.info.raw_f(keep=True, training=True)
+    assert asked == ["a1"]
+    assert (data / "places.csv").read_text() == before
+    assert (data / "visible.csv").read_text().split()[1:] == [
+        "a1,w1,1,1,20,False",
+        "a1,new0000,1,1,20,False",
+        "x1,w5,1,1,20,True",
+    ]
