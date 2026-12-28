@@ -370,3 +370,17 @@ def test_dropping_unreachable_finds_leaves_the_held_out_scores_as_they_are():
     first = compare.by_port(places, tanks, found_boxes)
     second = compare.by_port(places, tanks, kept)
     assert np.allclose(compare.shares(first[:1] * 2), compare.shares(second[:1] * 2))
+
+
+def test_the_average_of_the_seeds_is_the_partner_of_a_run_that_combines_them():
+    records = report.read_records()
+    combined = next(r for r in records if r["run"] == "mean_of_three")
+    names = [other["run"] for other in held.partners(combined, records)]
+    assert names == ["base", "base_seed_1", "base_seed_2"]
+
+
+def test_the_difference_of_a_combined_run_names_the_average_of_the_seeds():
+    page = report.render(report.read_records())
+    line = row(page, "| mean_of_three | average of 0, 1, 2 |")
+    assert "+0.86 (0.44 to 1.46)" in line
+    assert "| mean_of_three | 3 combined |" in page

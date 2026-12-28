@@ -92,3 +92,11 @@ def test_a_draw_without_counted_tanks_is_left_out():
     places = PLACES.iloc[[0, 4]]
     table = compare.compare(places, VISIBLE, HALF[:1], ALL[:2], draws=100)
     assert np.isfinite(table.to_numpy()).all()
+
+
+def test_a_list_of_recipes_is_compared_as_the_average_of_their_shares():
+    table = compare.compare(PLACES, VISIBLE, [HALF, ALL], ALL, draws=50)
+    assert table["first"].tolist() == [0.75] * 4
+    assert table["difference"].tolist() == [0.25] * 4
+    assert table["low"].tolist() == [0.25] * 4
+    assert table["high"].tolist() == [0.25] * 4

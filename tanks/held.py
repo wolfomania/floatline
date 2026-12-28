@@ -80,20 +80,32 @@ def held_scores(places: pd.DataFrame, visible: pd.DataFrame, found: pd.DataFrame
     return result | {"found_curve": [percent(share) for share in curve]}
 
 
-def differences(places, visible, first: pd.DataFrame, second: pd.DataFrame) -> dict:
+def differences(places, visible, first: list[pd.DataFrame], second: pd.DataFrame) -> dict:
     gains = 100 * compare.compare(places, visible, first, second)
     columns = ["difference", "low", "high"]
     return {key: {c: round(float(gains.loc[key, c]), 2) for c in columns} for key in KEYS}
 
 
-def partner(record: dict, records: list[dict]) -> dict | None:
+def partners(record: dict, records: list[dict]) -> list[dict]:
+    """The run of the same seed, or all seeds for a run that combines them."""
     if "compare_with" not in record:
-        return None
+        return []
+    group = [other for other in records if other.get("group") == record["compare_with"]]
+    if record.get("combines"):
+        return group
     seed = record["settings"]["seed"]
-    for other in records:
-        if other.get("group") == record["compare_with"] and other["settings"]["seed"] == seed:
-            return other
-    return None
+    return [other for other in group if other["settings"]["seed"] == seed]
+
+
+def compared(record: dict, records: list[dict], places, visible, found: pd.DataFrame) -> dict:
+    others = partners(record, records)
+    if not others or not all(complete(other) for other in others):
+        return {}
+    firsts = [joined(other, places, visible) for other in others]
+    names = {"run": ", ".join(other["run"] for other in others)}
+    if record.get("combines"):
+        names["seeds"] = [other["settings"]["seed"] for other in others]
+    return {"compared": names | differences(places, visible, firsts, found)}
 
 
 def score_record(record: dict, records: list[dict], places, visible) -> dict | None:
@@ -102,10 +114,7 @@ def score_record(record: dict, records: list[dict], places, visible) -> dict | N
     pool = places[(places["role"] == "train") & places["scene"].str.startswith("ICEYE")]
     found = joined(record, pool, visible)
     record["held_out"] = held_scores(pool, visible, found)
-    other = partner(record, records)
-    if other and complete(other):
-        gains = differences(pool, visible, joined(other, pool, visible), found)
-        record["held_out"]["compared"] = {"run": other["run"], **gains}
+    record["held_out"] |= compared(record, records, pool, visible, found)
     halves = [
         development_scores(
             places,
@@ -159,15 +168,19 @@ def results(records: list[dict]) -> list[str]:
     for name, members in recipes(scored):
         cells = [spread([m["held_out"].get(key) for m in members]) for key in FOUND]
         ports = [development(members, port) for port in NAMES]
-        rows.append([name, len(members), *cells, *ports])
+        combines = members[0].get("combines")
+        seeds = f"{len(combines)} combined" if combines else len(members)
+        rows.append([name, seeds, *cells, *ports])
         for member in members:
-            compared = member["held_out"].get("compared")
-            if compared:
-                values = [compared[key] for key in KEYS]
+            gain = member["held_out"].get("compared")
+            if gain:
+                values = [gain[key] for key in KEYS]
+                seeds = gain.get("seeds")
+                against = f"average of {', '.join(map(str, seeds))}" if seeds else None
                 text = [
                     f"{v['difference']:+.2f} ({v['low']:.2f} to {v['high']:.2f})" for v in values
                 ]
-                gains.append([name, member["settings"]["seed"], *text])
+                gains.append([name, against or member["settings"]["seed"], *text])
     first = scored[0]["held_out"]
     lead = (
         f"Held-out: both halves joined, {first['images']} ICEYE training images, "
@@ -179,7 +192,8 @@ def results(records: list[dict]) -> list[str]:
     parts += [recipe_table(scored), shared(scored)]
     if gains:
         note = (
-            "Difference to base of the same seed, percentage points, with the bootstrap interval."
+            "Difference to base, percentage points, with the bootstrap interval. The seed column "
+            "names the base run: the same seed, or the average of the seeds."
         )
         parts += [note, table(["run", "seed", *KEYS], gains)]
     return parts
@@ -224,6 +238,13 @@ def settings(records: list[dict]) -> list[str]:
     header = ["run", "search", "images", "of them ICEYE", "tiles", "boxes"]
     header += ["training minutes", "search minutes", "GPU"]
     note = "flip has no training of its own; the search minutes of base cover both searches."
-    flip = any(name == "flip" for name, _ in recipes(records))
-    lead = f"Settings per model. {note}" if flip else "Settings per model."
+    names = [name for name, _ in recipes(records)]
+    notes = [note] if "flip" in names else []
+    for name, members in recipes(records):
+        if members[0].get("combines"):
+            notes.append(
+                f"{name} has no training of its own and searches each image with "
+                f"{len(members[0]['combines'])} models."
+            )
+    lead = " ".join(["Settings per model.", *notes])
     return [lead, table(header, rows)]

@@ -488,7 +488,8 @@ HELD_BENCHMARKS = [
     ),
     (
         "difference to base",
-        "paired over ports against base of the same seed, with a 95% bootstrap interval over ports",
+        "paired over ports against base of the same seed, or against the average of the base "
+        "seeds, with a 95% bootstrap interval over ports",
     ),
 ]
 

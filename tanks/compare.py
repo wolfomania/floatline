@@ -47,23 +47,25 @@ def shares(ports: list[Port]) -> np.ndarray:
 def compare(
     places: pd.DataFrame,
     visible: pd.DataFrame,
-    first: pd.DataFrame,
+    first: pd.DataFrame | list[pd.DataFrame],
     second: pd.DataFrame,
     draws: int = 2000,
     seed: int = 0,
 ) -> pd.DataFrame:
-    pools = [by_port(places, visible, finds) for finds in (first, second)]
-    count = len(pools[0])
+    firsts = first if isinstance(first, list) else [first]
+    olds = [by_port(places, visible, finds) for finds in firsts]
+    new = by_port(places, visible, second)
+    count = len(new)
     if count < 2:
         raise ValueError("a bootstrap over ports needs at least two ports")
-    before, after = (shares(pool) for pool in pools)
+
+    def both(pick) -> tuple[np.ndarray, np.ndarray]:
+        before = np.mean([shares([old[i] for i in pick]) for old in olds], axis=0)
+        return before, shares([new[i] for i in pick])
+
+    before, after = both(range(count))
     picks = np.random.default_rng(seed).integers(count, size=(draws, count))
-    gains = np.array(
-        [
-            shares([pools[1][i] for i in pick]) - shares([pools[0][i] for i in pick])
-            for pick in picks
-        ]
-    )
+    gains = np.array([np.subtract(*both(pick)[::-1]) for pick in picks])
     low, high = np.nanpercentile(gains, INTERVAL, axis=0)
     return pd.DataFrame(
         {"first": before, "second": after, "difference": after - before, "low": low, "high": high},
