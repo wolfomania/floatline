@@ -309,14 +309,27 @@ def machines(records: list[dict]) -> list[tuple[str, list[dict]]]:
     return result
 
 
+def every(halves: list[dict], key: str) -> str:
+    return ", ".join(dict.fromkeys(str(half[key]) for half in halves))
+
+
+def tiles_of(halves: list[dict]) -> str:
+    """The tiles per half, split by satellite for a run that sets the share of each."""
+    total = every(halves, "tiles")
+    if "iceye_tiles" not in halves[0]:
+        return total
+    others = [half | {"umbra_tiles": half["tiles"] - half["iceye_tiles"]} for half in halves]
+    return f"{total} (ICEYE {every(halves, 'iceye_tiles')}; Umbra {every(others, 'umbra_tiles')})"
+
+
 def settings(records: list[dict]) -> list[str]:
     rows = []
     records = [record for record in records if record.get("satellites", True)]
     for name, members in machines(records):
         halves = [half for member in members for half in member["half_runs"]]
         cells = [name, members[0]["search"]]
-        for key in ("training_images", "iceye_images", "tiles", "boxes"):
-            cells.append(", ".join(dict.fromkeys(str(half[key]) for half in halves)))
+        cells += [every(halves, "training_images"), every(halves, "iceye_images")]
+        cells += [tiles_of(halves), every(halves, "boxes")]
         cells.append(span([half.get("training_minutes") for half in halves]))
         cells.append(span([half.get("search_minutes") for half in halves]))
         cells.append(", ".join(dict.fromkeys(member["gpu"] for member in members)))

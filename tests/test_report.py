@@ -332,7 +332,7 @@ def test_each_half_of_a_run_is_one_training_curve():
 
 def test_every_new_recipe_has_its_own_reserved_colour():
     paint = list(pictures.RESERVED.values())
-    assert len(set(paint)) == len(paint) == 11
+    assert len(set(paint)) == len(paint) == 12
 
 
 def test_every_trained_run_states_the_label_version_it_was_trained_with():
@@ -515,3 +515,16 @@ def test_the_averaged_l4_seeds_are_compared_with_the_average_of_base_ibm():
 def test_a_panel_with_two_bases_breaks_its_title():
     assert pictures.panel_title("new", ["base"]) == "new against base"
     assert pictures.panel_title("new", ["base", "base_ibm"]) == "new\nagainst base, base_ibm"
+
+
+def test_a_balanced_run_states_its_tiles_per_satellite():
+    records = [copy.deepcopy(r) for r in report.read_records() if r.get("group") == "base_ibm"]
+    for record in records:
+        for part, (tiles, iceye) in zip(record["half_runs"], ((100, 50), (81, 40)), strict=True):
+            part["tiles"], part["iceye_tiles"] = tiles, iceye
+    cells = row(held.settings(records)[1], "| base_ibm |").split(" | ")
+    assert cells[4] == "100, 81 (ICEYE 50, 40; Umbra 50, 41)"
+
+
+def test_balanced_has_a_reserved_colour():
+    assert pictures.RESERVED["balanced"] == "#9aab00"
