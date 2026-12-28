@@ -234,6 +234,11 @@ def panels(records: list[dict]) -> list[tuple[str, list[dict], list[str], list]]
     return result
 
 
+def panel_title(run: str, bases: list[str]) -> str:
+    """Two bases go on a second line, so that the title stays inside its panel."""
+    return f"{run}{chr(10) if len(bases) > 1 else ' '}against {', '.join(bases)}"
+
+
 def panel(axis, budgets: list[int], shown: tuple, paint: dict[str, str], floor: int):
     name, runs, bases, against = shown
     base = paint[bases[0]] if len(bases) == 1 else figures.INK
@@ -248,7 +253,7 @@ def panel(axis, budgets: list[int], shown: tuple, paint: dict[str, str], floor: 
     axis.tick_params(labelsize=8)
     axis.grid(axis="y", color=figures.PALE, lw=0.6)
     seeds = f" ({len(runs)} seeds)" if len(runs) > 1 else ""
-    axis.set_title(f"{name}{seeds} against {', '.join(bases)}", fontsize=9)
+    axis.set_title(panel_title(f"{name}{seeds}", bases), fontsize=9)
 
 
 def held_out(records: list[dict], budgets: list[int], path: Path):

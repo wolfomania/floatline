@@ -510,3 +510,8 @@ def test_the_averaged_l4_seeds_are_compared_with_the_average_of_base_ibm():
     names = [other["run"] for other in held.partners(combined, records)]
     assert names == ["base_ibm", "base_ibm_seed_1", "base_ibm_seed_2"]
     assert "| mean_of_three_ibm | average of 0, 1, 2 | base_ibm |" in report.render(records)
+
+
+def test_a_panel_with_two_bases_breaks_its_title():
+    assert pictures.panel_title("new", ["base"]) == "new against base"
+    assert pictures.panel_title("new", ["base", "base_ibm"]) == "new\nagainst base, base_ibm"
