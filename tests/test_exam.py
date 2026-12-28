@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 from PIL import Image
 
-from tanks import exam
+from tanks import compare, exam
 
 SCENES = """scene,port,satellite,role
 a,A,ICEYE,test
@@ -211,3 +211,8 @@ def test_a_crop_beyond_the_edge_is_filled_with_black():
     packed = io.BytesIO()
     exam.picture(image, 10, 10, 20).save(packed, "PNG")
     assert np.asarray(Image.open(packed))[0, 0].tolist() == [0, 0, 0]
+
+
+def test_a_port_without_counted_tanks_has_no_share():
+    empty = compare.Port(np.empty(0), np.empty(0), 25.0)
+    assert exam.shares(empty) == {"tanks": 0} | dict.fromkeys(exam.FOUND)

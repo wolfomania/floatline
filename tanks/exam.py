@@ -117,7 +117,7 @@ def of_size(visible: pd.DataFrame, low: float, high: float) -> pd.DataFrame:
 
 
 def shares(port: compare.Port) -> dict:
-    values = compare.shares([port])
+    values = compare.shares([port]) if len(port.hits) else [None] * len(FOUND)
     return {"tanks": len(port.hits)} | dict(zip(FOUND, map(scoring.percent, values), strict=True))
 
 
