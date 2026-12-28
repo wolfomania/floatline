@@ -1,0 +1,650 @@
+"""Score every run on the benchmarks and write EXPERIMENTS.md from the saved records."""
+
+import argparse
+import io
+import json
+import re
+import subprocess
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import rasterio
+from PIL import Image
+from rasterio.windows import Window
+from scipy.spatial import cKDTree
+
+from tanks import compare, dataset, pictures, score
+from tanks.render import PIXEL
+
+ROOT = Path(__file__).resolve().parents[1]
+RECORDS = ROOT / "experiments"
+DOCS = ROOT / "docs"
+PAGE = DOCS / "experiments.md"
+EXAMPLES = RECORDS / "examples.csv"
+LABEL_COMMIT = "d4f0ff5"
+BUDGETS = compare.BUDGETS
+SIZE_BUDGET = 100
+FIXED_SCORE = 0.5
+MIN_SCORE = 0.1
+SIZES = {"20-30 m": (20, 30), "30-50 m": (30, 50), "over 50 m": (50, np.inf)}
+PORTS = {"tianjin": "tune", "rotterdam": "check"}
+BOXES = ["left", "top", "right", "bottom"]
+CURVE_BUDGETS = [int(b) for b in np.unique(np.round(np.geomspace(5, 200, 25)))]
+WINDOW_M = 1000
+STEP_M = 100
+CROP_PIXELS = 800
+EXAMPLE_BUDGET = 100
+AUGMENTATIONS = {
+    "HorizontalFlip": "flip",
+    "RandomBrightnessContrast": "brightness",
+    "GaussianBlur": "blur",
+    "GaussNoise": "noise",
+    "Affine": "scale",
+}
+
+
+def apart(boxes: np.ndarray, scores: np.ndarray) -> np.ndarray:
+    row, col, radius = dataset.base(boxes)
+    tree = cKDTree(np.column_stack([row, col]))
+    alive = np.zeros(len(row), bool)
+    reach = dataset.CLOSEST * 2 * radius.max(initial=0)
+    for index in np.argsort(-scores, kind="stable"):
+        near = [n for n in tree.query_ball_point([row[index], col[index]], reach) if alive[n]]
+        gap = np.hypot(row[near] - row[index], col[near] - col[index])
+        alive[index] = (gap >= dataset.CLOSEST * (radius[near] + radius[index])).all()
+    return np.flatnonzero(alive)
+
+
+def load_finds(path: Path) -> pd.DataFrame:
+    finds = pd.read_csv(path)
+    finds = finds[finds["score"] >= MIN_SCORE]
+    if not set(BOXES) <= set(finds):
+        return finds
+    kept = [
+        image.iloc[apart(image[BOXES].to_numpy(float), image["score"].to_numpy(float))]
+        for _, image in finds.groupby("scene")
+    ]
+    finds = pd.concat(kept, ignore_index=True)
+    row, col, radius = dataset.base(finds[BOXES].to_numpy(float))
+    return finds.assign(row=row, col=col, radius=radius)
+
+
+def pairs(tanks: pd.DataFrame, finds: pd.DataFrame) -> np.ndarray:
+    places = tanks[["row", "col"]].to_numpy(float)
+    reach = tanks["radius"].to_numpy(float)
+    taken = np.full(len(tanks), -1)
+    if not len(tanks):
+        return taken
+    spots = finds[["row", "col"]].to_numpy(float)
+    for index in np.argsort(-finds["score"].to_numpy(float), kind="stable"):
+        gap = np.hypot(*(places - spots[index]).T) / reach
+        free = np.where(taken < 0, gap, np.inf)
+        nearest = int(np.argmin(free))
+        if free[nearest] <= 1:
+            taken[nearest] = index
+    return taken
+
+
+def average_precision(hits: np.ndarray, wrong: np.ndarray) -> float:
+    seen = hits[~np.isnan(hits)]
+    scores = np.concatenate([seen, wrong])
+    right = np.concatenate([np.ones(len(seen)), np.zeros(len(wrong))])
+    right = right[np.argsort(-scores, kind="stable")]
+    precision = np.cumsum(right) / np.arange(1, len(right) + 1)
+    best_after = np.maximum.accumulate(precision[::-1])[::-1]
+    return float((best_after * right).sum() / len(hits))
+
+
+def at_score(hits: np.ndarray, wrong: np.ndarray, limit: float) -> tuple[float | None, float]:
+    found = int((hits >= limit).sum())
+    boxes = found + int((wrong >= limit).sum())
+    return (found / boxes if boxes else None), found / len(hits)
+
+
+def percent(share: float | None) -> float | None:
+    return None if share is None else round(100 * float(share), 1)
+
+
+def by_size(diameters: np.ndarray, seen: np.ndarray) -> dict:
+    groups = {}
+    for name, (low, high) in SIZES.items():
+        inside = (diameters >= low) & (diameters < high)
+        share = percent(seen[inside].mean()) if inside.any() else None
+        groups[name] = {"tanks": int(inside.sum()), "found": share}
+    return groups
+
+
+def pool(places: pd.DataFrame, visible: pd.DataFrame, finds: pd.DataFrame) -> compare.Port:
+    graded = score.grade(places, visible, finds)
+    hits, wrong = (np.concatenate(graded[name].tolist()) for name in ("hits", "wrong"))
+    return compare.Port(hits, wrong, float(graded["area_km2"].sum()))
+
+
+def precision_curve(hits: np.ndarray, wrong: np.ndarray) -> list[float | None]:
+    seen = hits[~np.isnan(hits)]
+    scores = np.concatenate([seen, wrong])
+    right = np.concatenate([np.ones(len(seen)), np.zeros(len(wrong))])
+    right = right[np.argsort(-scores, kind="stable")]
+    precision = np.cumsum(right) / np.arange(1, len(right) + 1)
+    best_after = np.maximum.accumulate(precision[::-1])[::-1]
+    recall = 100 * np.cumsum(right) / len(hits)
+    places = np.searchsorted(recall, np.arange(1, 101))
+    return [percent(best_after[i]) if i < len(right) else None for i in places]
+
+
+def curves(port: compare.Port) -> dict:
+    shares = score.curve(port.hits, port.wrong, port.area_km2, CURVE_BUDGETS)
+    return {
+        "found_curve": [percent(share) for share in shares],
+        "precision_curve": precision_curve(port.hits, port.wrong),
+    }
+
+
+def port_scores(port: compare.Port, scored: bool) -> dict:
+    values = compare.shares([port])
+    result = {"tanks": len(port.hits), "area_km2": round(port.area_km2, 2)}
+    result |= {f"found_{budget}": percent(values[i]) for i, budget in enumerate(BUDGETS)}
+    result["found_20_100"] = percent(values[-1])
+    result["average_precision"] = percent(average_precision(port.hits, port.wrong))
+    precision, recall = at_score(port.hits, port.wrong, FIXED_SCORE)
+    result["precision_at_score"] = percent(precision) if scored else None
+    result["recall_at_score"] = percent(recall) if scored else None
+    return result
+
+
+def matched(places: pd.DataFrame, visible: pd.DataFrame, finds: pd.DataFrame, limit: float):
+    rows = []
+    for scene in places["scene"]:
+        tanks = visible[visible["scene"] == scene]
+        found = finds[finds["scene"] == scene].reset_index(drop=True)
+        for tank, index in zip(tanks.itertuples(), pairs(tanks, found), strict=True):
+            if not tank.counts:
+                continue
+            row = {"diameter": 2 * tank.radius * PIXEL, "seen": False}
+            if index >= 0 and found["score"][index] > limit:
+                find = found.iloc[index]
+                row["seen"] = True
+                row["centre"] = np.hypot(find.row - tank.row, find.col - tank.col) * PIXEL
+                row["width"] = abs(find.radius - tank.radius) * 2 * PIXEL
+            rows.append(row)
+    return pd.DataFrame(rows, columns=["diameter", "seen", "centre", "width"])
+
+
+def development_scores(places, visible, finds: dict, scored: bool) -> dict:
+    chosen = {port: places[places["role"] == role] for port, role in PORTS.items()}
+    ports = {port: pool(chosen[port], visible, finds[port]) for port in PORTS}
+    wrong = np.concatenate([port.wrong for port in ports.values()])
+    limit = score.cut_off(wrong, sum(port.area_km2 for port in ports.values()), SIZE_BUDGET)
+    tanks = pd.concat([matched(chosen[port], visible, finds[port], limit) for port in PORTS])
+    seen = tanks["seen"].to_numpy(bool)
+    return {
+        "label_commit": LABEL_COMMIT,
+        "ports": {
+            port: {
+                "images": len(chosen[port]),
+                **port_scores(ports[port], scored),
+                **curves(ports[port]),
+            }
+            for port in PORTS
+        },
+        "by_diameter": by_size(tanks["diameter"].to_numpy(), seen),
+        "box_position": {
+            "matched_tanks": int(seen.sum()),
+            "median_centre_distance_m": round(float(tanks["centre"].median()), 2),
+            "median_diameter_error_m": round(float(tanks["width"].median()), 2),
+        },
+    }
+
+
+def training_scores(
+    places: pd.DataFrame, visible: pd.DataFrame, finds: pd.DataFrame, misplaced: list[str]
+) -> dict:
+    chosen = places[places["scene"].isin(finds["scene"])]
+    wrong_labels = chosen["scene"].isin(misplaced)
+    iceye = chosen["scene"].str.startswith("ICEYE")
+    groups = {
+        "ICEYE": chosen[iceye & ~wrong_labels],
+        "ICEYE, misplaced labels": chosen[iceye & wrong_labels],
+        "Umbra": chosen[~iceye],
+    }
+    result = {}
+    for name, images in groups.items():
+        if len(images):
+            port = pool(images, visible, finds[finds["scene"].isin(images["scene"])])
+            result[name] = {"images": len(images), **port_scores(port, scored=True)}
+    return result
+
+
+def best_window(tanks: pd.DataFrame, size: int, step: int) -> tuple[int, str, int, int]:
+    best = (0, "", 0, 0)
+    for scene, inside in tanks[tanks["counts"]].groupby("scene"):
+        rows, cols = inside["row"].to_numpy(), inside["col"].to_numpy()
+        for top in range(0, int(rows.max()) + 1, step):
+            band = cols[(rows >= top) & (rows < top + size)]
+            for left in range(0, int(cols.max()) + 1, step):
+                count = int(((band >= left) & (band < left + size)).sum())
+                if count > best[0]:
+                    best = (count, scene, top, left)
+    return best
+
+
+def judged(tanks: pd.DataFrame, finds: pd.DataFrame, limit: float) -> pd.DataFrame:
+    finds = finds[finds["score"] > limit].reset_index(drop=True)
+    taken = pairs(tanks, finds)
+    counted = tanks["counts"].to_numpy(bool)
+    hit = finds.loc[taken[counted & (taken >= 0)], BOXES].assign(kind="found")
+    extra = finds.loc[taken[~counted & (taken >= 0)], BOXES].assign(kind="found, not counted")
+    false = finds.drop(index=taken[taken >= 0])[BOXES].assign(kind="wrong")
+    lost = tanks[counted & (taken < 0)]
+    lost = pd.DataFrame(
+        {
+            "left": lost["col"] - lost["radius"],
+            "top": lost["row"] - lost["radius"],
+            "right": lost["col"] + lost["radius"],
+            "bottom": lost["row"] + lost["radius"],
+            "kind": "missed",
+        }
+    )
+    return pd.concat([hit, extra, lost, false], ignore_index=True)
+
+
+def cut_crop(source: Path, top: int, left: int, size: int, target: Path):
+    with rasterio.open(source) as image:
+        pixels = image.read(1, window=Window(left, top, size, size))
+    crop = Image.fromarray(pixels).resize((CROP_PIXELS, CROP_PIXELS), Image.Resampling.BOX)
+    crop.save(target, quality=85)
+
+
+def example_boxes(places, visible, record: dict, scenes: Path) -> pd.DataFrame:
+    name = record["volume_name"]
+    size, step = round(WINDOW_M / PIXEL), round(STEP_M / PIXEL)
+    tables = []
+    for port, role in PORTS.items():
+        chosen = places[places["role"] == role]
+        finds = load_finds(ROOT / "cache" / f"finds_{name}_{role}.csv")
+        limit = score.threshold(score.grade(chosen, visible, finds), EXAMPLE_BUDGET)
+        _, scene, top, left = best_window(
+            visible[visible["scene"].isin(chosen["scene"])], size, step
+        )
+        boxes = judged(visible[visible["scene"] == scene], finds[finds["scene"] == scene], limit)
+        boxes[BOXES] -= [left, top, left, top]
+        boxes[BOXES] *= CROP_PIXELS / size
+        inside = (boxes["right"] > 0) & (boxes["left"] < CROP_PIXELS)
+        inside &= (boxes["bottom"] > 0) & (boxes["top"] < CROP_PIXELS)
+        cut_crop(scenes / f"{scene}.tif", top, left, size, DOCS / f"crop_{port}.jpg")
+        tables.append(boxes[inside].round(1).assign(port=port, scene=scene, run=record["run"]))
+    return pd.concat(tables, ignore_index=True)
+
+
+def committed(path: str) -> pd.DataFrame:
+    command = ["git", "-C", str(ROOT), "show", f"{LABEL_COMMIT}:{path}"]
+    return pd.read_csv(io.StringIO(subprocess.check_output(command, text=True)))
+
+
+def dump(record: dict) -> str:
+    text = json.dumps(record, indent=2)
+    numbers = r"\[\s*((?:(?:-?[\d.]+|null),\s*)+(?:-?[\d.]+|null))\s*\]"
+    return re.sub(numbers, lambda m: f"[{' '.join(m[1].split())}]", text) + "\n"
+
+
+def score_records(scenes: Path):
+    places, visible = committed("data/places.csv"), committed("data/visible.csv")
+    latest = None
+    for record in read_records():
+        name = record.get("volume_name", "simple" if not record["satellites"] else record["run"])
+        paths = {port: ROOT / "cache" / f"finds_{name}_{role}.csv" for port, role in PORTS.items()}
+        if not all(path.exists() for path in paths.values()):
+            print(record["run"], "has no finds in cache/")
+            continue
+        finds = {port: load_finds(path) for port, path in paths.items()}
+        scored = bool(record["satellites"])
+        record["scores"] = development_scores(places, visible, finds, scored)
+        train = ROOT / "cache" / f"finds_{name}_train.csv"
+        if train.exists():
+            misplaced = record.get("misplaced_images", [])
+            record["scores"]["training_ports"] = training_scores(
+                places, visible, load_finds(train), misplaced
+            )
+        path = RECORDS / f"{record['run'].replace(' ', '_')}.json"
+        path.write_text(dump(record))
+        latest = record if scored else latest
+        print(record["run"])
+    if latest and scenes.is_dir():
+        DOCS.mkdir(exist_ok=True)
+        example_boxes(places, visible, latest, scenes).to_csv(EXAMPLES, index=False)
+
+
+def read_records() -> list[dict]:
+    records = [json.loads(path.read_text()) for path in RECORDS.glob("*.json")]
+    return sorted(
+        records, key=lambda r: (r.get("order", np.inf), r.get("started_utc", ""), r["run"])
+    )
+
+
+def history(record: dict) -> pd.DataFrame | None:
+    if "history" in record:
+        return pd.DataFrame(record["history"])
+    path = ROOT / "results" / "training" / f"{record['run']}.csv"
+    return pd.read_csv(path) if path.exists() else None
+
+
+def show(value) -> str:
+    return "-" if value is None or value == "" else str(value)
+
+
+def table(header: list[str], rows: list[list]) -> str:
+    lines = [header, ["---"] * len(header), *[[show(cell) for cell in row] for row in rows]]
+    return "\n".join(f"| {' | '.join(line)} |" for line in lines)
+
+
+def rate(value: float | None) -> str | None:
+    return None if value is None else np.format_float_scientific(value, trim="-", exp_digits=1)
+
+
+def augmentation(settings: dict | None) -> str | None:
+    if settings is None:
+        return None
+    parts = []
+    for name, options in settings.items():
+        span = " " + "-".join(map(str, options["scale"])) if "scale" in options else ""
+        parts.append(f"{AUGMENTATIONS.get(name, name)}{span} ({options.get('p')})")
+    return ", ".join(parts)
+
+
+def setting(key: str):
+    return lambda record: record.get("settings", {}).get(key)
+
+
+def encoder_ratio(record: dict) -> float | None:
+    low, high = (setting(key)(record) for key in ("learning_rate", "encoder_learning_rate"))
+    return round(high / low, 2) if low and high else None
+
+
+def phrase(text: str, default=None):
+    return lambda value: "" if value == default else text.format(value)
+
+
+SHARED = [
+    ("model", lambda r: r.get("model"), phrase("{}")),
+    ("pretrained weights", lambda r: r.get("pretrained_weights"), phrase("pretrained {}")),
+    ("resolution", setting("resolution"), phrase("{} px")),
+    ("batch size", setting("batch_size"), phrase("batch {}")),
+    ("gradient accumulation", setting("gradient_accumulation"), phrase("accumulation {}", 1)),
+    ("optimizer", setting("optimizer"), phrase("optimizer {}")),
+    ("encoder rate ratio", encoder_ratio, phrase("encoder rate {} times the learning rate")),
+    ("weight decay", setting("weight_decay"), phrase("weight decay {}")),
+    ("EMA decay", setting("ema_decay"), phrase("EMA decay {}")),
+    ("seed", setting("seed"), phrase("seed {}")),
+    ("multi-scale", setting("multi_scale"), phrase("multi-scale {}", "off")),
+    ("scale jitter", setting("scale_jitter"), phrase("scale jitter {}", False)),
+    ("frozen encoder", setting("freeze_encoder"), phrase("frozen encoder {}", False)),
+    ("share of empty tiles", setting("empty_share"), phrase("share of empty tiles {}")),
+    ("held-out half", lambda r: r.get("fold"), phrase("held-out half {}")),
+    ("GPU", lambda r: r.get("gpu"), phrase("{}")),
+    ("rfdetr", lambda r: r.get("software", {}).get("rfdetr"), phrase("rfdetr {}")),
+]
+
+
+def labels(record: dict) -> str | None:
+    source = record.get("label_source")
+    if not source:
+        return None
+    return "map + missing tanks" if "unmapped" in source else "map"
+
+
+COLUMNS = [
+    ("run", lambda r: r["run"]),
+    ("start (UTC)", lambda r: r.get("started_utc")),
+    ("satellites", lambda r: ", ".join(r["satellites"])),
+    ("images", lambda r: r.get("training_images")),
+    ("tiles", lambda r: r.get("tiles")),
+    ("boxes", lambda r: r.get("boxes")),
+    ("labels", labels),
+    ("learning rate", lambda r: rate(setting("learning_rate")(r))),
+    ("augmentation (p)", lambda r: augmentation(setting("augmentation")(r))),
+    ("epoch limit", setting("epoch_limit")),
+    ("patience", setting("early_stopping_patience")),
+    ("minutes", lambda r: r.get("training_minutes")),
+]
+
+
+def configuration(records: list[dict]) -> list[str]:
+    trained = [record for record in records if record["satellites"]]
+    columns, common = list(COLUMNS), []
+    for name, read, text in SHARED:
+        values = [read(record) for record in trained]
+        if any(value != values[0] for value in values):
+            columns.append((name, read))
+        elif values[0] is not None and text(values[0]):
+            common.append(text(values[0]))
+    rows = [[read(record) for _, read in columns] for record in trained]
+    parts = [f"All trained runs: {', '.join(common)}. The ring search has no training."]
+    parts.append(table([name for name, _ in columns], rows))
+    missing = {}
+    for record in trained:
+        for image in record.get("images_without_tile_count", []):
+            missing.setdefault(image, []).append(record["run"])
+    for image, runs in missing.items():
+        parts.append(f"Tiles and boxes of {', '.join(runs)} do not count the {image} image.")
+    return parts
+
+
+def port_cells(record: dict, port: str, keys: list[str]) -> list:
+    part = record.get("scores", {}).get("ports", {}).get(port, {})
+    return [part.get(key) for key in keys]
+
+
+def results(records: list[dict]) -> list[str]:
+    keys = [*[f"found_{budget}" for budget in BUDGETS], "found_20_100"]
+    keys += ["average_precision", "precision_at_score", "recall_at_score"]
+    header = ["run", *[f"found {budget}" for budget in BUDGETS], "found 20-100", "AP"]
+    header += [f"precision {FIXED_SCORE}", f"recall {FIXED_SCORE}"]
+    parts = []
+    for port in PORTS:
+        tanks, area = port_cells(records[0], port, ["tanks", "area_km2"])
+        rows = [[r["run"], *port_cells(r, port, keys)] for r in records]
+        parts.append(f"### {port.title()}: {tanks} tanks, {area} km²")
+        parts.append(table(header, rows))
+    return parts
+
+
+def sizes(records: list[dict]) -> str:
+    first = records[0]["scores"]["by_diameter"]
+    header = ["run", *[f"{name} ({first[name]['tanks']} tanks)" for name in SIZES]]
+    header += ["centre distance, m", "diameter error, m"]
+    rows = []
+    for record in records:
+        scores = record.get("scores", {})
+        groups = scores.get("by_diameter", {})
+        position = scores.get("box_position", {}) if record["satellites"] else {}
+        row = [record["run"], *[groups.get(name, {}).get("found") for name in SIZES]]
+        row.append(position.get("median_centre_distance_m"))
+        rows.append([*row, position.get("median_diameter_error_m")])
+    return table(header, rows)
+
+
+def validation_note(records: list[dict]) -> list[str]:
+    versions = {
+        r["data_commit"]: r["validation"]["boxes"]
+        for r in records
+        if "data_commit" in r and "validation" in r
+    }
+    if len(set(versions.values())) < 2:
+        return []
+    listed = " and ".join(f"{boxes} at {commit}" for commit, boxes in versions.items())
+    return [f"Validation boxes differ between the label versions of the tiles: {listed}."]
+
+
+def training(records: list[dict]) -> str:
+    header = ["run", "loss first", "loss last", "best epoch / epochs run"]
+    header += ["mAP50-95 at best", "mAP50-95 last"]
+    rows = []
+    for record in records:
+        epochs = history(record) if record["satellites"] else None
+        if epochs is None:
+            continue
+        best = int(epochs["map_50_95"].to_numpy().argmax())
+        loss = [f"{epochs['train_loss'].iloc[i]:.1f}" for i in (0, -1)]
+        shares = [f"{epochs['map_50_95'].iloc[i]:.2f}" for i in (best, -1)]
+        rows.append([record["run"], *loss, f"{best + 1} / {len(epochs)}", *shares])
+    return table(header, rows)
+
+
+def training_ports(records: list[dict]) -> list[str]:
+    header = ["run", "images of", "images", "tanks", "found 100", "AP"]
+    header += [f"precision {FIXED_SCORE}", f"recall {FIXED_SCORE}"]
+    keys = ["images", "tanks", "found_100", "average_precision"]
+    keys += ["precision_at_score", "recall_at_score"]
+    rows, notes = [], []
+    for record in records:
+        parts = record.get("scores", {}).get("training_ports")
+        if not parts:
+            continue
+        for satellite, part in parts.items():
+            label = pictures.GROUPS[satellite]
+            rows.append([record["run"], label, *[part[key] for key in keys]])
+        rows += [[record["run"], port.title(), *port_cells(record, port, keys)] for port in PORTS]
+        if record.get("note"):
+            notes.append(f"{record['run']}: {record['note']}")
+    if not rows:
+        return []
+    lead = "Training ports are the training images with saved boxes for the run."
+    return [" ".join([lead, *notes]), table(header, rows)]
+
+
+BENCHMARKS = [
+    (
+        "tank",
+        f"mapped tank at least {dataset.COUNTED:g} m wide; boxes on other listed tanks count "
+        "neither as found nor as wrong",
+    ),
+    (
+        "found 20, 50, 100, 20-100",
+        "% of tanks found with that many wrong boxes per 100 km²; 20-100 is the mean",
+    ),
+    ("AP", f"average precision over the full images, scores from {MIN_SCORE}"),
+    (
+        f"precision, recall {FIXED_SCORE}",
+        f"boxes with a score from {FIXED_SCORE}; none for the ring search, on another scale",
+    ),
+    (
+        "diameter groups",
+        f"% found at {SIZE_BUDGET} wrong boxes per 100 km², both ports pooled, lower bound "
+        "included",
+    ),
+    ("centre distance, diameter error", "median of found against mapped at the same cut-off"),
+    (
+        "loss, mAP50-95",
+        "training loss per epoch from 1; validation on Tianjin tiles, EMA weights; best epoch by "
+        "mAP50-95",
+    ),
+    ("minutes", "first to last line of the training log"),
+]
+
+
+def picture(name: str, caption: str) -> str:
+    return f"![{name.replace('_', ' ')}]({name}.png)\n{caption}"
+
+
+def seen_pictures(records: list[dict]) -> list[str]:
+    runs = [r["run"] for r in records if r.get("scores", {}).get("training_ports")]
+    if not runs:
+        return []
+    caption = (
+        "Training ports in colour, development ports in grey, images in brackets, each group at "
+        "its own cut-off; misplaced labels: the Hamburg, Panama and Bluff images with them, scored "
+        "against those labels (Hong Kong and Dezful have no saved boxes)."
+    )
+    return [picture("seen_unseen", caption)]
+
+
+def example_pictures() -> list[str]:
+    if not EXAMPLES.exists():
+        return []
+    parts = ["## Examples"]
+    for port, rows in pd.read_csv(EXAMPLES).groupby("port", sort=False):
+        day = re.search(r"_(\d{4})(\d\d)(\d\d)T", rows["scene"].iloc[0]).groups()
+        caption = (
+            f"{rows['run'].iloc[0]} at {EXAMPLE_BUDGET} wrong boxes per 100 km², the "
+            f"{WINDOW_M / 1000:g} km window with the most mapped tanks ({STEP_M} m steps, first "
+            f"on a tie), image of {'-'.join(day)}: ICEYE Open Data, CC BY 4.0; tank outlines © "
+            "OpenStreetMap contributors. Not counted: tanks missing from the map, under "
+            f"{dataset.COUNTED:g} m wide or for water."
+        )
+        parts.append(picture(f"examples_{port}", caption))
+    return parts
+
+
+def render(records: list[dict]) -> str:
+    sections = [
+        "# Experiments",
+        f"Runs are scored with the labels of commit {LABEL_COMMIT} (28 December 2026); the full "
+        "settings of each run are in ../experiments/*.json.",
+        "## Results",
+        picture("found", "Share of mapped tanks found against allowed wrong boxes, log scale."),
+        *results(records),
+        picture(
+            "precision_recall",
+            "Best precision at that recall or higher, over the full development images.",
+        ),
+        "### By tank diameter and box position",
+        picture(
+            "by_diameter",
+            f"Share found at {SIZE_BUDGET} wrong boxes per 100 km², Tianjin and Rotterdam pooled.",
+        ),
+        sizes(records),
+        "## Configuration",
+        *configuration(records),
+        "## Training",
+        picture("training", "Loss and validation mAP50-95 per epoch; the dot is the best epoch."),
+        *([" ".join(validation_note(records))] if validation_note(records) else []),
+        training(records),
+        *seen_pictures(records),
+        *training_ports(records),
+        *example_pictures(),
+        "## Benchmarks",
+        table(["name", "definition"], [list(row) for row in BENCHMARKS]),
+    ]
+    page = "\n\n".join(sections) + "\n"
+    return re.sub(r"^(##.*)\n\n", r"\1\n", page, flags=re.MULTILINE)
+
+
+def draw(records: list[dict]):
+    DOCS.mkdir(exist_ok=True)
+    trained = [r for r in records if r["satellites"]]
+    histories = {r["run"]: history(r) for r in trained}
+    histories = {run: epochs for run, epochs in histories.items() if epochs is not None}
+    pictures.training(records, histories, DOCS / "training.png")
+    pictures.found(records, CURVE_BUDGETS, DOCS / "found.png")
+    pictures.precision_recall(records, DOCS / "precision_recall.png")
+    pictures.by_diameter(records, DOCS / "by_diameter.png")
+    paint = pictures.colours(records)
+    for record in records:
+        if record.get("scores", {}).get("training_ports"):
+            pictures.seen_unseen(record, paint[record["run"]], DOCS / "seen_unseen.png")
+            break
+    if EXAMPLES.exists():
+        for port, rows in pd.read_csv(EXAMPLES).groupby("port", sort=False):
+            title = f"Found, missed and wrong boxes, {port.title()}"
+            crop = DOCS / f"crop_{port}.jpg"
+            pictures.examples(crop, rows, title, DOCS / f"examples_{port}.png")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--score", action="store_true", help="score the runs again from cache/")
+    parser.add_argument(
+        "--scenes", type=Path, default=ROOT / "cache" / "scenes", help="redrawn images, for --score"
+    )
+    options = parser.parse_args()
+    if options.score:
+        score_records(options.scenes)
+    records = read_records()
+    DOCS.mkdir(exist_ok=True)
+    draw(records)
+    PAGE.write_text(render(records))
+
+
+if __name__ == "__main__":
+    main()

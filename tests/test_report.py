@@ -1,0 +1,171 @@
+import copy
+import json
+import re
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from tanks import dataset, pictures, report, score
+
+
+def scene(rows):
+    return pd.DataFrame(rows, columns=["row", "col", "radius", "counts"])
+
+
+def found(rows):
+    return pd.DataFrame(rows, columns=["row", "col", "radius", "score"])
+
+
+def test_pairs_give_each_tank_the_find_that_score_match_gives_it():
+    tanks = scene([(0, 0, 30, True), (0, 100, 30, True), (500, 500, 30, False)])
+    finds = found([(0, 2, 30, 0.4), (0, 1, 30, 0.9), (0, 110, 30, 0.7), (900, 900, 30, 0.8)])
+    taken = report.pairs(tanks, finds)
+    hits, _ = score.match(tanks, finds)
+    assert taken.tolist() == [1, 2, -1]
+    assert finds["score"].to_numpy()[taken[:2]].tolist() == hits.tolist()
+
+
+def test_average_precision_counts_missed_tanks_and_wrong_boxes():
+    hits = np.array([0.9, 0.5, np.nan, np.nan])
+    wrong = np.array([0.7])
+    assert report.average_precision(hits, wrong) == pytest.approx((1 + 2 / 3) / 4)
+
+
+def test_precision_and_recall_count_boxes_from_the_fixed_score_up():
+    hits = np.array([0.9, 0.5, 0.2, np.nan])
+    wrong = np.array([0.5, 0.1])
+    assert report.at_score(hits, wrong, 0.5) == (pytest.approx(2 / 3), 0.5)
+
+
+def test_precision_is_empty_without_boxes():
+    assert report.at_score(np.array([np.nan]), np.empty(0), 0.5) == (None, 0.0)
+
+
+def test_apart_keeps_the_same_boxes_as_dataset_stand_apart():
+    seed = np.random.default_rng(1)
+    corner = seed.uniform(0, 600, (300, 2))
+    size = seed.uniform(20, 80, 300)
+    boxes = np.column_stack([corner, corner + size[:, None]])
+    scores = seed.uniform(size=300)
+    expected = np.sort(dataset.stand_apart(boxes, scores))
+    assert report.apart(boxes, scores).tolist() == expected.tolist()
+
+
+def test_size_bins_split_counted_tanks_by_diameter_in_metres():
+    diameters = np.array([20.0, 29.9, 30.0, 49.9, 50.0, 90.0])
+    seen = np.array([True, False, True, True, False, True])
+    assert report.by_size(diameters, seen) == {
+        "20-30 m": {"tanks": 2, "found": 50.0},
+        "30-50 m": {"tanks": 2, "found": 100.0},
+        "over 50 m": {"tanks": 2, "found": 50.0},
+    }
+
+
+def test_every_run_of_the_results_table_has_a_record():
+    listed = pd.read_csv(report.ROOT / "results" / "experiments.csv")["run"]
+    assert set(listed) <= {record["run"] for record in report.read_records()}
+
+
+@pytest.mark.parametrize("record", report.read_records(), ids=lambda record: record["run"])
+def test_epochs_in_a_record_agree_with_its_training_table(record):
+    if not record["settings"].get("epochs_run"):
+        return
+    history = report.history(record)
+    assert len(history) == record["settings"]["epochs_run"]
+    assert history["map_50_95"].idxmax() + 1 == record["settings"]["best_epoch"]
+
+
+def test_shares_in_a_record_agree_with_the_results_table():
+    table = pd.read_csv(report.ROOT / "results" / "experiments.csv", index_col="run")
+    for record in report.read_records():
+        if record["run"] not in table.index:
+            continue
+        for port in ("tianjin", "rotterdam"):
+            shares = record["scores"]["ports"][port]
+            for budget in (20, 100):
+                listed = table.loc[record["run"], f"{port}_{budget}"]
+                assert round(shares[f"found_{budget}"]) == listed
+
+
+def test_the_committed_log_is_what_the_records_give():
+    log = report.PAGE.read_text()
+    assert report.render(report.read_records()) == log
+
+
+def test_records_are_plain_json():
+    for path in sorted((report.ROOT / "experiments").glob("*.json")):
+        json.loads(path.read_text())
+
+
+def added_run() -> dict:
+    record = copy.deepcopy(next(r for r in report.read_records() if r["run"] == "iceye"))
+    record |= {"run": "iceye_seed_1", "fold": "A", "gpu": "NVIDIA T4 (Kaggle)", "order": 99}
+    record["settings"] |= {"seed": 1, "empty_share": 0.2}
+    record["history"] = report.history({"run": "iceye"}).to_dict("records")
+    return record
+
+
+def test_a_new_record_alone_adds_a_row_and_a_column_for_each_setting_that_differs():
+    records = [*report.read_records(), added_run()]
+    page = report.render(records)
+    header = next(line for line in page.splitlines() if "learning rate |" in line)
+    for column in ("seed", "held-out half", "GPU", "share of empty tiles"):
+        assert f" {column} " in header
+    assert "batch" not in header
+    assert page.count("| iceye_seed_1 |") == 5
+
+
+def test_a_run_without_scores_or_history_still_renders():
+    record = {"run": "bare", "satellites": ["ICEYE"], "settings": {}}
+    page = report.render([*report.read_records(), record])
+    assert "| bare |" in page
+
+
+def test_the_page_is_short_and_has_no_lists():
+    lines = report.render(report.read_records()).splitlines()
+    assert len(lines) <= 110
+    assert not [line for line in lines if line.startswith(("- ", "* "))]
+
+
+def test_learning_rates_are_written_in_short_form():
+    assert [report.rate(value) for value in (1e-4, 3e-5, None)] == ["1e-4", "3e-5", None]
+
+
+def test_precision_curve_keeps_the_best_precision_from_each_recall_up():
+    hits = np.array([0.9, 0.5, np.nan, np.nan])
+    curve = report.precision_curve(hits, np.array([0.7]))
+    assert [curve[0], curve[24], curve[25], curve[49], curve[50]] == [100, 100, 66.7, 66.7, None]
+
+
+def test_best_window_takes_the_most_counted_tanks_and_the_first_on_a_tie():
+    tanks = pd.DataFrame(
+        {
+            "scene": ["a"] * 4,
+            "row": [10, 20, 510, 520],
+            "col": [10, 20, 510, 520],
+            "counts": [True] * 4,
+        }
+    )
+    assert report.best_window(tanks, 100, 100) == (2, "a", 0, 0)
+
+
+def test_judged_boxes_are_found_missed_or_wrong_above_the_cut_off():
+    tanks = scene([(50, 50, 10, True), (50, 200, 10, True), (50, 400, 10, False)])
+    finds = found([(50, 50, 10, 0.9), (50, 400, 10, 0.8), (300, 300, 10, 0.7), (50, 200, 10, 0.1)])
+    finds = finds.assign(left=1.0, top=2.0, right=3.0, bottom=4.0)
+    kinds = report.judged(tanks, finds, 0.5)["kind"].tolist()
+    assert kinds == ["found", "found, not counted", "missed", "wrong"]
+
+
+def test_each_run_has_one_colour_and_a_new_run_gets_its_own():
+    records = [*report.read_records(), added_run()]
+    paint = pictures.colours(records)
+    assert len(set(paint.values())) == len(records)
+
+
+def test_every_picture_of_the_page_is_in_docs_and_small():
+    names = re.findall(r"\]\((\w+\.png)\)", report.PAGE.read_text())
+    assert len(names) == 7
+    for name in names:
+        assert (report.DOCS / name).stat().st_size < 500_000
