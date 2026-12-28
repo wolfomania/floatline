@@ -4,6 +4,7 @@ import types
 
 import numpy as np
 import pytest
+from PIL import Image
 
 from tanks import finder
 
@@ -179,6 +180,8 @@ def test_a_recipe_changes_the_model(calls, tmp_path, change, name, settings):
         {"iceye_share": 1.5},
         {"iceye_share": -0.1},
         {"iceye_share": 0.5, "iceye_only": True},
+        {"umbra_slope": 0.0},
+        {"umbra_slope": 1.5},
     ],
 )
 def test_a_recipe_refuses_what_cannot_be_done(change):
@@ -383,3 +386,27 @@ def test_training_can_start_from_saved_weights(calls, tmp_path):
     assert calls[0] == ("medium", "open", {"pretrain_weights": str(tmp_path / "w.pth")})
     assert calls[1][2]["lr"] == 1e-5
     assert calls[1][2]["lr_encoder"] == 1.5 * 1e-5
+
+
+def test_umbra_slope_changes_only_the_bright_levels_of_umbra_training_tiles(calls, tmp_path):
+    levels = np.array([[0, 1], [80, 180]], "uint8")
+    for scene in ("ICEYE_a", "big"):
+        np.savez(
+            tmp_path / f"{scene}.npz",
+            pixels=levels[None],
+            corners=np.array([(0, 0)]),
+            owner=np.array([0]),
+            boxes=np.array([[0.0, 0, 2, 2]]),
+        )
+    chosen = {"train": ["ICEYE_a", "big"], "valid": ["big"]}
+    finder.train(tmp_path, chosen, tmp_path / "work", recipe=finder.Recipe(umbra_slope=0.6))
+    tiles = tmp_path / "work" / "tiles"
+
+    def saved(part, scene):
+        return np.array(Image.open(tiles / part / f"{scene}_0_0.png"))[..., 0].tolist()
+
+    assert saved("train", "big") == [[0, 1], [80, 140]]
+    assert saved("train", "ICEYE_a") == levels.tolist()
+    assert saved("valid", "big") == levels.tolist()
+    content = json.loads((tiles / "train" / "_annotations.coco.json").read_text())
+    assert [a["bbox"] for a in content["annotations"]] == [[0.0, 0.0, 2.0, 2.0]] * 2

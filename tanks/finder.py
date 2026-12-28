@@ -23,6 +23,7 @@ RESOLUTION_STEP = 32
 CUT_EMPTY_SHARE = 0.5
 SAME_BOX = 0.5
 FLOOR = 0.1
+KNEE = 80
 
 
 @dataclass(frozen=True)
@@ -38,6 +39,7 @@ class Recipe:
     empty_share: float | None = None
     iceye_share: float | None = None
     iceye_only: bool = False
+    umbra_slope: float | None = None
 
     def __post_init__(self):
         if self.size not in SIZES:
@@ -53,6 +55,8 @@ class Recipe:
             raise ValueError(f"iceye_share must be from 0 to 1, not {self.iceye_share}")
         if self.iceye_only and self.iceye_share is not None:
             raise ValueError("give iceye_only or iceye_share, not both")
+        if self.umbra_slope is not None and not 0 < self.umbra_slope <= 1:
+            raise ValueError(f"umbra_slope must be above 0 and at most 1, not {self.umbra_slope}")
 
 
 def read_recipe(text: str) -> Recipe:
@@ -71,9 +75,20 @@ def thin(pairs: list, share: float, seed: int) -> list:
     return [pair for index, pair in enumerate(pairs) if index not in gone]
 
 
-def load(path: Path, empty_share: float | None = None, seed: int = 0) -> list[tuple[str, Tile]]:
+def flatten(pixels: np.ndarray, slope: float) -> np.ndarray:
+    """Draw the levels above the knee closer to it and keep the others."""
+    levels = np.arange(256.0)
+    levels = np.where(levels > KNEE, KNEE + slope * (levels - KNEE), levels)
+    return levels.round().astype("uint8")[pixels]
+
+
+def load(
+    path: Path, empty_share: float | None = None, seed: int = 0, umbra_slope: float | None = None
+) -> list[tuple[str, Tile]]:
     with np.load(path) as saved:
         pixels, corners, owner, boxes = (saved[k] for k in ("pixels", "corners", "owner", "boxes"))
+    if umbra_slope is not None and not path.stem.startswith("ICEYE_"):
+        pixels = flatten(pixels, umbra_slope)
     pairs = [
         (path.stem, Tile(int(row), int(col), pixels[index], boxes[owner == index]))
         for index, (row, col) in enumerate(corners)
@@ -166,7 +181,12 @@ def train(
         share = recipe.empty_share if part == "train" else None
         if part == "train" and recipe.iceye_only:
             names = [name for name in names if name.startswith("ICEYE_")]
-        pairs = [pair for name in names for pair in load(source / f"{name}.npz", share)]
+        slope = recipe.umbra_slope if part == "train" else None
+        pairs = [
+            pair
+            for name in names
+            for pair in load(source / f"{name}.npz", share, umbra_slope=slope)
+        ]
         if part == "train" and recipe.iceye_share is not None:
             pairs = balance(pairs, recipe.iceye_share, ports or read_ports(), seed)
         dataset.save(pairs, folder / "tiles" / part)
