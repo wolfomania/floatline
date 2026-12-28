@@ -495,3 +495,10 @@ def test_seeds_on_different_machines_have_their_own_settings_rows():
     assert row("\n".join(rows), "| flip, seeds 1, 2 |").endswith(
         "| NVIDIA L4 (IBM) | fp16 | 8 | 1 |"
     )
+
+
+def test_only_the_first_seed_of_a_group_carries_the_mean_of_the_seeds():
+    records = report.read_records()
+    carried = {r["run"]: held.seed_group(r, records) for r in records if r.get("halves")}
+    assert [r["run"] for r in carried["flip"]] == ["flip", "flip_seed_1", "flip_seed_2"]
+    assert carried["flip_seed_1"] == carried["mean_of_three"] == []

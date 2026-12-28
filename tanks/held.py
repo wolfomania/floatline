@@ -135,6 +135,13 @@ def seed_mean(members: list[dict], records: list[dict], places, visible) -> dict
     return {"mean_of_seeds": names | differences(places, visible, firsts, seconds)}
 
 
+def seed_group(record: dict, records: list[dict]) -> list[dict]:
+    """The runs of a recipe, for the record that carries their mean: the one of seed 0."""
+    if not record.get("group") or record["settings"].get("seed") != 0:
+        return []
+    return [other for other in records if other.get("group") == record["group"]]
+
+
 def score_record(record: dict, records: list[dict], places, visible) -> dict | None:
     if not complete(record):
         return None
@@ -142,9 +149,7 @@ def score_record(record: dict, records: list[dict], places, visible) -> dict | N
     found = joined(record, pool, visible)
     record["held_out"] = held_scores(pool, visible, found)
     record["held_out"] |= compared(record, records, pool, visible, found)
-    if record.get("group") and record["settings"]["seed"] == 0:
-        group = [other for other in records if other.get("group") == record["group"]]
-        record["held_out"] |= seed_mean(group, records, pool, visible)
+    record["held_out"] |= seed_mean(seed_group(record, records), records, pool, visible)
     halves = [
         development_scores(
             places,
