@@ -70,7 +70,7 @@ def test_without_a_result_nothing_is_added_or_drawn(tmp_path, monkeypatch):
     assert exam_report.section() == []
     exam_report.draw(tmp_path)
     assert not list(tmp_path.iterdir())
-    assert report.render(records) == report.PAGE.read_text()
+    assert "## Test on unseen ports" not in report.render(records)
 
 
 def test_the_page_states_images_both_tank_sets_and_the_targets(result):

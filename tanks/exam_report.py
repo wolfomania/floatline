@@ -176,7 +176,7 @@ def section(path: Path | None = None) -> list[str]:
         "the ring search.",
         targets(result),
         "### Per port",
-        "Found 20-100.",
+        "Found 20-100, each port at its own cut-off.",
         ports(result),
     ]
     return parts

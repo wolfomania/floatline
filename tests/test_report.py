@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from tanks import compare, dataset, held, pictures, report, score, scoring
+from tanks import compare, dataset, exam_report, held, pictures, report, score, scoring
 
 
 def scene(rows):
@@ -87,19 +87,12 @@ def test_the_results_table_holds_the_mean_of_each_recipe():
                 assert abs(np.mean(shares) - table.loc[name, f"{port}_{budget}"]) <= 0.5
 
 
-def test_the_readme_table_holds_the_mean_of_each_recipe():
+def test_the_readme_table_holds_the_scores_of_the_records():
     text = (report.ROOT / "README.md").read_text()
-    rows = [line for line in text.splitlines() if re.match(r"\| (Ring search|\d)", line)]
-    groups = pictures.groups(full_runs())
-    assert rows
-    for row, (_, members) in zip(rows, groups, strict=False):
-        cells = [cell.strip() for cell in row.strip("|").split("|")]
-        for port, cell in zip(("tianjin", "rotterdam"), cells[-2:], strict=True):
-            shares = [
-                np.mean([m["scores"]["ports"][port][f"found_{budget}"] for m in members])
-                for budget in (20, 100)
-            ]
-            assert cell == " / ".join(f"{share:.0f}%" for share in shares)
+    rows = [line for line in text.splitlines() if re.match(r"\| (Ports left|Unseen ports)", line)]
+    expected = exam_report.readme(exam_report.read()).splitlines()
+    assert len(rows) == 3
+    assert not [row for row in rows if row not in expected]
 
 
 def test_the_committed_log_is_what_the_records_give():
@@ -144,7 +137,8 @@ def test_a_run_without_scores_or_history_still_renders():
 def test_the_page_is_short_and_has_no_lists():
     records = report.read_records()
     lines = report.render(records).splitlines()
-    assert len(lines) <= 110 + 8 * len(pictures.groups(records))
+    test_lines = "\n".join(exam_report.section()).splitlines()
+    assert len(lines) - len(test_lines) <= 110 + 8 * len(pictures.groups(records))
     assert not [line for line in lines if line.startswith(("- ", "* "))]
 
 

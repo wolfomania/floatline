@@ -277,6 +277,89 @@ Shares are in % of readings, lines are 95% intervals over tanks, and Europoort u
 
 Botlek: 415 tanks (61 floating), 7,862 readings, 19 Umbra images, cross-validated; Europoort: 114 tanks (85 floating), 225 readings, 2 ICEYE images; floating is an open roof in the AHN4 or AHN6 laser survey; the Europoort share of the rule was known before the check, and no model output was.
 
+## Test on unseen ports
+![test](images/experiments/test.png)
+Share of tanks found on unseen ports against allowed wrong boxes, log scale. Per port: after the label check, before the judgement.
+
+Test images: 33. Used: 18. Left out without a certain alignment: 12. Left out after both readings: 3. Each cell gives the 294 tanks counted after the label check, then all 338 mapped tanks. Numbers are the % of tanks found; 20-100 is the mean over 20 to 100 wrong boxes per 100 km² and is the main number.
+
+A vision-language model judged, in two separate runs and without the method name, the boxes of all methods that match no listed tank, up to 100 wrong boxes per 100 km². A box that both runs call a tank is not counted as wrong. The 3244 pictures hold 2360 boxes, 294 known tanks and 590 empty places. The two runs agree on 92.1% of the pictures, kappa 0.81.
+
+| run | known tanks called a tank, % | empty places, % |
+| --- | --- | --- |
+| run a | 79.3 | 0.0 |
+| run b | 82.3 | 0.0 |
+
+| method | boxes judged | called a tank by both runs |
+| --- | --- | --- |
+| average of three | 919 | 253 |
+| seed 1 | 918 | 229 |
+| seed 2 | 917 | 244 |
+| seed 3 | 918 | 258 |
+| ring search | 918 | 3 |
+
+### Found before the judgement
+| method | found 20 | found 50 | found 100 | found 20-100 | 20-30 m, 20-100 | AP |
+| --- | --- | --- | --- | --- | --- | --- |
+| average of three | 82.3 / 73.4 | 91.5 / 82.5 | 93.5 / 84.9 | 90.9 / 82.1 | 87.8 / 79.4 | 70.4 / 63.7 |
+| seed 1 | 82.3 / 73.4 | 91.2 / 81.7 | 93.5 / 84.6 | 90.6 / 81.4 | 87.7 / 78.6 | 69.6 / 62.8 |
+| seed 2 | 79.6 / 70.1 | 88.1 / 79.0 | 91.5 / 82.8 | 88.1 / 79.4 | 84.5 / 76.1 | 69.2 / 62.3 |
+| seed 3 | 82.3 / 73.1 | 90.1 / 81.1 | 93.9 / 84.9 | 90.4 / 81.4 | 87.2 / 78.7 | 69.1 / 62.5 |
+| ring search | 2.4 / 2.1 | 3.7 / 3.3 | 6.8 / 5.9 | 4.1 / 3.5 | 4.9 / 4.2 | 1.3 / 1.2 |
+
+### Found after the judgement
+| method | found 20 | found 50 | found 100 | found 20-100 | 20-30 m, 20-100 | AP |
+| --- | --- | --- | --- | --- | --- | --- |
+| average of three | 89.1 / 80.5 | 92.5 / 84.0 | 93.5 / 85.2 | 92.6 / 83.9 | 90.1 / 81.9 | 84.5 / 76.5 |
+| seed 1 | 86.7 / 77.8 | 92.9 / 83.4 | 93.9 / 85.5 | 92.5 / 83.4 | 90.5 / 81.5 | 82.2 / 74.2 |
+| seed 2 | 85.7 / 76.9 | 89.5 / 81.1 | 91.5 / 82.8 | 90.0 / 81.4 | 87.3 / 79.0 | 82.9 / 74.8 |
+| seed 3 | 88.8 / 79.6 | 92.5 / 83.4 | 94.2 / 86.1 | 92.5 / 83.7 | 90.2 / 81.8 | 82.5 / 74.7 |
+| ring search | 2.4 / 2.1 | 3.7 / 3.3 | 6.8 / 5.9 | 4.1 / 3.5 | 4.9 / 4.2 | 1.3 / 1.2 |
+
+### Difference to the ring search
+Average of three minus ring search, percentage points, with the 95% paired bootstrap interval over ports.
+
+| wrong boxes per 100 km² | before the judgement, 294 tanks | before the judgement, 338 tanks | after the judgement, 294 tanks | after the judgement, 338 tanks |
+| --- | --- | --- | --- | --- |
+| 20 | +79.9 (63.7 to 88.5) | +71.3 (55.4 to 80.8) | +86.7 (79.3 to 91.2) | +78.4 (71.0 to 83.6) |
+| 50 | +87.8 (78.2 to 90.8) | +79.3 (70.4 to 83.0) | +88.8 (79.7 to 92.3) | +80.8 (71.4 to 84.5) |
+| 100 | +86.7 (75.1 to 91.2) | +79.0 (67.7 to 83.5) | +86.7 (75.2 to 92.3) | +79.3 (68.0 to 84.5) |
+| 20-100 | +86.9 (77.7 to 90.1) | +78.6 (69.8 to 82.4) | +88.5 (79.1 to 91.8) | +80.4 (71.0 to 84.4) |
+
+### Targets
+Fixed before the test: at least 8 of 10 tanks found, and at least 10 points more than the ring search.
+
+| target | judgement | at 20 | at 50 | at 100 | at 20-100 |
+| --- | --- | --- | --- | --- | --- |
+| 8 of 10 tanks found | before the judgement | yes / no | yes / yes | yes / yes | yes / yes |
+| 8 of 10 tanks found | after the judgement | yes / yes | yes / yes | yes / yes | yes / yes |
+| 10 points over the ring search | before the judgement | yes / yes | yes / yes | yes / yes | yes / yes |
+| 10 points over the ring search | after the judgement | yes / yes | yes / yes | yes / yes | yes / yes |
+
+### Per port
+Found 20-100, each port at its own cut-off.
+
+| port | tanks | average of three, before the judgement | average of three, after the judgement | ring search, before the judgement | ring search, after the judgement |
+| --- | --- | --- | --- | --- | --- |
+| Bujumbura | 2 / 2 | 100.0 / 100.0 | 100.0 / 100.0 | 0.0 / 0.0 | 0.0 / 0.0 |
+| Callao | 23 / 23 | 99.2 / 99.2 | 100.0 / 100.0 | 2.8 / 2.8 | 2.8 / 2.8 |
+| Chisinau | 4 / 4 | 50.0 / 50.0 | 50.0 / 50.0 | 10.5 / 10.5 | 10.5 / 10.5 |
+| Conakry | 9 / 11 | 97.7 / 88.0 | 100.0 / 90.9 | 29.8 / 24.4 | 29.8 / 24.4 |
+| Copenhagen | 66 / 78 | 68.4 / 62.6 | 79.2 / 74.1 | 2.5 / 2.1 | 2.5 / 2.1 |
+| Dakar | 4 / 6 | 99.4 / 66.3 | 100.0 / 66.7 | 20.1 / 13.4 | 20.1 / 13.4 |
+| Durban | 96 / 112 | 68.3 / 58.5 | 87.6 / 76.1 | 0.0 / 0.0 | 0.0 / 0.0 |
+| Male | 10 / 11 | 100.0 / 96.9 | 100.0 / 97.3 | 21.1 / 19.2 | 21.1 / 19.2 |
+| Monrovia | 10 / 11 | 99.9 / 90.8 | 100.0 / 90.9 | 0.0 / 0.0 | 0.0 / 0.0 |
+| Portsmouth | 8 / 14 | 94.4 / 61.1 | 100.0 / 64.3 | 0.0 / 0.0 | 0.0 / 0.0 |
+| Poti | 11 / 11 | 100.0 / 100.0 | 100.0 / 100.0 | 18.5 / 18.5 | 19.4 / 19.4 |
+| Reykjavik | 15 / 15 | 100.0 / 100.0 | 100.0 / 100.0 | 12.8 / 12.8 | 12.8 / 12.8 |
+| Saint-Malo | 0 / 0 | - / - | - / - | - / - | - / - |
+| Seville | 0 / 0 | - / - | - / - | - / - | - / - |
+| St John's | 8 / 8 | 87.5 / 87.5 | 87.5 / 87.5 | 12.5 / 12.5 | 12.5 / 12.5 |
+| Venice | 2 / 4 | 0.0 / 0.0 | 0.0 / 0.0 | 0.0 / 0.0 | 0.0 / 0.0 |
+| Victoria | 15 / 17 | 96.1 / 84.8 | 99.1 / 87.4 | 0.0 / 0.0 | 0.0 / 0.0 |
+| Yokohama | 11 / 11 | 79.7 / 79.7 | 90.9 / 90.9 | 0.0 / 0.0 | 0.0 / 0.0 |
+
 ## Benchmarks
 | name | definition |
 | --- | --- |
