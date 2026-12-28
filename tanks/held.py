@@ -244,9 +244,11 @@ def settings(records: list[dict]) -> list[str]:
             cells.append(", ".join(dict.fromkeys(str(half[key]) for half in halves)))
         cells.append(span([half.get("training_minutes") for half in halves]))
         cells.append(span([half.get("search_minutes") for half in halves]))
-        rows.append([*cells, ", ".join(dict.fromkeys(member["gpu"] for member in members))])
+        cells.append(", ".join(dict.fromkeys(member["gpu"] for member in members)))
+        precision = dict.fromkeys(member["settings"]["precision"] for member in members)
+        rows.append([*cells, ", ".join(precision)])
     header = ["run", "search", "images", "of them ICEYE", "tiles", "boxes"]
-    header += ["training minutes", "search minutes", "GPU"]
+    header += ["training minutes", "search minutes", "GPU", "mixed precision"]
     note = "flip has no training of its own; the search minutes of base cover both searches."
     names = [name for name, _ in recipes(records)]
     notes = [note] if "flip" in names else []

@@ -320,7 +320,7 @@ def test_the_held_out_scores_agree_with_the_runner_tables():
 def test_each_half_of_a_run_is_one_training_curve():
     halves = [r for r in report.read_records() if r.get("halves")]
     models = held.models(halves)
-    assert len(models) == 6
+    assert len(models) == 8
     for model in models:
         base = next(r for r in halves if r["run"] == model["run"].split(" half ")[0])
         stats = base["half_runs"][model["half"]]
@@ -397,3 +397,10 @@ def test_the_ring_search_is_a_held_out_row_without_seeds_or_settings():
     above = page.split("## Runs trained on all training ports")[0]
     assert "| ring search | - |" in above
     assert "| ring search | plain" not in above
+
+
+def test_the_held_out_settings_give_the_mixed_precision_of_each_recipe():
+    page = report.render(report.read_records())
+    lines = page.split("Settings per model.")[1].splitlines()
+    assert "| mixed precision |" in next(line for line in lines if line.startswith("| run |"))
+    assert "| bf16 |" in next(line for line in lines if line.startswith("| frozen |"))
