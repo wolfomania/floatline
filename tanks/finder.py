@@ -40,6 +40,8 @@ class Recipe:
     iceye_share: float | None = None
     iceye_only: bool = False
     umbra_slope: float | None = None
+    even_ports: bool = False
+    epoch_tiles: int | None = None
 
     def __post_init__(self):
         if self.size not in SIZES:
@@ -57,6 +59,10 @@ class Recipe:
             raise ValueError("give iceye_only or iceye_share, not both")
         if self.umbra_slope is not None and not 0 < self.umbra_slope <= 1:
             raise ValueError(f"umbra_slope must be above 0 and at most 1, not {self.umbra_slope}")
+        if self.even_ports and (self.iceye_only or self.iceye_share is not None):
+            raise ValueError("even_ports goes without iceye_only and iceye_share")
+        if self.epoch_tiles is not None and not self.even_ports:
+            raise ValueError("epoch_tiles needs even_ports")
 
 
 def read_recipe(text: str) -> Recipe:
@@ -117,24 +123,41 @@ def repeat(indexes: list[int], wanted: int, rng: np.random.Generator) -> list[in
     return indexes * rounds + rng.choice(indexes, rest, replace=False).tolist()
 
 
-def balance(pairs: list, share: float, ports: dict[str, str], seed: int) -> list:
-    """Keep the number of tiles and give ICEYE the wanted share of them."""
+def balance(
+    pairs: list,
+    share: float | None,
+    ports: dict[str, str],
+    seed: int,
+    even_ports: bool = False,
+    epoch_tiles: int | None = None,
+) -> list:
+    """Keep the number of tiles and give ICEYE the wanted share of them.
+
+    With even_ports each ICEYE tile is taken once and the other satellites' ports share the rest.
+    """
     iceye, umbra = [], {}
     for index, (scene, _) in enumerate(pairs):
         if scene.startswith("ICEYE_"):
             iceye.append(index)
         else:
             umbra.setdefault(ports[scene], []).append(index)
-    wanted = round(share * len(pairs))
-    others = len(pairs) - wanted
-    if (wanted and not iceye) or (others and not umbra):
-        raise ValueError("iceye_share needs training tiles from both satellites")
+    total = len(pairs) if epoch_tiles is None else epoch_tiles
+    wanted = len(iceye) if even_ports else round(share * total)
+    others = total - wanted
+    if (wanted and not iceye) or others < 0 or (others and not umbra):
+        raise ValueError("balancing needs training tiles from both satellites")
     rng = np.random.default_rng(seed)
     groups = [umbra[port] for port in sorted(umbra)]
-    available = len(pairs) - len(iceye)
-    rounds, rest = divmod(others, available) if others else (0, 0)
-    drawn = [index for group in groups for index in group] * rounds
-    drawn += draw_evenly(groups, rest, rng) if others else []
+    drawn = []
+    if even_ports and others:
+        each, rest = divmod(others, len(groups))
+        extra = set(rng.choice(len(groups), rest, replace=False).tolist())
+        for place, group in enumerate(groups):
+            drawn += repeat(group, each + (place in extra), rng)
+    elif others:
+        rounds, rest = divmod(others, len(pairs) - len(iceye))
+        drawn = [index for group in groups for index in group] * rounds
+        drawn += draw_evenly(groups, rest, rng)
     drawn += repeat(iceye, wanted, rng) if wanted else []
     seen, chosen = {}, []
     for index in sorted(drawn):
@@ -187,8 +210,10 @@ def train(
             for name in names
             for pair in load(source / f"{name}.npz", share, umbra_slope=slope)
         ]
-        if part == "train" and recipe.iceye_share is not None:
-            pairs = balance(pairs, recipe.iceye_share, ports or read_ports(), seed)
+        if part == "train" and (recipe.iceye_share is not None or recipe.even_ports):
+            even, count = recipe.even_ports, recipe.epoch_tiles
+            share = recipe.iceye_share
+            pairs = balance(pairs, share, ports or read_ports(), seed, even, count)
         dataset.save(pairs, folder / "tiles" / part)
     output = folder / "output"
     settings = {"freeze_encoder": True} if recipe.freeze_encoder else {}

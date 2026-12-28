@@ -182,6 +182,9 @@ def test_a_recipe_changes_the_model(calls, tmp_path, change, name, settings):
         {"iceye_share": 0.5, "iceye_only": True},
         {"umbra_slope": 0.0},
         {"umbra_slope": 1.5},
+        {"even_ports": True, "iceye_only": True},
+        {"even_ports": True, "iceye_share": 0.5},
+        {"epoch_tiles": 10},
     ],
 )
 def test_a_recipe_refuses_what_cannot_be_done(change):
@@ -345,6 +348,26 @@ def test_balance_follows_the_seed():
     pairs = tile_pairs()
     assert finder.balance(pairs, 0.5, PORTS, 1) == finder.balance(pairs, 0.5, PORTS, 1)
     assert finder.balance(pairs, 0.5, PORTS, 1) != finder.balance(pairs, 0.5, PORTS, 2)
+
+
+def test_even_ports_show_iceye_once_and_give_each_port_the_same_share():
+    chosen = finder.balance(tile_pairs(), None, PORTS, seed=1, even_ports=True)
+    assert len(chosen) == 36
+    assert per_scene(chosen) == {"ICEYE_a": 6, "big": 10, "mid": 10, "small": 10}
+    copies = [index for scene, index in chosen if scene.startswith("ICEYE_")]
+    assert len(set(copies)) == 6
+
+
+def test_even_ports_can_keep_another_number_of_tiles():
+    chosen = finder.balance(tile_pairs(), None, PORTS, seed=1, even_ports=True, epoch_tiles=20)
+    counts = per_scene(chosen)
+    assert len(chosen) == 20 and counts["ICEYE_a"] == 6
+    assert sorted(counts[name] for name in ("big", "mid", "small")) == [4, 5, 5]
+
+
+def test_even_ports_refuse_fewer_tiles_than_iceye_has():
+    with pytest.raises(ValueError):
+        finder.balance(tile_pairs(), None, PORTS, seed=1, even_ports=True, epoch_tiles=5)
 
 
 def test_balance_needs_both_satellites():
