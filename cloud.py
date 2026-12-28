@@ -112,7 +112,13 @@ def place(scene: dict, outlines: str, spot: dict | None = None) -> tuple[dict, l
     image=light, volumes={ROOT: volume}, cpu=2, memory=8192, timeout=900, max_containers=20
 )
 def cut_tiles(
-    scene: dict, outlines: str, spot: dict, folder: str, errors: set[str], labels: str
+    scene: dict,
+    outlines: str,
+    spot: dict,
+    folder: str,
+    errors: set[str],
+    labels: str,
+    empty_share: float,
 ) -> dict:
     import io
 
@@ -129,7 +135,7 @@ def cut_tiles(
     shift = rings.Placement(*(float(spot[key]) for key in rings.Placement._fields))
     tanks = tanks[(tanks["diameter"] >= dataset.SMALLEST) & ~tanks["osm_id"].isin(errors)]
     outlined = dataset.boxes(frame, tanks)
-    tiles = dataset.cut(image, dataset.move(outlined, shift, frame.pixel), EMPTY_SHARE, seed=0)
+    tiles = dataset.cut(image, dataset.move(outlined, shift, frame.pixel), empty_share, seed=0)
     target = ROOT / folder / f"{scene['scene']}.npz"
     target.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
@@ -491,11 +497,12 @@ def freeze():
 
 
 @app.local_entrypoint()
-def tile(mapped_only: bool = False):
+def tile(mapped_only: bool = False, empty_share: float = EMPTY_SHARE):
     from tanks import dataset
 
     outlines = Path("data/tanks.csv").read_text() if mapped_only else every_outline()
-    folder = MAP_TILES if mapped_only else TILES
+    usual = empty_share == EMPTY_SHARE
+    folder = (MAP_TILES if mapped_only else TILES) + ("" if usual else "_empty")
     spots = {spot["scene"]: spot for spot in read("data/places.csv")}
     errors, commit = label_errors(), label_commit()
     placed = dataset.usable(read("data/scenes.csv"), list(spots.values()))
@@ -507,14 +514,16 @@ def tile(mapped_only: bool = False):
             folder,
             dataset.rejected(errors, scene["scene"]),
             commit,
+            empty_share,
         )
         for scene in placed
         if scene["role"] in ("train", "tune")
     ]
     rows = sort_out(list(cut_tiles.starmap(jobs, return_exceptions=True)))
-    if not mapped_only:
+    if usual and not mapped_only:
         write("data/tiles.csv", sorted(rows, key=lambda row: row["scene"]))
-    print(sum(row["tiles"] for row in rows), "tiles")
+    total = {key: sum(row[key] for row in rows) for key in ("tiles", "boxes")}
+    print(total["tiles"], "tiles", total["boxes"], "boxes in", folder)
 
 
 @app.local_entrypoint()

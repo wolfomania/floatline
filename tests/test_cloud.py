@@ -172,11 +172,22 @@ def test_a_failed_image_leaves_the_tables_alone(data, monkeypatch):
 def test_tiles_are_cut_without_label_errors_and_unaligned_images(data, monkeypatch):
     (data / "label_errors.csv").write_text("scene,osm_id\na1,w1\n")
     (data / "tanks.csv").write_text("osm_id\nw1\n")
-    remote = Remote(lambda scene, *rest: {"scene": scene["scene"], "tiles": 1})
+    remote = Remote(lambda scene, *rest: {"scene": scene["scene"], "tiles": 1, "boxes": 2})
     monkeypatch.setattr(cloud, "cut_tiles", remote)
     monkeypatch.setattr(cloud, "label_commit", lambda: "abc")
     cloud.tile.info.raw_f(mapped_only=True)
     cut = {job[0]["scene"]: job[3:] for job in remote.jobs}
     assert sorted(cut) == ["a1", "a2", "b1", "t1"]
-    assert cut["a1"] == ("tiles_map_v2", {"w1"}, "abc")
-    assert cut["b1"] == ("tiles_map_v2", set(), "abc")
+    assert cut["a1"] == ("tiles_map_v2", {"w1"}, "abc", cloud.EMPTY_SHARE)
+    assert cut["b1"] == ("tiles_map_v2", set(), "abc", cloud.EMPTY_SHARE)
+
+
+def test_more_empty_tiles_go_to_their_own_folder(data, monkeypatch):
+    (data / "tanks.csv").write_text("osm_id\nw1\n")
+    (data / "unmapped.csv").write_text("osm_id\nnew1\n")
+    remote = Remote(lambda scene, *rest: {"scene": scene["scene"], "tiles": 1, "boxes": 2})
+    monkeypatch.setattr(cloud, "cut_tiles", remote)
+    monkeypatch.setattr(cloud, "label_commit", lambda: "abc")
+    cloud.tile.info.raw_f(empty_share=1.0)
+    assert {(job[3], job[6]) for job in remote.jobs} == {("tiles_v2_empty", 1.0)}
+    assert not (data / "tiles.csv").exists()
