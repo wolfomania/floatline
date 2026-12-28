@@ -29,7 +29,9 @@ GPUS = 3
 LABELS = "v2"
 TILES = f"tiles_{LABELS}"
 MAP_TILES = f"tiles_map_{LABELS}"
-LABEL_FILES = [f"data/{name}.csv" for name in ("tanks", "unmapped", "places", "label_errors")]
+LABEL_FILES = [
+    f"data/{name}.csv" for name in ("tanks", "unmapped", "places", "label_errors", "left_out")
+]
 
 
 def load_frame(scene: str):
@@ -367,13 +369,21 @@ def every_outline() -> str:
     return pd.concat(tables, ignore_index=True).to_csv(index=False)
 
 
-def label_errors() -> list[dict]:
-    errors = read("data/label_errors.csv")
+def checked(path: str) -> list[dict]:
+    rows = read(path)
     known = {scene["scene"] for scene in read("data/scenes.csv")}
-    unknown = sorted({error["scene"] for error in errors} - known)
+    unknown = sorted({row["scene"] for row in rows} - known)
     if unknown:
-        raise ValueError(f"label errors on unknown images: {', '.join(unknown)}")
-    return errors
+        raise ValueError(f"unknown images in {path}: {', '.join(unknown)}")
+    return rows
+
+
+def label_errors() -> list[dict]:
+    return checked("data/label_errors.csv")
+
+
+def left_out() -> set[str]:
+    return {row["scene"] for row in checked("data/left_out.csv")}
 
 
 def frozen_folds():
@@ -433,7 +443,12 @@ def align(keep: bool = False):
     from tanks import dataset, rings
 
     outlines = every_outline()
-    chosen = [scene for scene in read("data/scenes.csv") if scene["role"] != "measure"]
+    errors, gone = label_errors(), left_out()
+    chosen = [
+        scene
+        for scene in read("data/scenes.csv")
+        if scene["role"] != "measure" and scene["scene"] not in gone
+    ]
     spots = {}
     if keep:
         spots = {spot["scene"]: spot for spot in read("data/places.csv")}
@@ -450,7 +465,7 @@ def align(keep: bool = False):
     ]
     write("data/places.csv", [spot for spot, _ in kept])
     seen = [tank for _, tanks in kept for tank in tanks]
-    write("data/visible.csv", dataset.without_errors(seen, label_errors()))
+    write("data/visible.csv", dataset.strike(seen, errors))
     for role in sorted({scene["role"] for scene in chosen}):
         done = sum(spot["role"] == role for spot, _ in kept)
         print(role, done, "of", sum(s["role"] == role for s in chosen), "images aligned")
@@ -460,7 +475,12 @@ def align(keep: bool = False):
 def strike():
     from tanks import dataset
 
-    write("data/visible.csv", dataset.without_errors(read("data/visible.csv"), label_errors()))
+    errors, gone = label_errors(), left_out()
+    for path, rows in (
+        ("data/places.csv", read("data/places.csv")),
+        ("data/visible.csv", dataset.strike(read("data/visible.csv"), errors)),
+    ):
+        write(path, [row for row in rows if row["scene"] not in gone])
 
 
 @app.local_entrypoint()

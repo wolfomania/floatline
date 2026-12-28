@@ -101,8 +101,24 @@ def rejected(errors: list[dict], scene: str) -> set[str]:
     return {error["osm_id"] for error in errors if error["scene"] == scene}
 
 
-def without_errors(rows: list[dict], errors: list[dict]) -> list[dict]:
-    return [row for row in rows if row["osm_id"] not in rejected(errors, row["scene"])]
+def strike(rows: list[dict], errors: list[dict]) -> list[dict]:
+    gone = {(error["scene"], error["osm_id"]) for error in errors}
+    return [
+        {**row, "counts": False} if (row["scene"], row["osm_id"]) in gone else row for row in rows
+    ]
+
+
+def countable(tanks: pd.DataFrame) -> pd.Series:
+    return (tanks["diameter"] >= COUNTED) & ~tanks["is_water"]
+
+
+def with_rejected(
+    visible: pd.DataFrame, mapped: pd.DataFrame, errors: pd.DataFrame
+) -> pd.DataFrame:
+    keys = ["scene", "osm_id"]
+    listed = pd.MultiIndex.from_frame(visible[keys]).isin(pd.MultiIndex.from_frame(errors[keys]))
+    would = visible["osm_id"].isin(mapped.loc[countable(mapped), "osm_id"])
+    return visible.assign(counts=visible["counts"] | (listed & would))
 
 
 def visible(
@@ -115,9 +131,7 @@ def visible(
             "row": np.round(rows - shift.up / frame.pixel, 1),
             "col": np.round(cols + shift.side / frame.pixel, 1),
             "radius": np.round(tanks["diameter"].to_numpy() / 2 / frame.pixel, 1),
-            "counts": (
-                (tanks["diameter"] >= COUNTED) & ~tanks["is_water"] & tanks["mapped"]
-            ).to_numpy(),
+            "counts": (countable(tanks) & tanks["mapped"]).to_numpy(),
         }
     )
     inside = table[["row", "col"]].ge(0).all(axis=1) & table[["row", "col"]].lt(frame.size).all(

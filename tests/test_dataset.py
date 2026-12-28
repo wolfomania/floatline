@@ -203,24 +203,55 @@ def test_only_images_with_a_place_are_usable():
 def test_label_errors_belong_to_one_image():
     errors = [{"scene": "a", "osm_id": "w1"}, {"scene": "b", "osm_id": "w2"}]
     assert dataset.rejected(errors, "a") == {"w1"}
-    rows = [{"scene": "a", "osm_id": "w1"}, {"scene": "b", "osm_id": "w1"}]
-    assert dataset.without_errors(rows, errors) == rows[1:]
+    rows = [{"scene": scene, "osm_id": "w1", "counts": True} for scene in ("a", "b")]
+    assert [row["counts"] for row in dataset.strike(rows, errors)] == [False, True]
+    assert rows[0]["counts"]
 
 
-def test_a_box_on_a_label_error_is_wrong():
+def test_a_box_on_a_rejected_place_is_neither_found_nor_wrong():
     rows = [
         {"scene": "a", "osm_id": "w1", "row": 100, "col": 100, "radius": 20, "counts": True},
         {"scene": "a", "osm_id": "w2", "row": 300, "col": 300, "radius": 20, "counts": True},
     ]
-    kept = pd.DataFrame(dataset.without_errors(rows, [{"scene": "a", "osm_id": "w1"}]))
+    struck = pd.DataFrame(dataset.strike(rows, [{"scene": "a", "osm_id": "w1"}]))
     finds = pd.DataFrame({"row": [100, 300], "col": [100, 300], "score": [0.9, 0.8]})
-    hits, wrong = score.match(kept, finds)
+    hits, wrong = score.match(struck, finds)
     assert hits.tolist() == [0.8]
-    assert wrong.tolist() == [0.9]
+    assert wrong.tolist() == []
 
 
-def test_every_label_error_is_out_of_the_visible_tanks():
+def test_the_rejected_tanks_can_be_counted_again():
+    visible = pd.DataFrame(
+        {
+            "scene": ["a", "a", "a", "a", "b"],
+            "osm_id": ["w1", "small", "basin", "new", "w1"],
+            "counts": [False, False, False, False, False],
+        }
+    )
+    mapped = pd.DataFrame(
+        {
+            "osm_id": ["w1", "small", "basin"],
+            "diameter": [30.0, 15.0, 45.0],
+            "is_water": [False, False, True],
+        }
+    )
+    errors = pd.DataFrame({"scene": ["a"] * 4, "osm_id": ["w1", "small", "basin", "new"]})
+    again = dataset.with_rejected(visible, mapped, errors)
+    assert again["counts"].tolist() == [True, False, False, False, False]
+    assert not visible["counts"].any()
+
+
+def test_no_label_error_counts():
     errors = pd.read_csv("data/label_errors.csv")
     seen = pd.read_csv("data/visible.csv")
-    assert len(errors) >= 9
-    assert errors.merge(seen, on=["scene", "osm_id"]).empty
+    both = errors.merge(seen, on=["scene", "osm_id"], how="left")
+    assert len(errors) == 140
+    assert errors.equals(errors.sort_values(["scene", "osm_id"], ignore_index=True))
+    assert both["counts"].eq(False).all()
+
+
+def test_no_left_out_image_is_in_the_tables():
+    left = pd.read_csv("data/left_out.csv")
+    assert len(left) == 5
+    for name in ("places", "visible"):
+        assert not pd.read_csv(f"data/{name}.csv")["scene"].isin(left["scene"]).any()

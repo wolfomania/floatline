@@ -35,6 +35,8 @@ def data(tmp_path, monkeypatch):
     folder.mkdir()
     for name, text in (("scenes", SCENES), ("places", PLACES), ("visible", VISIBLE)):
         (folder / f"{name}.csv").write_text(text)
+    (folder / "label_errors.csv").write_text("scene,osm_id\n")
+    (folder / "left_out.csv").write_text("scene,reason\n")
     monkeypatch.chdir(tmp_path)
     return folder
 
@@ -68,10 +70,18 @@ def test_finds_of_different_searches_do_not_share_a_file():
     assert cloud.finds_path("m", "train", True, 1) == "cache/finds_m_fold1_flip_train.csv"
 
 
-def test_errors_are_struck_from_the_visible_tanks(data):
+def test_striking_stops_errors_counting_and_drops_left_out_images(data):
     (data / "label_errors.csv").write_text("scene,osm_id\na1,w1\n")
+    (data / "left_out.csv").write_text("scene,reason\nb1,bad\n")
     cloud.strike.info.raw_f()
-    assert (data / "visible.csv").read_text().splitlines()[1:] == ["b1,w2,1,1,20,True"]
+    assert (data / "visible.csv").read_text().splitlines()[1:] == ["a1,w1,1,1,20,False"]
+    assert [row["scene"] for row in cloud.read("data/places.csv")] == ["a1", "a2", "t1", "x1"]
+
+
+def test_a_left_out_row_for_an_unknown_image_is_refused(data):
+    (data / "left_out.csv").write_text("scene,reason\nzz,bad\n")
+    with pytest.raises(ValueError, match="zz"):
+        cloud.left_out()
 
 
 def test_an_error_row_for_an_unknown_image_is_refused(data):
@@ -127,20 +137,22 @@ def located(scene, outlines, spot):
     return place, seen
 
 
-def test_aligning_keeps_only_aligned_images_and_drops_label_errors(data, monkeypatch):
+def test_aligning_keeps_only_aligned_images_and_obeys_the_label_check(data, monkeypatch):
     (data / "label_errors.csv").write_text("scene,osm_id\na1,w1\n")
+    (data / "left_out.csv").write_text("scene,reason\nc1,bad\n")
+    remote = Remote(located)
     monkeypatch.setattr(cloud, "every_outline", lambda: "")
-    monkeypatch.setattr(cloud, "place", Remote(located))
+    monkeypatch.setattr(cloud, "place", remote)
     cloud.align.info.raw_f()
     scenes = [row["scene"] for row in cloud.read("data/places.csv")]
-    assert scenes == ["a1", "a2", "c1", "t1", "x1", "x2"]
-    seen = [(row["scene"], row["osm_id"]) for row in cloud.read("data/visible.csv")]
-    assert ("a1", "w1") not in seen and ("a1", "w2") in seen
-    assert not any(scene == "b1" for scene, _ in seen)
+    assert scenes == ["a1", "a2", "t1", "x1", "x2"]
+    assert "c1" not in [job[0]["scene"] for job in remote.jobs]
+    seen = {(row["scene"], row["osm_id"]): row["counts"] for row in cloud.read("data/visible.csv")}
+    assert (seen["a1", "w1"], seen["a1", "w2"]) == ("False", "True")
+    assert not any(scene in ("b1", "c1") for scene, _ in seen)
 
 
 def test_looking_again_keeps_the_shifts(data, monkeypatch):
-    (data / "label_errors.csv").write_text("scene,osm_id\n")
     remote = Remote(located)
     monkeypatch.setattr(cloud, "every_outline", lambda: "")
     monkeypatch.setattr(cloud, "place", remote)
