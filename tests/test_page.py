@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 from page import build
-from tanks import scoring
+from tanks import score, scoring
 from tanks.frame import Frame
 
 INSET = 1.5
@@ -111,6 +111,16 @@ def test_numbers_of_the_unseen_port_are_those_of_the_test_data():
 
     assert (last["test"]["images"], last["test"]["tanks"]) == (exam["images"]["used"], len(tanks))
     assert last["test"]["found"] == int(tanks["seen"].sum())
+    assert last["test"]["cut"] == round(build.limit(build.RUN), 3)
+    assert last["test"]["budget"] == build.WRONG_PER_100_KM2
+    places = places[places["role"] == "test"]
+    finds = build.finds(build.RUN, "test")
+    above = finds[finds["score"] > build.limit(build.RUN)]
+    wrong = sum(
+        len(score.match(visible[visible["scene"] == name], above[above["scene"] == name])[1])
+        for name in places["scene"]
+    )
+    assert last["test"]["wrong_per_100_km2"] == round(100 * wrong / places["area_km2"].sum(), 1)
     name = last["scene"]
     frame = pd.read_csv(build.DATA / "frames.csv", index_col="scene").loc[name]
     view = Frame(**frame[["lon", "lat", "bearing", "layover", "size", "pixel"]])
@@ -127,6 +137,9 @@ def test_numbers_of_the_unseen_port_are_those_of_the_test_data():
         & (y < build.LAST_SIZE)
     )
     taken = scoring.pairs(listed, found)
+    y, x = around.to_pixel(*view.to_world(found["row"].to_numpy(), found["col"].to_numpy()))
+    circles = (x > 0) & (x < build.LAST_SIZE) & (y > 0) & (y < build.LAST_SIZE)
+    assert len(last["found"]) == int(circles.sum())
     assert last["view"]["tanks"] == int(shown.sum())
     assert last["view"]["found"] == int((shown & (taken >= 0)).sum())
     assert last["view"]["wrong"] <= len(last["found"]) - last["view"]["found"]

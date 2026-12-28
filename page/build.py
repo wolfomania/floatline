@@ -266,9 +266,11 @@ def last_scene(run: str, name: str, frames: pd.DataFrame, test_opened: bool) -> 
 
         tanks = visible[visible["scene"] == name]
         last["view"] = view_result(tanks, found, judged_real(name), inside)
+        cut = limit(run)
         last["test"] = unseen_result(
-            finds(run, "test"), places[places["role"] == "test"], visible, limit(run)
+            finds(run, "test"), places[places["role"] == "test"], visible, cut
         )
+        last["test"] |= {"cut": round(cut, 3), "budget": WRONG_PER_100_KM2}
     (ASSETS / "last.json").write_text(json.dumps(last))
 
 
