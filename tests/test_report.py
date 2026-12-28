@@ -332,7 +332,7 @@ def test_each_half_of_a_run_is_one_training_curve():
 
 def test_every_new_recipe_has_its_own_reserved_colour():
     paint = list(pictures.RESERVED.values())
-    assert len(set(paint)) == len(paint) == 12
+    assert len(set(paint)) == len(paint) == 13
 
 
 def test_every_trained_run_states_the_label_version_it_was_trained_with():
@@ -528,3 +528,7 @@ def test_a_balanced_run_states_its_tiles_per_satellite():
 
 def test_balanced_has_a_reserved_colour():
     assert pictures.RESERVED["balanced"] == "#9aab00"
+
+
+def test_iceye_stage_has_a_reserved_colour():
+    assert pictures.RESERVED["iceye_stage"] == "#c400c4"

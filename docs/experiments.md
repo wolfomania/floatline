@@ -25,6 +25,7 @@ Held-out: both halves joined, 34 ICEYE training images, 1,082 counted tanks, % f
 | frozen | 1 | 74.9 | 80.2 | 84.5 | 81.0 | 77.9 | 96.5 |
 | large | 1 | 86.5 | 90.2 | 92.1 | 90.3 | 90.0 | 97.5 |
 | balanced | 3 | 85.0 (84.6-85.2) | 89.8 (89.4-90.1) | 92.3 (92.1-92.5) | 90.1 (89.7-90.3) | 88.1 (86.5-89.0) | 97.2 (97.0-97.3) |
+| iceye_stage | 3 | 85.1 (84.1-85.8) | 90.0 (89.0-90.7) | 92.6 (92.2-92.9) | 90.2 (89.6-90.9) | 84.1 (76.5-89.0) | 97.4 (97.2-97.5) |
 
 | run | what it is |
 | --- | --- |
@@ -41,6 +42,7 @@ Held-out: both halves joined, 34 ICEYE training images, 1,082 counted tanks, % f
 | frozen | base with the encoder weights frozen |
 | large | RF-DETR Large at 704 px instead of Medium at 576 px |
 | balanced | base with half of the training tiles from each satellite, the Umbra ones spread evenly over its ports |
+| iceye_stage | base_ibm of the same seed and half, trained further on ICEYE tiles only at learning rate 1e-5 |
 
 Each seed trains two models, one per half of the training ports (data/folds.csv), and each model is scored on the ports it did not see. Finds are kept from score 0.05; models are trained on NVIDIA T4 (Kaggle) unless the table of settings says otherwise. The ring search has no training and one run.
 
@@ -73,6 +75,10 @@ Difference to the base named in the row, percentage points, with the bootstrap i
 | balanced | 1 | base_ibm | -1.76 (-5.02 to 1.49) | -1.76 (-3.38 to 0.39) | -0.92 (-2.29 to 0.86) | -1.33 (-3.03 to 0.49) |
 | balanced | 2 | base_ibm | -0.09 (-3.98 to 3.67) | +0.65 (-3.04 to 2.81) | -0.28 (-2.68 to 1.57) | +0.03 (-2.99 to 2.28) |
 | balanced | mean of 3 seeds | base_ibm | -1.05 (-3.29 to 1.41) | -0.71 (-2.50 to 0.67) | -0.62 (-1.83 to 0.41) | -0.73 (-2.33 to 0.50) |
+| iceye_stage | 0 | base_ibm | -0.74 (-3.29 to 0.63) | -0.92 (-2.09 to 0.18) | -0.92 (-2.80 to -0.11) | -0.98 (-2.18 to -0.23) |
+| iceye_stage | 1 | base_ibm | -1.02 (-2.19 to 1.19) | -0.46 (-1.53 to 1.41) | -0.09 (-0.55 to 1.05) | -0.20 (-0.88 to 0.86) |
+| iceye_stage | 2 | base_ibm | -1.11 (-2.87 to 0.31) | -0.37 (-1.74 to 1.14) | +0.09 (-1.51 to 0.83) | -0.57 (-1.68 to 0.70) |
+| iceye_stage | mean of 3 seeds | base_ibm | -0.96 (-1.99 to 0.21) | -0.59 (-1.19 to 0.13) | -0.31 (-1.34 to 0.25) | -0.58 (-1.14 to 0.05) |
 
 Settings per model. flip has no training of its own; the search minutes of base cover both searches. mean_of_three has no training of its own and searches each image with 3 models. mean_of_three_ibm has no training of its own and searches each image with 3 models. Minutes of base_ibm are of 2 of its 6 models. Minutes of speckle are of 1 of its 6 models. Minutes of scale are of 2 of its 6 models. Minutes of empty are of 2 of its 6 models.
 
@@ -92,6 +98,7 @@ Settings per model. flip has no training of its own; the search minutes of base 
 | frozen | plain | 46 | 17 | 7787, 8072 | 43421, 43747 | 29.6-31.2 | 6.4-7.6 | NVIDIA A10G (Modal) | bf16 | 16 | 1 |
 | large | plain | 46 | 17 | 7787, 8072 | 43421, 43747 | 29.0-34.0 | 9.7-11.0 | NVIDIA L4 (IBM) | bf16 | 8 | 2 |
 | balanced | plain | 46 | 17 | 7787, 8072 (ICEYE 3894, 4036; Umbra 3893, 4036) | 32499, 32480, 33084, 32196, 32666, 32292 | - | - | NVIDIA L4 (IBM) | bf16 | 16 | 1 |
+| iceye_stage | plain | 17 | 17 | 1096, 1381 | 2948, 3274 | - | - | NVIDIA L4 (IBM) | bf16 | 16 | 1 |
 
 ![training held out](training_held_out.png)
 Loss and validation mAP50-95 per epoch of each model; the dot is the best epoch.
@@ -109,6 +116,7 @@ Validation boxes differ between the training labels: map + missing tanks 901, ma
 | frozen | 10.0 | 7.5 | 9/10, 9/10 | 0.40 (0.40-0.40) | 0.40 (0.39-0.40) |
 | large | 8.8 | 6.7 | 2/5, 1/4 | 0.41 (0.40-0.41) | 0.40 (0.40-0.40) |
 | balanced | 9.0 | 6.8 | 1/4, 2/5, 1/4, 1/4, 1/4, 1/4 | 0.41 (0.41-0.42) | 0.39 (0.37-0.41) |
+| iceye_stage | 7.3 | 6.8 | 1/4, 2/5, 2/5, 2/4, 1/4, 3/6 | 0.42 (0.41-0.43) | 0.41 (0.40-0.42) |
 
 ## Runs trained on all training ports
 Runs were trained with labels version 1 and are scored with labels version 2 (commit acef542, 28 December 2026). The numbers of these runs cannot be compared with the held-out ones.
