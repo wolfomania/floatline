@@ -4,8 +4,10 @@ import pytest
 from tanks import folds
 
 
-def scene(name, port, satellite="ICEYE", role="train"):
-    return {"scene": name, "port": port, "satellite": satellite, "role": role}
+def scene(name, port, satellite="ICEYE", role="train", east_km=None):
+    lon = ord(port) * 1.0 if east_km is None else east_km / 111.2
+    box = {"west": lon, "east": lon, "south": 0.0, "north": 0.0}
+    return {"scene": name, "port": port, "satellite": satellite, "role": role, **box}
 
 
 SCENES = [
@@ -60,6 +62,15 @@ def test_a_fold_keeps_each_port_together(index):
     assert chosen["valid"] == ["t1"]
     assert "u1" in chosen["train"]
     assert set(chosen["train"]) == {"a1", "a2", "b1", "c1", "d1", "u1"} - hidden
+
+
+def test_a_fold_drops_an_image_close_to_a_held_out_port_under_another_name():
+    near = scene("n1", "N", "Umbra", east_km=ord("A") * 111.2 + 10)
+    places = pd.concat([PLACES, pd.DataFrame({"scene": ["n1"], "area_km2": [25.0]})])
+    frozen = pd.DataFrame({"port": ["A", "B", "C", "D"], "fold": [0, 1, 1, 1]})
+    held_out, _ = folds.fold([*SCENES, near], VISIBLE, places, 0, frozen=frozen)
+    other, _ = folds.fold([*SCENES, near], VISIBLE, places, 1, frozen=frozen)
+    assert "n1" not in held_out["train"] and "n1" in other["train"]
 
 
 def test_every_port_is_held_out_once():

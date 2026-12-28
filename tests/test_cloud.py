@@ -7,14 +7,14 @@ import pytest
 import cloud
 from tanks import finder
 
-SCENES = """scene,port,satellite,role
-a1,A,ICEYE,train
-a2,A,Umbra,train
-b1,B,ICEYE,train
-c1,C,ICEYE,train
-t1,T,ICEYE,tune
-x1,X,ICEYE,test
-x2,X,ICEYE,test
+SCENES = """scene,port,satellite,role,west,south,east,north
+a1,A,ICEYE,train,65,0,65,0
+a2,A,Umbra,train,65,0,65,0
+b1,B,ICEYE,train,66,0,66,0
+c1,C,ICEYE,train,67,0,67,0
+t1,T,ICEYE,tune,84,0,84,0
+x1,X,ICEYE,test,88,0,88,0
+x2,X,ICEYE,test,88,0,88,0
 """
 PLACES = """scene,port,role,area_km2,up,side,strength
 a1,A,train,25,0,0,0.9

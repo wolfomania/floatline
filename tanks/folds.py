@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 
 from tanks import dataset, finder
+from tanks.ports import MIN_GAP_KM, distance_km
 
 SPLIT = "ICEYE"
 BALANCED = ["tanks", "ports", "area_km2"]
@@ -66,6 +67,15 @@ def freeze(scenes: list[dict], visible: pd.DataFrame, places: pd.DataFrame, path
     table(scenes, visible, places)[FROZEN].to_csv(path, index=False)
 
 
+def centre(scene: dict) -> tuple[float, float]:
+    lon = (float(scene["west"]) + float(scene["east"])) / 2
+    return lon, (float(scene["south"]) + float(scene["north"])) / 2
+
+
+def apart(scene: dict, others: list[tuple[float, float]]) -> bool:
+    return all(distance_km(*centre(scene), *other) >= MIN_GAP_KM for other in others)
+
+
 def fold(
     scenes: list[dict],
     visible: pd.DataFrame,
@@ -84,5 +94,12 @@ def fold(
         halves = frozen
     held = halves.loc[halves["fold"] == index, "port"].tolist()
     placed = dataset.usable(scenes, places.to_dict("records"))
-    kept = [s for s in placed if not (s["role"] == "train" and s["port"] in held)]
+    hidden = [
+        centre(s)
+        for s in scenes
+        if s["role"] == "train" and s["satellite"] == SPLIT and s["port"] in held
+    ]
+    kept = [
+        s for s in placed if s["role"] != "train" or (s["port"] not in held and apart(s, hidden))
+    ]
     return finder.choose(kept, list(satellites)), held
