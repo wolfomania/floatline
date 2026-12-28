@@ -18,6 +18,7 @@ Held-out: both halves joined, 34 ICEYE training images, 1,082 counted tanks, % f
 | speckle | 1 | 76.5 | 89.4 | 93.3 | 89.3 | 82.5 | 97.0 |
 | scale | 1 | 79.4 | 89.2 | 92.1 | 88.9 | 90.5 | 98.1 |
 | map_only | 1 | 77.0 | 88.6 | 92.2 | 88.7 | 81.7 | 96.2 |
+| empty | 1 | 78.6 | 88.2 | 91.6 | 88.0 | 88.5 | 97.9 |
 | frozen | 1 | 67.5 | 78.3 | 83.5 | 78.6 | 77.9 | 96.5 |
 
 | run | what it is |
@@ -30,6 +31,7 @@ Held-out: both halves joined, 34 ICEYE training images, 1,082 counted tanks, % f
 | speckle | base with speckle noise on training tiles, probability 0.5 |
 | scale | base with multi-scale training and scale jitter |
 | map_only | base with labels from the map only, without the missing tanks |
+| empty | base with more training tiles without tanks |
 | frozen | base with the encoder weights frozen |
 
 Each seed trains two models, one per half of the training ports (data/folds.csv), and each model is scored on the ports it did not see. Finds are kept from score 0.05; models are trained on NVIDIA T4 (Kaggle) unless the table of settings says otherwise. The ring search has no training and one run.
@@ -45,6 +47,7 @@ Difference to the base named in the row, percentage points, with the bootstrap i
 | speckle | 0 | base | -3.97 (-6.39 to 1.74) | -0.18 (-3.03 to 1.67) | +0.65 (-0.77 to 1.58) | -0.27 (-2.23 to 1.25) |
 | scale | 0 | base | -1.11 (-3.45 to 6.88) | -0.37 (-4.34 to 1.98) | -0.55 (-2.63 to 0.95) | -0.74 (-2.95 to 1.29) |
 | map_only | 0 | base | -3.51 (-5.94 to 9.35) | -0.92 (-4.34 to 0.92) | -0.37 (-2.28 to 0.63) | -0.90 (-2.97 to 0.56) |
+| empty | 0 | base_ibm | +4.99 (-3.51 to 17.32) | -0.55 (-3.44 to 2.28) | -1.20 (-2.72 to 0.00) | -0.65 (-2.82 to 2.80) |
 | frozen | 0 | base | -13.03 (-17.88 to 1.51) | -11.28 (-14.86 to -5.19) | -9.15 (-13.41 to -3.82) | -10.97 (-14.19 to -4.98) |
 
 Settings per model. flip has no training of its own; the search minutes of base cover both searches. mean_of_three has no training of its own and searches each image with 3 models. Minutes of base_ibm are of 2 of its 6 models. Minutes of speckle are of 1 of its 2 models.
@@ -58,6 +61,7 @@ Settings per model. flip has no training of its own; the search minutes of base 
 | speckle | plain | 46 | 17 | 7787, 8072 | 43421, 43747 | 70.3 | 12.3 | NVIDIA T4 (Colab), NVIDIA T4 (Kaggle) | fp16 | 16 | 1 |
 | scale | plain | 46 | 17 | 7787, 8072 | 43421, 43747 | 61.0-72.0 | 15.0 | NVIDIA T4 (Kaggle) | fp16 | 8 | 2 |
 | map_only | plain | 46 | 17 | 7005, 7393 | 40815, 41288 | 49.0-81.3 | 12.3-16.0 | NVIDIA T4 (Kaggle) | fp16 | 16 | 1 |
+| empty | plain | 46 | 17 | 10386, 10764 | 43421, 43747 | 32.7-38.7 | 6.7-7.0 | NVIDIA L4 (IBM) | bf16 | 16 | 1 |
 | frozen | plain | 46 | 17 | 7787, 8072 | 43421, 43747 | 29.6-31.2 | 6.4-7.6 | NVIDIA A10G (Modal) | bf16 | 16 | 1 |
 
 ![training held out](training_held_out.png)
@@ -72,6 +76,7 @@ Validation boxes differ between the training labels: map + missing tanks 901, ma
 | speckle | 8.8 | 6.3 | 2/5, 3/6 | 0.41 (0.41-0.41) | 0.40 (0.40-0.40) |
 | scale | 9.2 | 7.0 | 2/5, 3/6 | 0.40 (0.39-0.41) | 0.40 (0.39-0.41) |
 | map_only | 9.0 | 6.1 | 5/8, 2/5 | 0.31 (0.30-0.32) | 0.29 (0.27-0.30) |
+| empty | 8.8 | 6.6 | 2/5, 1/4 | 0.40 (0.40-0.40) | 0.39 (0.38-0.39) |
 | frozen | 10.0 | 7.5 | 9/10, 9/10 | 0.40 (0.40-0.40) | 0.40 (0.39-0.40) |
 
 ## Runs trained on all training ports
