@@ -558,21 +558,21 @@ def draw_wrong(folder: Path, scenes: pd.DataFrame, wrong: pd.DataFrame, path: Pa
     grid(cells, 4, path)
 
 
-def draw(folder: Path, out: Path = ROOT / "docs") -> None:
+def draw(folder: Path, out: Path = ROOT / "docs" / "images" / "data") -> None:
     data = load()
     tanks = tank_table(data)
     images = image_table(folder, data["scenes"])
     places, finds = held_out(data)
     outcome, wrong, limits = outcomes(places, data["visible"], finds)
     found = outcome.merge(tanks, on=["scene", "osm_id"], how="left")
-    draw_balance(tanks, images, views_per_tank(folder, tanks), out / "data_balance.png")
-    draw_sizes(tanks, out / "data_sizes.png")
-    draw_imaging(data["scenes"], images, out / "data_imaging.png")
-    draw_tiles(folder, images, out / "data_tiles.webp")
-    draw_toned(folder, images, out / "data_toned.webp")
-    draw_found(found, out / "data_found.png")
-    draw_missed(folder, found, out / "data_missed.webp")
-    draw_wrong(folder, data["scenes"], wrong, out / "data_wrong.webp")
+    draw_balance(tanks, images, views_per_tank(folder, tanks), out / "balance.png")
+    draw_sizes(tanks, out / "sizes.png")
+    draw_imaging(data["scenes"], images, out / "imaging.png")
+    draw_tiles(folder, images, out / "tiles.webp")
+    draw_toned(folder, images, out / "toned.webp")
+    draw_found(found, out / "found.png")
+    draw_missed(folder, found, out / "missed.webp")
+    draw_wrong(folder, data["scenes"], wrong, out / "wrong.webp")
     print_radiometry(images)
     print_outliers(tanks, images, data["scenes"], wrong, limits[50])
 

@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from tanks import exam, figures, pictures
-from tanks.markdown import table
+from tanks.markdown import IMAGES, table
 from tanks.scoring import CURVE_BUDGETS
 
 FINDER_NAME = "average of three"
@@ -162,7 +162,7 @@ def section(path: Path | None = None) -> list[str]:
         "Share of tanks found on unseen ports against allowed wrong boxes, log scale. Per port: "
         "after the label check, before the judgement."
     )
-    parts = ["## Test on unseen ports", f"![test]({PICTURE})\n{caption}", images(result)]
+    parts = ["## Test on unseen ports", f"![test]({IMAGES}/{PICTURE})\n{caption}", images(result)]
     parts += readers(result)
     for stage in stages(result):
         parts += [f"### Found {STAGES[stage]}", methods(result, stage)]

@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 from tanks import compare, dataset, score
-from tanks.markdown import spread, table
+from tanks.markdown import picture, spread, table
 from tanks.scoring import (
     BOXES,
     BUDGETS,
@@ -262,7 +262,7 @@ def results(records: list[dict]) -> list[str]:
         "recipe in colour against the base in its title; thick line the mean over seeds, thin "
         "lines the seeds."
     )
-    parts = [f"![held out](held_out.png)\n{caption}", lead, table(header, rows)]
+    parts = [picture("held_out", caption), lead, table(header, rows)]
     parts += [recipe_table(scored), shared(scored)]
     if gains:
         note = (

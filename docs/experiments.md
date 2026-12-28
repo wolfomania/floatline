@@ -5,7 +5,7 @@ Detector runs, scored on training ports left out of training and, for the runs t
 ## Held-out training ports
 Held-out numbers are scored with labels version 3 (commit f6cf8a4). Version 3 adds 740 tanks on the ICEYE training images to version 2 and strikes one outline; none of the added tanks is counted, so a box on one of them counts neither as found nor as wrong. They come from boxes of mean_of_three and mean_of_three_ibm that a vision-language model accepts in two separate runs, so a find of another model on a tank that nobody listed still counts as wrong. The models were trained with version 2.
 
-![held out](held_out.png)
+![held out](images/experiments/held_out.png)
 Share of held-out tanks found against allowed wrong boxes, log scale. Each panel: one recipe in colour against the base in its title; thick line the mean over seeds, thin lines the seeds.
 
 Held-out: both halves joined, 34 ICEYE training images, 1,082 counted tanks, % found at 20, 50 and 100 wrong boxes per 100 km². Tianjin and Europoort (the two Rotterdam images): the mean of the two half models.
@@ -100,7 +100,7 @@ Settings per model. flip has no training of its own; the search minutes of base 
 | balanced | plain | 46 | 17 | 7787, 8072 (ICEYE 3894, 4036; Umbra 3893, 4036) | 32499, 32480, 33084, 32196, 32666, 32292 | - | - | NVIDIA L4 (IBM) | bf16 | 16 | 1 |
 | iceye_stage | plain | 17 | 17 | 1096, 1381 | 2948, 3274 | - | - | NVIDIA L4 (IBM) | bf16 | 16 | 1 |
 
-![training held out](training_held_out.png)
+![training held out](images/experiments/training_held_out.png)
 Loss and validation mAP50-95 per epoch of each model; the dot is the best epoch.
 
 Validation boxes differ between the training labels: map + missing tanks 901, map 513.
@@ -121,7 +121,7 @@ Validation boxes differ between the training labels: map + missing tanks 901, ma
 ## Runs trained on all training ports
 Runs were trained with labels version 1 and are scored with labels version 2 (commit acef542, 28 December 2026). The numbers of these runs cannot be compared with the held-out ones.
 
-![found](found.png)
+![found](images/experiments/found.png)
 Share of mapped tanks found against allowed wrong boxes, log scale.
 
 ### Tianjin: 168 tanks, 24.99 km²
@@ -159,11 +159,11 @@ Found 20-100, mean over seeds. Version 1 is commit d4f0ff5 with 3 Rotterdam imag
 | iceye_umbra_more_labels | 84.9 | 87.4 | 91.6 | 97.4 |
 | iceye_umbra_more_labels_speckle | 88.9 | 91.8 | 91.9 | 97.8 |
 
-![precision recall](precision_recall.png)
+![precision recall](images/experiments/precision_recall.png)
 Best precision at that recall or higher, over the full development images.
 
 ### By tank diameter and box position
-![by diameter](by_diameter.png)
+![by diameter](images/experiments/by_diameter.png)
 Share found at 100 wrong boxes per 100 km², Tianjin and Rotterdam pooled.
 
 | run | 20-30 m (137 tanks) | 30-50 m (110 tanks) | over 50 m (206 tanks) | centre distance, m | diameter error, m |
@@ -193,7 +193,7 @@ A cell with several values lists them in run order, seed 0 first.
 Tiles and boxes of seed 0 of iceye, iceye_low_rate, iceye_umbra do not count the Tromso image.
 
 ## Training
-![training](training.png)
+![training](images/experiments/training.png)
 Loss and validation mAP50-95 per epoch; the dot is the best epoch.
 
 Validation boxes differ between the training labels: map 534, map + missing tanks 803.
@@ -207,7 +207,7 @@ Validation boxes differ between the training labels: map 534, map + missing tank
 | iceye_umbra_more_labels | 9.0 | 6.9 | 2/5, 1/4, 1/4 | 0.37 (0.36-0.38) | 0.34 (0.33-0.36) |
 | iceye_umbra_more_labels_speckle | 9.0 | 7.1 | 1/4 | 0.37 | 0.34 |
 
-![seen unseen](seen_unseen.png)
+![seen unseen](images/experiments/seen_unseen.png)
 Seed 0 of iceye_umbra: training ports in colour, development ports in grey, images in brackets, each group at its own cut-off.
 
 Training ports are the training images with saved boxes for the run, one seed. iceye_umbra: its boxes on training images were one source of data/unmapped.csv.
@@ -220,14 +220,14 @@ Training ports are the training images with saved boxes for the run, one seed. i
 | iceye_umbra | Rotterdam | 2 | 285 | 98.6 | 99.3 | 97.9 | 97.2 |
 
 ## Examples
-![examples tianjin](examples_tianjin.png)
+![examples tianjin](images/experiments/examples_tianjin.png)
 iceye_umbra_more_labels at 100 wrong boxes per 100 km², the 1 km window with the most mapped tanks (100 m steps, first on a tie), image of 2025-11-09: ICEYE Open Data, CC BY 4.0; tank outlines © OpenStreetMap contributors. Not counted: tanks missing from the map or rejected by the label check, under 20 m wide or for water.
 
-![examples rotterdam](examples_rotterdam.png)
+![examples rotterdam](images/experiments/examples_rotterdam.png)
 iceye_umbra_more_labels at 100 wrong boxes per 100 km², the 1 km window with the most mapped tanks (100 m steps, first on a tie), image of 2024-09-04: ICEYE Open Data, CC BY 4.0; tank outlines © OpenStreetMap contributors. Not counted: tanks missing from the map or rejected by the label check, under 20 m wide or for water.
 
 ## Roof type
-![roof type](roof_type.png)
+![roof type](images/experiments/roof_type.png)
 Shares are in % of readings, lines are 95% intervals over tanks, and Europoort uses the thresholds of 3% wrong on Botlek.
 
 | model | Botlek recognised at 3% | Europoort recognised | Europoort fixed roofs wrong | Europoort AUC |

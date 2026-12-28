@@ -14,7 +14,7 @@ from PIL import Image
 from rasterio.windows import Window
 
 from tanks import compare, dataset, exam_report, held, pictures, score
-from tanks.markdown import mean, spread, table
+from tanks.markdown import IMAGES, mean, picture, spread, table
 from tanks.render import PIXEL
 from tanks.scoring import (
     BOXES,
@@ -39,6 +39,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RECORDS = ROOT / "experiments"
 DOCS = ROOT / "docs"
 PAGE = DOCS / "experiments.md"
+PICTURES = DOCS / IMAGES
 EXAMPLES = RECORDS / "examples.csv"
 ROOF = RECORDS / "roof_type" / "results.json"
 ROOF_RATE = "3%"
@@ -126,7 +127,7 @@ def example_boxes(places, visible, record: dict, scenes: Path) -> pd.DataFrame:
         boxes[BOXES] *= CROP_PIXELS / size
         inside = (boxes["right"] > 0) & (boxes["left"] < CROP_PIXELS)
         inside &= (boxes["bottom"] > 0) & (boxes["top"] < CROP_PIXELS)
-        cut_crop(scenes / f"{scene}.tif", top, left, size, DOCS / f"crop_{port}.jpg")
+        cut_crop(scenes / f"{scene}.tif", top, left, size, PICTURES / f"crop_{port}.jpg")
         tables.append(boxes[inside].round(1).assign(port=port, scene=scene, run=record["run"]))
     return pd.concat(tables, ignore_index=True)
 
@@ -192,7 +193,7 @@ def score_records(scenes: Path):
         example = record if record["run"] == EXAMPLE_RUN else example
         print(record["run"])
     if example and scenes.is_dir():
-        DOCS.mkdir(exist_ok=True)
+        PICTURES.mkdir(parents=True, exist_ok=True)
         example_boxes(places, visible, example, scenes).to_csv(EXAMPLES, index=False)
 
 
@@ -508,10 +509,6 @@ HELD_BENCHMARKS = [
 ]
 
 
-def picture(name: str, caption: str) -> str:
-    return f"![{name.replace('_', ' ')}]({name}.png)\n{caption}"
-
-
 def seen_pictures(records: list[dict]) -> list[str]:
     runs = [r["run"] for r in records if r.get("scores", {}).get("training_ports")]
     if not runs:
@@ -645,40 +642,40 @@ def render(records: list[dict]) -> str:
 def draw_held(records: list[dict]):
     if not records:
         return
-    pictures.held_out(records, CURVE_BUDGETS, DOCS / "held_out.png")
+    pictures.held_out(records, CURVE_BUDGETS, PICTURES / "held_out.png")
     models = held.models(records)
     histories = {model["run"]: history(model) for model in models}
     if histories:
-        pictures.training(models, histories, DOCS / "training_held_out.png")
+        pictures.training(models, histories, PICTURES / "training_held_out.png")
 
 
 def draw(records: list[dict]):
-    DOCS.mkdir(exist_ok=True)
-    exam_report.draw(DOCS)
+    PICTURES.mkdir(parents=True, exist_ok=True)
+    exam_report.draw(PICTURES)
     draw_held([record for record in records if record.get("halves")])
     records = [record for record in records if not record.get("halves")]
     trained = [r for r in records if r["satellites"]]
     histories = {r["run"]: history(r) for r in trained}
     histories = {run: epochs for run, epochs in histories.items() if epochs is not None}
-    pictures.training(records, histories, DOCS / "training.png")
-    pictures.found(records, CURVE_BUDGETS, DOCS / "found.png")
-    pictures.precision_recall(records, DOCS / "precision_recall.png")
-    pictures.by_diameter(records, DOCS / "by_diameter.png")
+    pictures.training(records, histories, PICTURES / "training.png")
+    pictures.found(records, CURVE_BUDGETS, PICTURES / "found.png")
+    pictures.precision_recall(records, PICTURES / "precision_recall.png")
+    pictures.by_diameter(records, PICTURES / "by_diameter.png")
     paint = pictures.colours(records)
     for name, members in pictures.groups(records):
         members = [m for m in members if m.get("scores", {}).get("training_ports")]
         if members:
             colour = paint[members[0]["run"]]
-            pictures.seen_unseen(members, name, colour, DOCS / "seen_unseen.png")
+            pictures.seen_unseen(members, name, colour, PICTURES / "seen_unseen.png")
             break
     roof = read_roof()
     if roof:
-        pictures.roof_type(roof, ROOF_RATE, DOCS / "roof_type.png")
+        pictures.roof_type(roof, ROOF_RATE, PICTURES / "roof_type.png")
     if EXAMPLES.exists():
         for port, rows in pd.read_csv(EXAMPLES).groupby("port", sort=False):
             title = f"Found, missed and wrong boxes, {port.title()}"
-            crop = DOCS / f"crop_{port}.jpg"
-            pictures.examples(crop, rows, title, DOCS / f"examples_{port}.png")
+            crop = PICTURES / f"crop_{port}.jpg"
+            pictures.examples(crop, rows, title, PICTURES / f"examples_{port}.png")
 
 
 def main():
@@ -691,7 +688,7 @@ def main():
     if options.score:
         score_records(options.scenes)
     records = read_records()
-    DOCS.mkdir(exist_ok=True)
+    PICTURES.mkdir(parents=True, exist_ok=True)
     draw(records)
     PAGE.write_text(render(records))
 

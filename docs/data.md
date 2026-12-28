@@ -37,11 +37,11 @@ None of the added tanks is counted. A box on one of them counts neither as found
 
 `data/duplicates.csv` lists 18 outlines that repeat another outline. They are left out of the training boxes and the score still uses them as before, so some counted tanks may be listed twice. One Antwerp outline, `w458106118`, was rejected in all three views that were checked. It is struck in its 10 images.
 
-![tanks, boxes and repeats by port](data_balance.png)
+![tanks, boxes and repeats by port](images/data/balance.png)
 
 Antwerp holds 3,678 counted tanks, 49% of the training total, and 26,583 boxes. Hamburg has 8,948 boxes and Jebel Ali 4,875. Four ICEYE ports have no counted tank.
 
-![diameters](data_sizes.png)
+![diameters](images/data/sizes.png)
 
 Of the labelled boxes, 45% (ICEYE) and 61% (Umbra) are under 20 m, so they train the model but are not counted. Of the counted tanks, 36% (ICEYE) and 45% (Umbra) are under 30 m. The narrowest 1% of boxes are 16 px wide or less.
 
@@ -53,7 +53,7 @@ Of the labelled boxes, 45% (ICEYE) and 61% (Umbra) are under 20 m, so they train
 
 The incidence angle follows from the ground shift per metre of height in `data/frames.csv`. It sets how far the top of a tank leans towards the satellite, which is always at the top of the image. Only 28 counted ICEYE tanks are above 35°, against 3,364 Umbra ones.
 
-![incidence and grey levels](data_imaging.png)
+![incidence and grey levels](images/data/imaging.png)
 
 Umbra images have more contrast and more grain than ICEYE images. The pixels are log amplitude in one byte, where one grey level is about 0.21 dB. Each value below is taken per training image from about 60 evenly spaced tiles, without the pixels that hold no data, and is the median over images.
 
@@ -68,7 +68,7 @@ Umbra images have more contrast and more grain than ICEYE images. The pixels are
 
 The patch spread is the 10th percentile of the standard deviation and measures grain. It uses only patches without a pixel at the lowest level, which 29 ICEYE and 5 Umbra images have enough of. With those pixels allowed, all images count and the values are 12.0 and 30.7. Across ICEYE images the median level runs from 74 to 107.
 
-![one tile per satellite and mode](data_tiles.webp)
+![one tile per satellite and mode](images/data/tiles.webp)
 
 A third of the tiles hold no tank. A tile holds 2.7 boxes on average for ICEYE and 6.0 for Umbra, at most 84. A tile edge cuts 20% and 16% of the boxes. Seven counted tanks are in no tile.
 
@@ -89,17 +89,17 @@ The finds are the average of three base seeds on the ICEYE ports each model did 
 
 Three images hold 66 of the 78 tanks missed at 50: Los Angeles 37, Mailiao 19 and Chittagong 10. Their share of all misses is 79% at 20 and 86% at 100. Of the 78 missed tanks, 25 have no box at any score from 0.05 and 53 have a box below the cut-off.
 
-![found share by size, cover and gap](data_found.png)
+![found share by size, cover and gap](images/data/found.png)
 
 Covered and crowded tanks are found less often. A tank with over half of its footprint under the box of a tank farther from the satellite is found in 82% of cases at 50, against 94% for the rest (72 tanks). Of the 5 ports with at least 5 tanks in both groups, 3 show a lower share and none a higher one. Below 8 m from the next tank the share is 83% against 95% (233 tanks), lower in 4 of 8 ports and higher in 1. Both gaps also show at 20 and 100.
 
 Size alone is less clear. At 50, tanks of 20-25 m are found in 88% of cases. Within a port, tanks under 30 m do worse than larger ones in 4 of 11 ports and better in 2. At 20 they are worse in 4 and better in 3. Imaging mode cannot be separated from the port, since the misses of SLEA are mostly Los Angeles and those of SLP3L mostly Mailiao. Incidence, tank contrast, image brightness and tile edges show no pattern across ports. Of 58 ICEYE tanks seen in two or more images, 57 are found every time and one only in some.
 
-![missed tanks](data_missed.webp)
+![missed tanks](images/data/missed.webp)
 
 The reasons under the pictures come from a vision-language model, in one reading that was not blind, with no second run. The reading covered the 100 tanks missed with labels version 2, and all 78 tanks missed now are among them. It gave a reason for 96: 41 are covered or crossed by pipe racks, structures, clutter or neighbours, 27 give a faint echo, 13 have a doubtful outline, 9 have an unusual dotted roof and 6 show no reason ([`experiments/data_page/reasons.json`](../experiments/data_page/reasons.json)).
 
-![strongest wrong boxes in Los Angeles](data_wrong.webp)
+![strongest wrong boxes in Los Angeles](images/data/wrong.webp)
 
 At 50 there are 1,833 wrong boxes. Los Angeles holds 343, Semarang 203 and Norman Wells 202. Tanks are probably still missing from the list, so some of these boxes may be real tanks.
 
@@ -118,7 +118,7 @@ There are few odd tanks and images, and they sit in a handful of ports.
 
 Over the six base models the training loss falls from about 8.8 to between 6.2 and 6.8. The validation score (mAP50-95 on Tianjin) is best in epoch 1 to 3 and ends 0.004 to 0.028 below its best. The panel `base` shows both.
 
-![loss and validation score per epoch](training_held_out.png)
+![loss and validation score per epoch](images/experiments/training_held_out.png)
 
 These measures are in place:
 
@@ -156,4 +156,4 @@ The option `umbra_slope` changes grey levels only. With the value 0.6 it brings 
 
 The patch spread after the change comes from 16 Umbra images, so it does not compare the same images as before. With all images it goes from 30.7 to 21.0. The share of pixels at the lowest level stays at 19%.
 
-![an ICEYE tile, an Umbra tile and the Umbra tile with umbra_slope 0.6](data_toned.webp)
+![an ICEYE tile, an Umbra tile and the Umbra tile with umbra_slope 0.6](images/data/toned.webp)

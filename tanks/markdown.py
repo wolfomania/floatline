@@ -2,9 +2,15 @@
 
 import numpy as np
 
+IMAGES = "images/experiments"
+
 
 def show(value) -> str:
     return "-" if value is None or value == "" else str(value)
+
+
+def picture(name: str, caption: str) -> str:
+    return f"![{name.replace('_', ' ')}]({IMAGES}/{name}.png)\n{caption}"
 
 
 def table(header: list[str], rows: list[list]) -> str:
