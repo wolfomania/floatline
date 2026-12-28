@@ -332,7 +332,7 @@ def test_each_half_of_a_run_is_one_training_curve():
 
 def test_every_new_recipe_has_its_own_reserved_colour():
     paint = list(pictures.RESERVED.values())
-    assert len(set(paint)) == len(paint) == 17
+    assert len(set(paint)) == len(paint) == 19
 
 
 def held_run(name: str, group: str, version: int) -> dict:
@@ -554,3 +554,24 @@ def test_balanced_has_a_reserved_colour():
 
 def test_iceye_stage_has_a_reserved_colour():
     assert pictures.RESERVED["iceye_stage"] == "#c400c4"
+
+
+def test_the_final_runs_are_the_weights_of_the_choice():
+    choice = json.loads((report.RECORDS / "final" / "choice.json").read_text())
+    records = {record["run"]: record for record in report.read_records()}
+
+    members = [records[name] for name in ("final", "final_seed_1", "final_seed_2")]
+
+    weights = choice["weights"].values()
+    assert [m["settings"]["seed"] for m in members] == [w["seed"] for w in weights]
+    assert [m["weights_sha256"] for m in members] == [w["sha256"] for w in weights]
+    assert {m["training_images"] for m in members} == {choice["training"]["images"]}
+    assert records["final_mean_of_three"]["weights_of"] == "final, final_seed_1, final_seed_2"
+
+
+def test_an_average_of_full_runs_states_how_many_models_it_combines():
+    page = report.render(report.read_records())
+
+    below = page.split("## Runs trained on all training ports")[1]
+
+    assert "| final_mean_of_three | 3 combined |" in below

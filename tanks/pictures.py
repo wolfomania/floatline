@@ -46,6 +46,8 @@ RESERVED = {
     "mean_of_three_relabel": "#006d77",
     "more_ports": "#3d2b8e",
     "toned": "#5b6b73",
+    "final": "#b3001b",
+    "final_mean_of_three": "#14365c",
 }
 OUTCOMES = ("seed", "epochs_run", "best_epoch")
 REFERENCE = "base"

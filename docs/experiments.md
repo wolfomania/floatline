@@ -147,7 +147,7 @@ Validation boxes differ between the training labels: map + missing tanks (versio
 | toned | 8.9 | 6.6 | 2/5, 2/4, 1/4, 5/8, 1/4, 3/5 | 0.41 (0.41-0.42) | 0.40 (0.39-0.41) |
 
 ## Runs trained on all training ports
-Runs were trained with labels version 1 and are scored with labels version 2 (commit acef542, 28 December 2026). The numbers of these runs cannot be compared with the held-out ones.
+Runs are scored with labels version 2 (commit acef542, 28 December 2026). The numbers of these runs cannot be compared with the held-out ones.
 
 ![found](images/experiments/found.png)
 Share of mapped tanks found against allowed wrong boxes, log scale.
@@ -162,6 +162,8 @@ Share of mapped tanks found against allowed wrong boxes, log scale.
 | iceye_more_labels | 1 | 61.3 | 78.0 | 78.6 | 75.9 | 89.7 | 69.3 | 87.5 |
 | iceye_umbra_more_labels | 3 | 78.2 (72.6-82.1) | 87.7 (83.3-91.7) | 91.5 (91.1-92.3) | 87.4 (84.6-89.7) | 94.7 (93.4-95.8) | 77.0 (69.7-80.7) | 93.6 (92.3-94.6) |
 | iceye_umbra_more_labels_speckle | 1 | 80.4 | 92.9 | 94.6 | 91.8 | 95.8 | 82.2 | 96.4 |
+| final | 3 | 80.0 (75.6-86.3) | 85.9 (80.4-92.3) | 89.1 (84.5-94.6) | 86.1 (80.5-92.6) | 95.0 (93.4-96.8) | 73.2 (71.3-75.5) | 94.9 (93.5-97.6) |
+| final_mean_of_three | 3 combined | 83.3 | 88.7 | 91.7 | 88.5 | 95.7 | 73.0 | 96.4 |
 
 ### Rotterdam: 285 tanks, 50.0 km²
 | run | seeds | found 20 | found 50 | found 100 | found 20-100 | AP | precision 0.5 | recall 0.5 |
@@ -173,6 +175,8 @@ Share of mapped tanks found against allowed wrong boxes, log scale.
 | iceye_more_labels | 1 | 93.3 | 93.3 | 95.8 | 94.2 | 97.3 | 89.7 | 94.4 |
 | iceye_umbra_more_labels | 3 | 96.6 (96.1-96.8) | 97.4 (97.2-97.5) | 97.6 (97.5-97.9) | 97.4 (97.3-97.5) | 98.7 (98.6-98.7) | 95.6 (94.9-96.8) | 96.7 (96.5-97.2) |
 | iceye_umbra_more_labels_speckle | 1 | 96.8 | 97.9 | 98.2 | 97.8 | 99.0 | 96.5 | 96.8 |
+| final | 3 | 96.5 (96.1-96.8) | 97.5 (97.5-97.5) | 98.1 (97.9-98.2) | 97.6 (97.5-97.7) | 98.6 (98.5-98.7) | 94.9 (94.2-95.5) | 97.1 (96.8-97.2) |
+| final_mean_of_three | 3 combined | 97.9 | 97.9 | 98.6 | 98.1 | 99.0 | 95.9 | 97.9 |
 
 ### Labels version 1 and 2
 Found 20-100, mean over seeds. Version 1 is commit d4f0ff5 with 3 Rotterdam images, version 2 is commit acef542 with 2 (Maassluis left out).
@@ -186,6 +190,8 @@ Found 20-100, mean over seeds. Version 1 is commit d4f0ff5 with 3 Rotterdam imag
 | iceye_more_labels | 73.5 | 75.9 | 88.7 | 94.2 |
 | iceye_umbra_more_labels | 84.9 | 87.4 | 91.6 | 97.4 |
 | iceye_umbra_more_labels_speckle | 88.9 | 91.8 | 91.9 | 97.8 |
+| final | 83.1 | 86.1 | 92.0 | 97.6 |
+| final_mean_of_three | 85.8 | 88.5 | 92.4 | 98.1 |
 
 ![precision recall](images/experiments/precision_recall.png)
 Best precision at that recall or higher, over the full development images.
@@ -203,20 +209,24 @@ Share found at 100 wrong boxes per 100 km², Tianjin and Rotterdam pooled.
 | iceye_more_labels | 73.0 | 95.5 | 99.5 | 3.81 | 1.25 |
 | iceye_umbra_more_labels | 89.1 | 99.4 | 100.0 | 3.67 | 1.18 |
 | iceye_umbra_more_labels_speckle | 91.2 | 99.1 | 100.0 | 3.72 | 1.20 |
+| final | 88.3 | 99.1 | 100.0 | 3.46 | 1.18 |
+| final_mean_of_three | 91.2 | 100.0 | 100.0 | 3.38 | 1.15 |
 
 ## Configuration
 All trained runs: RF-DETR Medium, pretrained rf-detr-medium.pth, 576 px, batch 16, optimizer adamw, encoder rate 1.5 times the learning rate, weight decay 0.0001, EMA decay 0.993, rfdetr 1.14.1. The ring search has no training.
 
 A cell with several values lists them in run order, seed 0 first.
 
-| run | seeds | satellites | images | tiles | boxes | labels | learning rate | augmentation (p) | epoch limit | patience | minutes | GPU | mixed precision | data workers | Python |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| iceye | 0, 1, 2 | ICEYE | 43 | 2175, 2190 | 6331, 6377 | map | 1e-4 | flip (0.5), brightness (0.5), blur (0.3) | 30, 10 | 6, 3 | 7.2-14.3 | NVIDIA A10G (Modal), NVIDIA T4 (Kaggle) | bf16, fp16 | 6, 2 | 3.12, 3.13 |
-| iceye_low_rate | 0 | ICEYE | 43 | 2175 | 6331 | map | 3e-5 | flip (0.5), brightness (0.5), blur (0.3), noise (0.3), scale 0.75-1.3 (0.5) | 15 | 6 | 11.2 | NVIDIA A10G (Modal) | bf16 | 6 | 3.12 |
-| iceye_umbra | 0, 1, 2 | ICEYE, Umbra | 73 | 8500, 8517 | 45638, 45690 | map | 1e-4 | flip (0.5), brightness (0.5), blur (0.3) | 10 | 6, 3 | 30.5-49.7 | NVIDIA A10G (Modal), NVIDIA T4 (Kaggle) | bf16, fp16 | 6, 2 | 3.12, 3.13 |
-| iceye_more_labels | 0 | ICEYE | 43 | 2656 | 7038 | map + missing tanks | 1e-4 | flip (0.5), brightness (0.5), blur (0.3) | 10 | 3 | 8.6 | NVIDIA A10G (Modal) | bf16 | 6 | 3.12 |
-| iceye_umbra_more_labels | 0, 1, 2 | ICEYE, Umbra | 73 | 9480 | 48573 | map + missing tanks | 1e-4 | flip (0.5), brightness (0.5), blur (0.3) | 10 | 3 | 21.1-55.0 | NVIDIA A10G (Modal), NVIDIA T4 (Kaggle) | bf16, fp16 | 6, 2 | 3.12, 3.13 |
-| iceye_umbra_more_labels_speckle | 0 | ICEYE, Umbra | 73 | 9480 | 48573 | map + missing tanks | 1e-4 | flip (0.5), speckle (0.5), brightness (0.5), blur (0.3) | 10 | 3 | 55.5 | NVIDIA T4 (Colab) | fp16 | 2 | 3.13 |
+| run | seeds | satellites | images | tiles | boxes | labels version | labels | learning rate | augmentation (p) | epoch limit | patience | minutes | GPU | mixed precision | data workers | Python |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| iceye | 0, 1, 2 | ICEYE | 43 | 2175, 2190 | 6331, 6377 | 1 | map | 1e-4 | flip (0.5), brightness (0.5), blur (0.3) | 30, 10 | 6, 3 | 7.2-14.3 | NVIDIA A10G (Modal), NVIDIA T4 (Kaggle) | bf16, fp16 | 6, 2 | 3.12, 3.13 |
+| iceye_low_rate | 0 | ICEYE | 43 | 2175 | 6331 | 1 | map | 3e-5 | flip (0.5), brightness (0.5), blur (0.3), noise (0.3), scale 0.75-1.3 (0.5) | 15 | 6 | 11.2 | NVIDIA A10G (Modal) | bf16 | 6 | 3.12 |
+| iceye_umbra | 0, 1, 2 | ICEYE, Umbra | 73 | 8500, 8517 | 45638, 45690 | 1 | map | 1e-4 | flip (0.5), brightness (0.5), blur (0.3) | 10 | 6, 3 | 30.5-49.7 | NVIDIA A10G (Modal), NVIDIA T4 (Kaggle) | bf16, fp16 | 6, 2 | 3.12, 3.13 |
+| iceye_more_labels | 0 | ICEYE | 43 | 2656 | 7038 | 1 | map + missing tanks | 1e-4 | flip (0.5), brightness (0.5), blur (0.3) | 10 | 3 | 8.6 | NVIDIA A10G (Modal) | bf16 | 6 | 3.12 |
+| iceye_umbra_more_labels | 0, 1, 2 | ICEYE, Umbra | 73 | 9480 | 48573 | 1 | map + missing tanks | 1e-4 | flip (0.5), brightness (0.5), blur (0.3) | 10 | 3 | 21.1-55.0 | NVIDIA A10G (Modal), NVIDIA T4 (Kaggle) | bf16, fp16 | 6, 2 | 3.12, 3.13 |
+| iceye_umbra_more_labels_speckle | 0 | ICEYE, Umbra | 73 | 9480 | 48573 | 1 | map + missing tanks | 1e-4 | flip (0.5), speckle (0.5), brightness (0.5), blur (0.3) | 10 | 3 | 55.5 | NVIDIA T4 (Colab) | fp16 | 2 | 3.13 |
+| final | 0, 1, 2 | ICEYE, Umbra | 63 | 9168 | 46695 | 2 | map + missing tanks | 1e-4 | flip (0.5), brightness (0.5), blur (0.3) | 10 | 3 | 54.8-62.6 | NVIDIA T4 (Kaggle) | fp16 | 2 | 3.13 |
+| final_mean_of_three | - | ICEYE, Umbra | 63 | 9168 | 46695 | 2 | map + missing tanks | 1e-4 | flip (0.5), brightness (0.5), blur (0.3) | 10 | 3 | - | NVIDIA T4 (Kaggle) | fp16 | 2 | 3.13 |
 
 Tiles and boxes of seed 0 of iceye, iceye_low_rate, iceye_umbra do not count the Tromso image.
 
@@ -224,7 +234,7 @@ Tiles and boxes of seed 0 of iceye, iceye_low_rate, iceye_umbra do not count the
 ![training](images/experiments/training.png)
 Loss and validation mAP50-95 per epoch; the dot is the best epoch.
 
-Validation boxes differ between the training labels: map 534, map + missing tanks 803.
+Validation boxes differ between the training labels: map (version 1) 534, map + missing tanks (version 1) 803, map + missing tanks (version 2) 901.
 
 | run | loss first | loss last | best epoch / epochs run | mAP50-95 at best | mAP50-95 last |
 | --- | --- | --- | --- | --- | --- |
@@ -234,6 +244,7 @@ Validation boxes differ between the training labels: map 534, map + missing tank
 | iceye_more_labels | 10.0 | 6.8 | 4/7 | 0.37 | 0.34 |
 | iceye_umbra_more_labels | 9.0 | 6.9 | 2/5, 1/4, 1/4 | 0.37 (0.36-0.38) | 0.34 (0.33-0.36) |
 | iceye_umbra_more_labels_speckle | 9.0 | 7.1 | 1/4 | 0.37 | 0.34 |
+| final | 8.8 | 6.5 | 2/5, 2/5, 2/5 | 0.43 (0.43-0.43) | 0.40 (0.40-0.41) |
 
 ![seen unseen](images/experiments/seen_unseen.png)
 Seed 0 of iceye_umbra: training ports in colour, development ports in grey, images in brackets, each group at its own cut-off.

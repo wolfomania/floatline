@@ -362,7 +362,9 @@ def results(records: list[dict]) -> list[str]:
         rows = []
         for name, members in shown:
             values = zip(*[port_cells(m, port, keys) for m in members], strict=True)
-            count = len(members) if members[0]["satellites"] else None
+            combines = members[0].get("combines")
+            count = f"{len(combines)} combined" if combines else len(members)
+            count = count if members[0]["satellites"] else None
             rows.append([name, count, *[spread(list(column)) for column in values]])
         parts.append(f"### {port.title()}: {tanks} tanks, {area} km²")
         parts.append(table(header, rows))

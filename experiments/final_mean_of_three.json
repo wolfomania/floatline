@@ -1,0 +1,137 @@
+{
+  "order": 36,
+  "run": "final_mean_of_three",
+  "group": "final_mean_of_three",
+  "color": "#14365c",
+  "change": "Compared with final: finds of three seeds averaged.",
+  "summary": "finds of the three final models averaged, the finder of experiments/final/choice.json",
+  "volume_name": "mean3_final_t4",
+  "started_utc": "2026-12-28 18:43",
+  "model": "RF-DETR Medium",
+  "encoder": "dinov2_windowed_small",
+  "pretrained_weights": "rf-detr-medium.pth",
+  "satellites": [
+    "ICEYE",
+    "Umbra"
+  ],
+  "training_images": 63,
+  "tiles": 9168,
+  "boxes": 46695,
+  "images_without_tile_count": [],
+  "data_commit": "acef542",
+  "label_version": 2,
+  "label_source": "data/tanks.csv (OpenStreetMap) and data/unmapped.csv (tanks missing from the map)",
+  "validation": {
+    "image": "Tianjin, ICEYE",
+    "tiles": 183,
+    "boxes": 901
+  },
+  "settings": {
+    "learning_rate": 0.0001,
+    "encoder_learning_rate": 0.00015,
+    "batch_size": 16,
+    "gradient_accumulation": 1,
+    "optimizer": "adamw",
+    "weight_decay": 0.0001,
+    "ema_decay": 0.993,
+    "epoch_limit": 10,
+    "early_stopping_patience": 3,
+    "augmentation": {
+      "HorizontalFlip": {
+        "p": 0.5
+      },
+      "RandomBrightnessContrast": {
+        "brightness_limit": 0.15,
+        "contrast_limit": 0.2,
+        "p": 0.5
+      },
+      "GaussianBlur": {
+        "blur_limit": [3, 7],
+        "p": 0.3
+      }
+    },
+    "multi_scale": "off",
+    "scale_jitter": false,
+    "freeze_encoder": false,
+    "resolution": 576,
+    "precision": "fp16",
+    "workers": 2,
+    "score_threshold": 0.0,
+    "merging": "grid"
+  },
+  "gpu": "NVIDIA T4 (Kaggle)",
+  "software": {
+    "rfdetr": "1.14.1",
+    "python": "3.13",
+    "torch": "2.11.0"
+  },
+  "search": "plain, three models",
+  "note": "Boxes of the three final seeds that overlap with IoU 0.5 or more are one find: the score is the sum of the scores divided by three, the box the score-weighted mean. Each model keeps finds from score 0.05; every averaged score is kept.",
+  "combines": [0, 1, 2],
+  "weights_of": "final, final_seed_1, final_seed_2",
+  "scores": {
+    "label_commit": "acef542",
+    "ports": {
+      "tianjin": {
+        "images": 1,
+        "tanks": 168,
+        "area_km2": 24.99,
+        "found_20": 83.3,
+        "found_50": 88.7,
+        "found_100": 91.7,
+        "found_20_100": 88.5,
+        "average_precision": 95.7,
+        "precision_at_score": 73.0,
+        "recall_at_score": 96.4,
+        "found_curve": [75.0, 75.0, 75.0, 75.0, 77.4, 77.4, 77.4, 77.4, 83.3, 83.3, 83.3, 83.3, 85.1, 86.9, 86.9, 88.7, 89.3, 89.9, 90.5, 91.1, 92.3, 93.5, 94.0, 94.6, 95.2],
+        "precision_curve": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 99.2, 99.2, 99.2, 99.2, 99.2, 99.2, 99.2, 99.2, 99.2, 98.5, 98.5, 97.2, 97.2, 97.2, 97.2, 97.2, 97.2, 95.3, 95.3, 94.2, 93.6, 92.5, 91.5, 89.4, 87.9, 86.1, 83.5, 81.9, 76.9, 75.3, 67.2, 57.7, null, null]
+      },
+      "rotterdam": {
+        "images": 2,
+        "tanks": 285,
+        "area_km2": 50.0,
+        "found_20": 97.9,
+        "found_50": 97.9,
+        "found_100": 98.6,
+        "found_20_100": 98.1,
+        "average_precision": 99.0,
+        "precision_at_score": 95.9,
+        "recall_at_score": 97.9,
+        "found_curve": [96.1, 96.1, 96.1, 96.1, 96.1, 96.1, 96.1, 96.8, 96.8, 97.9, 97.9, 97.9, 97.9, 97.9, 97.9, 97.9, 97.9, 97.9, 98.2, 98.6, 98.6, 98.6, 98.9, 98.9, 98.9],
+        "precision_curve": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 99.6, 99.6, 99.6, 99.3, 99.3, 99.3, 96.9, 88.6, 63.7, null]
+      }
+    },
+    "by_diameter": {
+      "20-30 m": {
+        "tanks": 137,
+        "found": 91.2
+      },
+      "30-50 m": {
+        "tanks": 110,
+        "found": 100.0
+      },
+      "over 50 m": {
+        "tanks": 206,
+        "found": 100.0
+      }
+    },
+    "box_position": {
+      "matched_tanks": 441,
+      "median_centre_distance_m": 3.38,
+      "median_diameter_error_m": 1.15
+    },
+    "previous": {
+      "label_commit": "d4f0ff5",
+      "ports": {
+        "tianjin": {
+          "images": 1,
+          "found_20_100": 85.8
+        },
+        "rotterdam": {
+          "images": 3,
+          "found_20_100": 92.4
+        }
+      }
+    }
+  }
+}
