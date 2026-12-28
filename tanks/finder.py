@@ -1,5 +1,6 @@
 """Train the tank finder and run it over a whole image."""
 
+import json
 from copy import deepcopy
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -43,6 +44,14 @@ class Recipe:
                 f"the saved tiles allow an empty_share from 0 to {CUT_EMPTY_SHARE}; "
                 "cut the tiles again for more"
             )
+
+
+def read_recipe(text: str) -> Recipe:
+    if not text:
+        return Recipe()
+    if not text.lstrip().startswith("{"):
+        text = Path(text).read_text()
+    return Recipe(**json.loads(text))
 
 
 def thin(pairs: list, share: float, seed: int) -> list:

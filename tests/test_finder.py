@@ -272,3 +272,17 @@ def test_answers_average_the_mirrored_tile_with_flip():
     ((boxes, scores),) = finder.answers(Seeing(), FakePictures(), flip=True)
     assert boxes.tolist() == [[10, 10, 30, 30]]
     assert scores.tolist() == pytest.approx([0.6])
+
+
+def test_a_recipe_is_read_from_text_or_a_file(tmp_path):
+    text = '{"size": "large", "multi_scale": true}'
+    path = tmp_path / "recipe.json"
+    path.write_text(text)
+    wanted = finder.Recipe(size="large", multi_scale=True)
+    assert finder.read_recipe(text) == finder.read_recipe(str(path)) == wanted
+    assert finder.read_recipe("") == finder.Recipe()
+
+
+def test_a_recipe_with_an_unknown_field_is_refused():
+    with pytest.raises(TypeError):
+        finder.read_recipe('{"sise": "large"}')
