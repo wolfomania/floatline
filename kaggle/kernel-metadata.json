@@ -1,0 +1,14 @@
+{
+  "id": "your-kaggle-name/floatline-train",
+  "title": "floatline train",
+  "code_file": "train.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": ["your-kaggle-name/floatline-tiles"],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}
