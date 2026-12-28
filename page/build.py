@@ -1,7 +1,9 @@
 """Prepare the pictures and numbers the page shows."""
 
 import argparse
+import hashlib
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -25,6 +27,12 @@ WRONG_PER_100_KM2 = 100
 MAP = Frame(4.1565, 51.9425, bearing=0, layover=0, size=4096, pixel=1.0)
 CROP = (0, 250, 3700, 3150)
 CLOSE = (174, 424, 1874, 1624)
+CLOSE_SIZE = 2048
+CLOSE_PIXEL = 0.25
+LINKED = ("app.js", "draw.js", "motion.js", "style.css")
+ASSET_NAMES = ["story.json"] + [
+    f"{name}-{year}.webp" for name in ("harbour", "tank") for year in ("2024", "2026")
+]
 EXAMPLE = "w43868301"
 YEARS = {
     "2024": "ICEYE_U14ZW3_20240904T003536Z_4228243_X38_SLEDP",
@@ -43,9 +51,16 @@ def tone(levels: np.ndarray) -> Image.Image:
     return Image.fromarray((255 * spread.clip(0, 1) ** 1.15).astype("uint8"))
 
 
-def picture(name: str) -> Image.Image:
-    with rasterio.open(CACHE / "pictures" / f"{name}.tif") as source:
-        return tone(source.read(1))
+def picture(scene: pd.Series, name: str, view: Frame) -> Image.Image:
+    source = CACHE / "pictures" / f"{name}.tif"
+    if not source.exists():
+        source.parent.mkdir(parents=True, exist_ok=True)
+        box = scene[["west", "south", "east", "north"]].tolist()
+        partial = source.with_suffix(".part")
+        render(f"/vsicurl/{scene['url']}", box, Ground(box), partial, view)
+        partial.rename(source)
+    with rasterio.open(source) as image:
+        return tone(image.read(1))
 
 
 def place(row, frame: pd.Series, outline: pd.Series) -> list[float]:
@@ -86,20 +101,60 @@ def marks(found: pd.DataFrame, frame: pd.Series, view_map: Frame, box: tuple) ->
     return table[inside].round(1).tolist()
 
 
-def fixed_roofs(readings: pd.DataFrame) -> int:
+def fixed_roofs() -> set[str]:
     laser = pd.read_csv(RESULTS / "laser.csv")
-    fixed = laser.loc[(laser["area"] == "Europoort") & ~laser["floating"], "osm_id"]
-    return int((readings["shows_roof"] & readings["osm_id"].isin(fixed)).sum())
+    return set(laser.loc[(laser["area"] == "Europoort") & ~laser["floating"], "osm_id"])
+
+
+def without_fixed(tanks: dict, fixed: set[str]) -> tuple[dict, int]:
+    kept, excluded = {}, 0
+    for name, tank in tanks.items():
+        if name in fixed:
+            excluded += any(tank.get(year, {}).get("roof") is not None for year in YEARS)
+            tank = tank | {year: tank[year] | {"roof": None} for year in YEARS if year in tank}
+        kept[name] = tank
+    return kept, excluded
+
+
+def litres(tank: dict, height: float) -> float:
+    return rings.volume(tank["radius"], height) * 1000
+
+
+def totals(tanks: dict) -> dict:
+    def read(tank: dict, year: str) -> bool:
+        return tank.get(year, {}).get("roof") is not None
+
+    def filled(chosen: list, year: str) -> float:
+        return sum(litres(tank, tank[year]["roof"]) for tank in chosen)
+
+    shown = [tank for tank in tanks.values() if read(tank, "2026")]
+    both = [tank for tank in shown if read(tank, "2024")]
+    stored = filled(shown, "2026")
+    room = sum(litres(tank, tank["wall"]) for tank in shown)
+    return {
+        "count": len(shown),
+        "stored": stored,
+        "room": room,
+        "share": stored / room,
+        "common": len(both),
+        "before": filled(both, "2024"),
+        "after": filled(both, "2026"),
+    }
 
 
 def harbour(run: str, frames: pd.DataFrame) -> dict:
     outlines = pd.read_csv(DATA / "tanks.csv", index_col="osm_id")
+    scenes = pd.read_csv(DATA / "scenes.csv", index_col="scene")
     readings = pd.read_csv(RESULTS / "levels_europoort.csv")
+    example = outlines.loc[EXAMPLE]
     tanks: dict[str, dict] = {}
     for year, scene in YEARS.items():
-        for name, box, quality in (("harbour", CROP, 62), ("tank", CLOSE, 75)):
+        bearing = frames.bearing[scene]
+        close = Frame(example.lon, example.lat, bearing, 0, CLOSE_SIZE, CLOSE_PIXEL)
+        for name, view, box, quality in (("harbour", MAP, CROP, 62), ("tank", close, CLOSE, 75)):
             target = ASSETS / f"{name}-{year}.webp"
-            picture(f"{name}_{scene}").crop(box).save(target, quality=quality, method=6)
+            image = picture(scenes.loc[scene], f"{name}_{scene}", view)
+            image.crop(box).save(target, quality=quality, method=6)
         for row in readings[readings["scene"] == scene].itertuples():
             tank = tanks.setdefault(row.osm_id, {"radius": row.radius, "wall": row.wall})
             tank[year] = {
@@ -107,7 +162,8 @@ def harbour(run: str, frames: pd.DataFrame) -> dict:
                 "layover": row.layover,
                 "roof": round(row.roof, 2) if row.shows_roof else None,
             }
-    y, x = MAP.to_pixel(outlines.lon[EXAMPLE], outlines.lat[EXAMPLE])
+    tanks, excluded = without_fixed(tanks, fixed_roofs())
+    y, x = MAP.to_pixel(example.lon, example.lat)
     now = YEARS["2026"]
     return {
         "size": [CROP[2] - CROP[0], CROP[3] - CROP[1]],
@@ -115,14 +171,25 @@ def harbour(run: str, frames: pd.DataFrame) -> dict:
         "example": {
             "id": EXAMPLE,
             "at": [float(x) - CROP[0], float(y) - CROP[1]],
-            "metres": [(CLOSE[2] - CLOSE[0]) / 4, (CLOSE[3] - CLOSE[1]) / 4],
+            "metres": [(CLOSE[2] - CLOSE[0]) * CLOSE_PIXEL, (CLOSE[3] - CLOSE[1]) * CLOSE_PIXEL],
         },
         "inset": rings.SHELL_INSET,
         "ring": rings.ROOF_RING,
         "found": marks(sure(run, "check", now), frames.loc[now], MAP, CROP),
-        "fixed": fixed_roofs(readings[readings["scene"] == now]),
+        "excluded": excluded,
+        "totals": totals(tanks),
         "tanks": tanks,
     }
+
+
+def version() -> str:
+    names = [*LINKED, *(f"assets/{name}" for name in ASSET_NAMES)]
+    content = b"".join((PAGE / name).read_bytes() for name in names)
+    return hashlib.sha256(content).hexdigest()[:10]
+
+
+def stamp(html: str, mark: str) -> str:
+    return re.sub(r"\?v=\w*", f"?v={mark}", html)
 
 
 def camera(found: list) -> dict:
@@ -147,13 +214,7 @@ def last_scene(run: str, name: str, frames: pd.DataFrame, test_opened: bool) -> 
     view = Frame(**frames.loc[name][["lon", "lat", "bearing", "layover", "size", "pixel"]])
     lon, lat = view.to_world(found["row"].median(), found["col"].median())
     around = Frame(float(lon), float(lat), 0, 0, LAST_SIZE, LAST_PIXEL)
-    source = CACHE / "pictures" / f"last_{name}.tif"
-    if not source.exists():
-        box = scene[["west", "south", "east", "north"]].tolist()
-        partial = source.with_suffix(".part")
-        render(f"/vsicurl/{scene['url']}", box, Ground(box), partial, around)
-        partial.rename(source)
-    picture(source.stem).save(ASSETS / "last.webp", quality=62, method=6)
+    picture(scene, f"last_{name}", around).save(ASSETS / "last.webp", quality=62, method=6)
     circles = marks(found, frames.loc[name], around, (0, 0, LAST_SIZE, LAST_SIZE))
     last = {
         "port": scene["port"],
@@ -162,6 +223,7 @@ def last_scene(run: str, name: str, frames: pd.DataFrame, test_opened: bool) -> 
         "bearing": float(view.bearing),
         "camera": camera(circles),
         "found": circles,
+        "built": hashlib.sha256((ASSETS / "last.webp").read_bytes()).hexdigest()[:10],
     }
     (ASSETS / "last.json").write_text(json.dumps(last))
 
@@ -185,6 +247,8 @@ def main(arguments: list[str] | None = None):
         last_scene(chosen.run, chosen.last, frames, chosen.test_opened)
     story = harbour(chosen.run, frames) | {"last": chosen.show_last}
     (ASSETS / "story.json").write_text(json.dumps(story))
+    index = PAGE / "index.html"
+    index.write_text(stamp(index.read_text(), version()))
 
 
 if __name__ == "__main__":
