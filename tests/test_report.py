@@ -332,7 +332,7 @@ def test_each_half_of_a_run_is_one_training_curve():
 
 def test_every_new_recipe_has_its_own_reserved_colour():
     paint = list(pictures.RESERVED.values())
-    assert len(set(paint)) == len(paint) == 10
+    assert len(set(paint)) == len(paint) == 11
 
 
 def test_every_trained_run_states_the_label_version_it_was_trained_with():
@@ -502,3 +502,11 @@ def test_only_the_first_seed_of_a_group_carries_the_mean_of_the_seeds():
     carried = {r["run"]: held.seed_group(r, records) for r in records if r.get("halves")}
     assert [r["run"] for r in carried["flip"]] == ["flip", "flip_seed_1", "flip_seed_2"]
     assert carried["flip_seed_1"] == carried["mean_of_three"] == []
+
+
+def test_the_averaged_l4_seeds_are_compared_with_the_average_of_base_ibm():
+    records = report.read_records()
+    combined = next(r for r in records if r["run"] == "mean_of_three_ibm")
+    names = [other["run"] for other in held.partners(combined, records)]
+    assert names == ["base_ibm", "base_ibm_seed_1", "base_ibm_seed_2"]
+    assert "| mean_of_three_ibm | average of 0, 1, 2 | base_ibm |" in report.render(records)

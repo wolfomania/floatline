@@ -15,6 +15,7 @@ Held-out: both halves joined, 34 ICEYE training images, 1,082 counted tanks, % f
 | base_ibm | 3 | 75.8 (73.6-77.4) | 88.4 (87.9-88.7) | 92.4 (92.0-92.8) | 88.5 (87.9-88.8) | 86.0 (82.2-88.8) | 98.0 (97.8-98.3) |
 | flip | 3 | 77.7 (77.0-78.7) | 88.9 (88.4-89.6) | 93.2 (92.6-93.7) | 89.0 (88.4-89.5) | 87.9 (86.2-90.0) | 97.8 (97.2-98.1) |
 | mean_of_three | 3 combined | 81.3 | 90.8 | 93.5 | 90.7 | 90.2 | 98.0 |
+| mean_of_three_ibm | 3 combined | 78.9 | 90.1 | 92.8 | 89.6 | 87.8 | 98.0 |
 | speckle | 1 | 76.5 | 89.4 | 93.3 | 89.3 | 82.5 | 97.0 |
 | scale | 3 | 77.7 (76.5-79.4) | 88.7 (87.9-89.2) | 92.1 (91.8-92.3) | 88.5 (88.0-88.9) | 85.4 (82.8-90.5) | 98.0 (97.8-98.1) |
 | map_only | 1 | 77.0 | 88.6 | 92.2 | 88.7 | 81.7 | 96.2 |
@@ -29,6 +30,7 @@ Held-out: both halves joined, 34 ICEYE training images, 1,082 counted tanks, % f
 | base_ibm | base repeated on NVIDIA L4 cards |
 | flip | base weights, each tile searched as it is and mirrored, boxes averaged |
 | mean_of_three | finds of the three base seeds averaged, three models search each image |
+| mean_of_three_ibm | finds of the three base_ibm seeds averaged, three models search each image |
 | speckle | base with speckle noise on training tiles, probability 0.5 |
 | scale | base with multi-scale training and scale jitter |
 | map_only | base with labels from the map only, without the missing tanks |
@@ -47,6 +49,7 @@ Difference to the base named in the row, percentage points, with the bootstrap i
 | flip | 2 | base | -2.22 (-5.94 to 0.18) | -0.92 (-5.02 to 0.60) | +0.28 (-1.05 to 0.93) | -1.17 (-3.10 to 0.17) |
 | flip | mean of 3 seeds | base | -2.00 (-4.21 to 0.78) | -0.86 (-3.13 to 0.36) | +0.34 (-0.76 to 0.69) | -0.80 (-2.02 to 0.21) |
 | mean_of_three | average of 0, 1, 2 | base | +1.57 (-0.34 to 3.30) | +0.96 (0.06 to 1.65) | +0.71 (0.03 to 1.48) | +0.86 (0.44 to 1.46) |
+| mean_of_three_ibm | average of 0, 1, 2 | base_ibm | +3.14 (-0.57 to 4.03) | +1.66 (0.31 to 2.16) | +0.43 (-0.08 to 1.16) | +1.12 (0.45 to 1.58) |
 | speckle | 0 | base | -3.97 (-6.39 to 1.74) | -0.18 (-3.03 to 1.67) | +0.65 (-0.77 to 1.58) | -0.27 (-2.23 to 1.25) |
 | scale | 0 | base | -1.11 (-3.45 to 6.88) | -0.37 (-4.34 to 1.98) | -0.55 (-2.63 to 0.95) | -0.74 (-2.95 to 1.29) |
 | scale | 1 | base_ibm | +0.18 (-2.62 to 12.66) | +0.18 (-2.01 to 1.52) | +0.00 (-1.24 to 1.57) | -0.24 (-1.13 to 1.49) |
@@ -57,7 +60,7 @@ Difference to the base named in the row, percentage points, with the bootstrap i
 | frozen | 0 | base | -13.03 (-17.88 to 1.51) | -11.28 (-14.86 to -5.19) | -9.15 (-13.41 to -3.82) | -10.97 (-14.19 to -4.98) |
 | large | 0 | base_ibm | +4.34 (-3.89 to 18.86) | -0.18 (-3.24 to 3.44) | -1.48 (-2.87 to 0.43) | -0.26 (-2.94 to 3.96) |
 
-Settings per model. flip has no training of its own; the search minutes of base cover both searches. mean_of_three has no training of its own and searches each image with 3 models. Minutes of base_ibm are of 2 of its 6 models. Minutes of speckle are of 1 of its 2 models. Minutes of scale are of 2 of its 6 models.
+Settings per model. flip has no training of its own; the search minutes of base cover both searches. mean_of_three has no training of its own and searches each image with 3 models. mean_of_three_ibm has no training of its own and searches each image with 3 models. Minutes of base_ibm are of 2 of its 6 models. Minutes of speckle are of 1 of its 2 models. Minutes of scale are of 2 of its 6 models.
 
 | run | search | images | of them ICEYE | tiles | boxes | training minutes | search minutes | GPU | mixed precision | batch size | accumulation steps |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -65,6 +68,7 @@ Settings per model. flip has no training of its own; the search minutes of base 
 | base_ibm | plain | 46 | 17 | 7787, 8072 | 43421, 43747 | 29.7-41.0 | 6.7-9.0 | NVIDIA L4 (IBM) | bf16 | 16 | 1 |
 | flip | plain and mirrored | 46 | 17 | 7787, 8072 | 43421, 43747 | - | - | NVIDIA T4 (Kaggle) | fp16 | 16 | 1 |
 | mean_of_three | plain, three models | 46 | 17 | 7787, 8072 | 43421, 43747 | - | - | NVIDIA T4 (Kaggle) | fp16 | 16 | 1 |
+| mean_of_three_ibm | plain, three models | 46 | 17 | 7787, 8072 | 43421, 43747 | - | - | NVIDIA L4 (IBM) | bf16 | 16 | 1 |
 | speckle | plain | 46 | 17 | 7787, 8072 | 43421, 43747 | 70.3 | 12.3 | NVIDIA T4 (Colab), NVIDIA T4 (Kaggle) | fp16 | 16 | 1 |
 | scale, seed 0 | plain | 46 | 17 | 7787, 8072 | 43421, 43747 | 61.0-72.0 | 15.0 | NVIDIA T4 (Kaggle) | fp16 | 8 | 2 |
 | scale, seeds 1, 2 | plain | 46 | 17 | 7787, 8072 | 43421, 43747 | - | - | NVIDIA L4 (IBM) | bf16 | 16 | 1 |

@@ -39,6 +39,7 @@ RESERVED = {
     "frozen": "#008a17",
     "large": "#6a4ce2",
     "mean_of_three": "#ec4647",
+    "mean_of_three_ibm": "#8b1e3f",
 }
 OUTCOMES = ("seed", "epochs_run", "best_epoch")
 REFERENCE = "base"
