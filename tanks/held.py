@@ -101,7 +101,10 @@ def partners(record: dict, records: list[dict]) -> list[dict]:
     if record.get("combines"):
         return group
     seed = record["settings"]["seed"]
-    return [other for other in group if other["settings"]["seed"] == seed]
+    same = [other for other in group if other["settings"]["seed"] == seed]
+    if not same:
+        raise ValueError(f"{record['run']}: no {record['compare_with']} run of seed {seed}")
+    return same
 
 
 def compared(record: dict, records: list[dict], places, visible, found: pd.DataFrame) -> dict:
@@ -189,22 +192,27 @@ def results(records: list[dict]) -> list[str]:
                 text = [
                     f"{v['difference']:+.2f} ({v['low']:.2f} to {v['high']:.2f})" for v in values
                 ]
-                gains.append([name, against or member["settings"]["seed"], *text])
+                seed = against or member["settings"]["seed"]
+                gains.append([name, seed, member["compare_with"], *text])
     first = scored[0]["held_out"]
     lead = (
         f"Held-out: both halves joined, {first['images']} ICEYE training images, "
         f"{first['tanks']:,} counted tanks, % found at 20, 50 and 100 wrong boxes per 100 km². "
         "Tianjin and Europoort (the two Rotterdam images): the mean of the two half models."
     )
-    caption = "Share of held-out tanks found against allowed wrong boxes, log scale."
+    caption = (
+        "Share of held-out tanks found against allowed wrong boxes, log scale. Each panel: one "
+        "recipe in colour against the base in its title; thick line the mean over seeds, thin "
+        "lines the seeds."
+    )
     parts = [f"![held out](held_out.png)\n{caption}", lead, table(header, rows)]
     parts += [recipe_table(scored), shared(scored)]
     if gains:
         note = (
-            "Difference to base, percentage points, with the bootstrap interval. The seed column "
-            "names the base run: the same seed, or the average of the seeds."
+            "Difference to the base named in the row, percentage points, with the bootstrap "
+            "interval: the base run of the same seed, or the average of its seeds."
         )
-        parts += [note, table(["run", "seed", *KEYS], gains)]
+        parts += [note, table(["run", "seed", "base", *KEYS], gains)]
     return parts
 
 
@@ -234,6 +242,18 @@ def span(values: list) -> str | None:
     return str(low) if low == high else f"{low}-{high}"
 
 
+def listed(members: list[dict], key: str) -> str:
+    return ", ".join(dict.fromkeys(str(member["settings"][key]) for member in members))
+
+
+def unrecorded(name: str, halves: list[dict]) -> str | None:
+    """Say how many models the minutes of a recipe are from, where only some have them."""
+    known = sum("training_minutes" in half for half in halves)
+    if known in (0, len(halves)):
+        return None
+    return f"Minutes of {name} are of {known} of its {len(halves)} models."
+
+
 def settings(records: list[dict]) -> list[str]:
     rows = []
     records = [record for record in records if record.get("satellites", True)]
@@ -245,10 +265,11 @@ def settings(records: list[dict]) -> list[str]:
         cells.append(span([half.get("training_minutes") for half in halves]))
         cells.append(span([half.get("search_minutes") for half in halves]))
         cells.append(", ".join(dict.fromkeys(member["gpu"] for member in members)))
-        precision = dict.fromkeys(member["settings"]["precision"] for member in members)
-        rows.append([*cells, ", ".join(precision)])
+        keys = ("precision", "batch_size", "gradient_accumulation")
+        rows.append([*cells, *[listed(members, key) for key in keys]])
     header = ["run", "search", "images", "of them ICEYE", "tiles", "boxes"]
     header += ["training minutes", "search minutes", "GPU", "mixed precision"]
+    header += ["batch size", "accumulation steps"]
     note = "flip has no training of its own; the search minutes of base cover both searches."
     names = [name for name, _ in recipes(records)]
     notes = [note] if "flip" in names else []
@@ -258,5 +279,8 @@ def settings(records: list[dict]) -> list[str]:
                 f"{name} has no training of its own and searches each image with "
                 f"{len(members[0]['combines'])} models."
             )
+    for name, members in recipes(records):
+        halves = [half for member in members for half in member["half_runs"]]
+        notes += [text for text in [unrecorded(name, halves)] if text]
     lead = " ".join(["Settings per model.", *notes])
     return [lead, table(header, rows)]

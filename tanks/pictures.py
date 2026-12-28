@@ -30,6 +30,7 @@ COLOURS = {
 }
 RESERVED = {
     "base": figures.INK,
+    "base_ibm": "#8c6d46",
     "flip": "#257de0",
     "speckle": "#f47230",
     "scale": "#00b894",
@@ -40,6 +41,7 @@ RESERVED = {
     "mean_of_three": "#ec4647",
 }
 OUTCOMES = ("seed", "epochs_run", "best_epoch")
+REFERENCE = "base"
 RECIPE = ("satellites", "model", "pretrained_weights", "training_images", "tiles", "boxes")
 RECIPE += ("data_commit", "label_source", "fold", "gpu", "software")
 OTHER_COLOURS = ("#e34948", "#e87ba4", "#008300", figures.INK)
@@ -208,30 +210,63 @@ def found(records: list[dict], budgets: list[int], path: Path):
     save(figure, path)
 
 
-def held_out(records: list[dict], budgets: list[int], path: Path):
-    paint = colours(records)
-    curves = []
-    for name, members in groups([r for r in records if r.get("held_out")]):
-        shares = [member["held_out"]["found_curve"] for member in members]
-        seeds = name if len(members) == 1 else f"{name} ({len(members)} seeds)"
-        trained = bool(members[0].get("satellites", True))
-        curves.append((seeds, paint[members[0]["run"]], trained, shares))
-    figure, (axis,) = stacked(1, 4.4)
-    lines(axis, budgets, [curve for curve in curves if curve[2]])
-    for name, colour, trained, shares in curves:
-        if not trained:
-            axis.plot(budgets, np.mean(shares, axis=0), color=colour, lw=0.8, label=name)
-    lowest = min((value for *_, shares in curves for c in shares for value in c), default=0)
-    axis.set_ylim(max(int((lowest - 3) // 10 * 10), 0), 100)
+def bases_of(run: dict, members: dict[str, list[dict]]) -> list[dict]:
+    """The named base of the same seed; every seed of base where none is named."""
+    group = run.get("compare_with", REFERENCE)
+    if run.get("combines") or "compare_with" not in run:
+        return members[group]
+    seed = run["settings"]["seed"]
+    return [other for other in members[group] if other["settings"]["seed"] == seed]
+
+
+def panels(records: list[dict]) -> list[tuple[str, list[dict], list[str], list]]:
+    """Each recipe but base: its runs, the names of its bases and their curves."""
+    members = dict(groups([r for r in records if r.get("held_out")]))
+    result = []
+    for name, runs in members.items():
+        if name == REFERENCE:
+            continue
+        found = {other["run"]: other for run in runs for other in bases_of(run, members)}
+        bases = list(dict.fromkeys(other.get("group") or other["run"] for other in found.values()))
+        curves = [other["held_out"]["found_curve"] for other in found.values()]
+        result.append((name, runs, bases, curves))
+    return result
+
+
+def panel(axis, budgets: list[int], shown: tuple, paint: dict[str, str], floor: int):
+    name, runs, bases, against = shown
+    base = paint[bases[0]] if len(bases) == 1 else figures.INK
+    axis.plot(budgets, np.mean(against, axis=0), color=base, lw=1.4)
+    curves = [run["held_out"]["found_curve"] for run in runs]
+    lines(axis, budgets, [(name, paint[name], True, curves)])
+    axis.set_ylim(floor if runs[0].get("satellites", True) else 0, 100)
     axis.set_xscale("log")
     ticks = [5, 10, 20, 50, 100, 200]
     axis.set_xticks(ticks, ticks)
     axis.minorticks_off()
+    axis.tick_params(labelsize=8)
     axis.grid(axis="y", color=figures.PALE, lw=0.6)
-    axis.set_title("Tanks found on held-out training ports", fontsize=10)
-    axis.set_ylabel("tanks found, %")
-    axis.set_xlabel("wrong boxes per 100 km²")
-    legend(figure, axis)
+    seeds = f" ({len(runs)} seeds)" if len(runs) > 1 else ""
+    axis.set_title(f"{name}{seeds} against {', '.join(bases)}", fontsize=9)
+
+
+def held_out(records: list[dict], budgets: list[int], path: Path):
+    shown = panels(records)
+    by_run = colours(records)
+    paint = {name: by_run[members[0]["run"]] for name, members in groups(records)}
+    trained = [r for r in records if r.get("held_out") and r.get("satellites", True)]
+    lowest = min((v for r in trained for v in r["held_out"]["found_curve"]), default=0)
+    figures.style()
+    rows = max(-(-len(shown) // 2), 1)
+    size = (WIDTH * 1.3, 2.2 * rows + 0.6)
+    figure, axes = plt.subplots(rows, 2, figsize=size, layout="constrained", squeeze=False)
+    for axis, one in zip(axes.flat, shown, strict=False):
+        panel(axis, budgets, one, paint, max(int((lowest - 3) // 10 * 10), 0))
+    for axis in axes.flat[len(shown) :]:
+        axis.axis("off")
+    figure.suptitle("Tanks found on held-out training ports", fontsize=10, fontweight="bold")
+    figure.supxlabel("wrong boxes per 100 km²", fontsize=9)
+    figure.supylabel("tanks found, %", fontsize=9)
     save(figure, path)
 
 

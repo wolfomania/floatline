@@ -488,8 +488,8 @@ HELD_BENCHMARKS = [
     ),
     (
         "difference to base",
-        "paired over ports against base of the same seed, or against the average of the base "
-        "seeds, with a 95% bootstrap interval over ports",
+        "paired over ports against the base run of the same seed, or against the average of the "
+        "base seeds, with a 95% bootstrap interval over ports",
     ),
 ]
 
@@ -564,7 +564,7 @@ def held_section(records: list[dict]) -> list[str]:
     models = held.models(records)
     if models:
         note = "Loss and validation mAP50-95 per epoch of each model; the dot is the best epoch."
-        parts += [picture("training_held_out", note), training(models)]
+        parts += [picture("training_held_out", note), *validation_note(records), training(models)]
     return parts
 
 

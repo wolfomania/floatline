@@ -4,7 +4,7 @@ Detector runs, scored on training ports left out of training and, for the runs t
 
 ## Held-out training ports
 ![held out](held_out.png)
-Share of held-out tanks found against allowed wrong boxes, log scale.
+Share of held-out tanks found against allowed wrong boxes, log scale. Each panel: one recipe in colour against the base in its title; thick line the mean over seeds, thin lines the seeds.
 
 Held-out: both halves joined, 34 ICEYE training images, 1,082 counted tanks, % found at 20, 50 and 100 wrong boxes per 100 km². Tianjin and Europoort (the two Rotterdam images): the mean of the two half models.
 
@@ -26,24 +26,24 @@ Held-out: both halves joined, 34 ICEYE training images, 1,082 counted tanks, % f
 
 Each seed trains two models, one per half of the training ports (data/folds.csv), and each model is scored on the ports it did not see. Finds are kept from score 0.05; models are trained on NVIDIA T4 (Kaggle) unless the table of settings says otherwise. The ring search has no training and one run.
 
-Difference to base, percentage points, with the bootstrap interval. The seed column names the base run: the same seed, or the average of the seeds.
+Difference to the base named in the row, percentage points, with the bootstrap interval: the base run of the same seed, or the average of its seeds.
 
-| run | seed | 20 | 50 | 100 | 20-100 |
-| --- | --- | --- | --- | --- | --- |
-| flip | 0 | -1.76 (-3.20 to 1.85) | +0.09 (-1.95 to 1.20) | +0.55 (-0.54 to 1.19) | -0.10 (-1.07 to 0.84) |
-| flip | 1 | -2.03 (-4.65 to 2.03) | -1.76 (-3.20 to 0.57) | +0.18 (-1.79 to 0.70) | -1.14 (-2.31 to 0.13) |
-| flip | 2 | -2.22 (-5.94 to 0.18) | -0.92 (-5.02 to 0.60) | +0.28 (-1.05 to 0.93) | -1.17 (-3.10 to 0.17) |
-| mean_of_three | average of 0, 1, 2 | +1.57 (-0.34 to 3.30) | +0.96 (0.06 to 1.65) | +0.71 (0.03 to 1.48) | +0.86 (0.44 to 1.46) |
-| frozen | 0 | -13.03 (-17.88 to 1.51) | -11.28 (-14.86 to -5.19) | -9.15 (-13.41 to -3.82) | -10.97 (-14.19 to -4.98) |
+| run | seed | base | 20 | 50 | 100 | 20-100 |
+| --- | --- | --- | --- | --- | --- | --- |
+| flip | 0 | base | -1.76 (-3.20 to 1.85) | +0.09 (-1.95 to 1.20) | +0.55 (-0.54 to 1.19) | -0.10 (-1.07 to 0.84) |
+| flip | 1 | base | -2.03 (-4.65 to 2.03) | -1.76 (-3.20 to 0.57) | +0.18 (-1.79 to 0.70) | -1.14 (-2.31 to 0.13) |
+| flip | 2 | base | -2.22 (-5.94 to 0.18) | -0.92 (-5.02 to 0.60) | +0.28 (-1.05 to 0.93) | -1.17 (-3.10 to 0.17) |
+| mean_of_three | average of 0, 1, 2 | base | +1.57 (-0.34 to 3.30) | +0.96 (0.06 to 1.65) | +0.71 (0.03 to 1.48) | +0.86 (0.44 to 1.46) |
+| frozen | 0 | base | -13.03 (-17.88 to 1.51) | -11.28 (-14.86 to -5.19) | -9.15 (-13.41 to -3.82) | -10.97 (-14.19 to -4.98) |
 
 Settings per model. flip has no training of its own; the search minutes of base cover both searches. mean_of_three has no training of its own and searches each image with 3 models.
 
-| run | search | images | of them ICEYE | tiles | boxes | training minutes | search minutes | GPU | mixed precision |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| base | plain | 46 | 17 | 7787, 8072 | 43421, 43747 | 50.0-72.3 | 26.7-49.3 | NVIDIA T4 (Kaggle) | fp16 |
-| flip | plain and mirrored | 46 | 17 | 7787, 8072 | 43421, 43747 | - | - | NVIDIA T4 (Kaggle) | fp16 |
-| mean_of_three | plain, three models | 46 | 17 | 7787, 8072 | 43421, 43747 | - | - | NVIDIA T4 (Kaggle) | fp16 |
-| frozen | plain | 46 | 17 | 7787, 8072 | 43421, 43747 | 29.6-31.2 | 6.4-7.6 | NVIDIA A10G (Modal) | bf16 |
+| run | search | images | of them ICEYE | tiles | boxes | training minutes | search minutes | GPU | mixed precision | batch size | accumulation steps |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| base | plain | 46 | 17 | 7787, 8072 | 43421, 43747 | 50.0-72.3 | 26.7-49.3 | NVIDIA T4 (Kaggle) | fp16 | 16 | 1 |
+| flip | plain and mirrored | 46 | 17 | 7787, 8072 | 43421, 43747 | - | - | NVIDIA T4 (Kaggle) | fp16 | 16 | 1 |
+| mean_of_three | plain, three models | 46 | 17 | 7787, 8072 | 43421, 43747 | - | - | NVIDIA T4 (Kaggle) | fp16 | 16 | 1 |
+| frozen | plain | 46 | 17 | 7787, 8072 | 43421, 43747 | 29.6-31.2 | 6.4-7.6 | NVIDIA A10G (Modal) | bf16 | 16 | 1 |
 
 ![training held out](training_held_out.png)
 Loss and validation mAP50-95 per epoch of each model; the dot is the best epoch.
@@ -185,4 +185,4 @@ Botlek: 415 tanks (61 floating), 7,862 readings, 19 Umbra images, cross-validate
 | loss, mAP50-95 | training loss per epoch from 1; validation on Tianjin tiles, EMA weights; best epoch by mAP50-95 |
 | minutes | first to last line of the training log |
 | held-out | each model is searched on the ICEYE training ports left out of its training; the finds of both halves are joined and scored as one set |
-| difference to base | paired over ports against base of the same seed, or against the average of the base seeds, with a 95% bootstrap interval over ports |
+| difference to base | paired over ports against the base run of the same seed, or against the average of the base seeds, with a 95% bootstrap interval over ports |

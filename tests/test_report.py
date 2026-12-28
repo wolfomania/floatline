@@ -320,7 +320,8 @@ def test_the_held_out_scores_agree_with_the_runner_tables():
 def test_each_half_of_a_run_is_one_training_curve():
     halves = [r for r in report.read_records() if r.get("halves")]
     models = held.models(halves)
-    assert len(models) == 8
+    trained = [r for r in halves if (report.ROOT / "results/training" / f"{r['run']}.csv").exists()]
+    assert len(models) == 2 * len(trained)
     for model in models:
         base = next(r for r in halves if r["run"] == model["run"].split(" half ")[0])
         stats = base["half_runs"][model["half"]]
@@ -331,7 +332,7 @@ def test_each_half_of_a_run_is_one_training_curve():
 
 def test_every_new_recipe_has_its_own_reserved_colour():
     paint = list(pictures.RESERVED.values())
-    assert len(set(paint)) == len(paint) == 9
+    assert len(set(paint)) == len(paint) == 10
 
 
 def test_every_trained_run_states_the_label_version_it_was_trained_with():
@@ -404,3 +405,60 @@ def test_the_held_out_settings_give_the_mixed_precision_of_each_recipe():
     lines = page.split("Settings per model.")[1].splitlines()
     assert "| mixed precision |" in next(line for line in lines if line.startswith("| run |"))
     assert "| bf16 |" in next(line for line in lines if line.startswith("| frozen |"))
+
+
+def seeded(run, group, seed, against=None) -> dict:
+    record = {"run": run, "group": group, "settings": {"seed": seed}}
+    return record | ({"compare_with": against} if against else {})
+
+
+def test_each_seed_of_a_recipe_names_its_own_base():
+    records = [
+        seeded("base", "base", 0),
+        seeded("base_seed_1", "base", 1),
+        seeded("base_ibm_seed_1", "base_ibm", 1),
+        seeded("new", "new", 0, "base"),
+        seeded("new_seed_1", "new", 1, "base_ibm"),
+    ]
+    names = [[o["run"] for o in held.partners(record, records)] for record in records[-2:]]
+    assert names == [["base"], ["base_ibm_seed_1"]]
+
+
+def test_a_named_base_without_that_seed_is_an_error():
+    records = [seeded("base", "base", 0), seeded("new_seed_1", "new", 1, "base")]
+    with pytest.raises(ValueError, match="new_seed_1"):
+        held.partners(records[1], records)
+
+
+def test_the_difference_table_names_the_base_of_each_row():
+    page = report.render(report.read_records())
+    assert "| run | seed | base | 20 |" in page
+    assert "| frozen | 0 | base |" in page
+    assert "| mean_of_three | average of 0, 1, 2 | base |" in page
+
+
+def test_the_held_out_settings_give_the_batch_and_the_accumulation_steps():
+    page = report.render(report.read_records())
+    header = row(page.split("Settings per model.")[1], "| run |")
+    assert "| batch size | accumulation steps |" in header
+
+
+def test_a_recipe_with_unrecorded_minutes_says_how_many_models_have_them():
+    records = [copy.deepcopy(r) for r in report.read_records() if r["run"] == "frozen"]
+    del records[0]["half_runs"][0]["training_minutes"]
+    assert "Minutes of frozen are of 1 of its 2 models." in held.settings(records)[0]
+
+
+def test_each_panel_shows_a_run_against_the_mean_of_its_bases():
+    curve = {"found_curve": [10.0, 20.0]}
+    records = [
+        seeded("ring", "ring", 0) | {"held_out": curve},
+        seeded("base", "base", 0) | {"held_out": curve},
+        seeded("base_ibm_seed_1", "base_ibm", 1) | {"held_out": {"found_curve": [30.0, 40.0]}},
+        seeded("new", "new", 0, "base") | {"held_out": curve},
+        seeded("new_seed_1", "new", 1, "base_ibm") | {"held_out": curve},
+    ]
+    shown = {name: (bases, found) for name, _, bases, found in pictures.panels(records)}
+    assert sorted(shown) == ["base_ibm", "new", "ring"]
+    assert shown["base_ibm"] == (["base"], [[10.0, 20.0]])
+    assert shown["new"] == (["base", "base_ibm"], [[10.0, 20.0], [30.0, 40.0]])
