@@ -245,7 +245,7 @@ def test_no_label_error_counts():
     errors = pd.read_csv("data/label_errors.csv")
     seen = pd.read_csv("data/visible.csv")
     both = errors.merge(seen, on=["scene", "osm_id"], how="left")
-    assert len(errors) == 140
+    assert len(errors) == 150
     assert errors.equals(errors.sort_values(["scene", "osm_id"], ignore_index=True))
     assert both["counts"].eq(False).all()
 
