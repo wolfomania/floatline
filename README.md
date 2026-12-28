@@ -25,7 +25,7 @@ The table shows the share of tanks at least 20 m wide that each training run fin
 | 4 | ICEYE | map and missing tanks | 63% / 75% | 87% / 90% |
 | 5 | ICEYE, Umbra | map and missing tanks | 75% / 89% | 91% / 92% |
 
-Tianjin and Rotterdam serve to choose the model. Runs 1, 3 and 5 are close and are being repeated before the choice. The test on new ports is still to come.
+Tianjin and Rotterdam are the development ports and are not part of the training images.
 
 ## Run
 
