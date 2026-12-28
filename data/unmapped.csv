@@ -620,3 +620,743 @@ new0642,Tianjin,117.7518532,39.0005166,13.949999999999818,15.365523872513416,,Fa
 new0643,Tianjin,117.7492826,38.9974891,14.549999999999727,6.45697295316881,,False,True
 new0644,Tianjin,117.7601221,39.0057851,13.799999999999955,14.398704392894532,,False,True
 new0645,Rotterdam Europoort,4.1656444,51.9368195,25.0,17.3178050672426,,False,True
+new0646,Los Angeles,-118.2333206,33.8042606,53.7,14.7,,False,False
+new0647,Los Angeles,-118.2328285,33.8026603,44.5,15.5,,False,False
+new0648,Los Angeles,-118.2314194,33.8014153,38.2,15.9,,False,False
+new0649,Los Angeles,-118.2349728,33.8055889,37.9,14.0,,False,False
+new0650,Los Angeles,-118.2449184,33.8148106,40.1,16.2,,False,False
+new0651,Los Angeles,-118.2331349,33.8016995,44.7,15.7,,False,False
+new0652,Los Angeles,-118.2342677,33.8049045,52.4,16.2,,False,False
+new0653,Los Angeles,-118.233673,33.8028786,45.6,15.6,,False,False
+new0654,Los Angeles,-118.2329527,33.7987275,36.6,16.6,,False,False
+new0655,Los Angeles,-118.2328597,33.8021415,34.9,15.3,,False,False
+new0656,Los Angeles,-118.2507303,33.8055401,72.6,13.0,,False,False
+new0657,Los Angeles,-118.2324755,33.8036198,45.7,17.1,,False,False
+new0658,Los Angeles,-118.2325302,33.8030975,35.4,16.6,,False,False
+new0659,Los Angeles,-118.2467086,33.8148318,40.6,16.7,,False,False
+new0660,Los Angeles,-118.2388558,33.8201125,48.4,15.8,,False,False
+new0661,Los Angeles,-118.2313246,33.8033447,45.6,16.5,,False,False
+new0662,Los Angeles,-118.2308418,33.7958564,35.6,15.5,,False,False
+new0663,Los Angeles,-118.2332853,33.8037215,34.1,14.9,,False,False
+new0664,Los Angeles,-118.2388581,33.8209952,48.1,14.8,,False,False
+new0665,Los Angeles,-118.254117,33.8025563,71.0,12.4,,False,False
+new0666,Los Angeles,-118.2460385,33.8133836,40.4,16.4,,False,False
+new0667,Los Angeles,-118.232333,33.7985719,36.1,16.3,,False,False
+new0668,Los Angeles,-118.2207638,33.7760917,41.8,17.7,,False,False
+new0669,Los Angeles,-118.2342948,33.8043498,38.1,16.3,,False,False
+new0670,Los Angeles,-118.247382,33.8141409,40.6,15.3,,False,False
+new0671,Los Angeles,-118.2508254,33.8044193,65.9,13.6,,False,False
+new0672,Los Angeles,-118.2310908,33.8022669,34.7,16.8,,False,False
+new0673,Los Angeles,-118.2464825,33.8141193,44.2,17.0,,False,False
+new0674,Los Angeles,-118.2469615,33.8126506,39.8,15.4,,False,False
+new0675,Los Angeles,-118.2322123,33.7991615,36.0,15.6,,False,False
+new0676,Los Angeles,-118.2419846,33.8147719,40.9,16.7,,False,False
+new0677,Los Angeles,-118.2337287,33.8038516,33.8,15.5,,False,False
+new0678,Los Angeles,-118.2460575,33.8126435,39.4,15.8,,False,False
+new0679,Los Angeles,-118.2317147,33.8045148,45.0,17.1,,False,False
+new0680,Los Angeles,-118.233166,33.8011869,34.2,15.3,,False,False
+new0681,Los Angeles,-118.2300163,33.7961831,35.8,15.7,,False,False
+new0682,Los Angeles,-118.2334199,33.8033258,33.6,15.5,,False,False
+new0683,Los Angeles,-118.2359283,33.7981744,36.3,14.1,,False,False
+new0684,Los Angeles,-118.2317085,33.8023721,45.5,16.3,,False,False
+new0685,Los Angeles,-118.2352541,33.7985063,35.2,14.0,,False,False
+new0686,Los Angeles,-118.2304056,33.803935,33.2,16.4,,False,False
+new0687,Los Angeles,-118.2447747,33.8087751,35.2,14.5,,False,False
+new0688,Los Angeles,-118.2458076,33.8148155,40.3,16.2,,False,False
+new0689,Los Angeles,-118.2305331,33.8047522,34.6,16.0,,False,False
+new0690,Los Angeles,-118.2319665,33.8051077,30.3,16.2,,False,False
+new0691,Los Angeles,-118.2337935,33.8022781,32.7,14.5,,False,False
+new0692,Los Angeles,-118.2317328,33.7983997,36.2,14.7,,False,False
+new0693,Los Angeles,-118.2458328,33.8108164,35.6,14.9,,False,False
+new0694,Los Angeles,-118.2310829,33.7953538,36.1,16.4,,False,False
+new0695,Los Angeles,-118.2313282,33.7990635,34.9,15.7,,False,False
+new0696,Los Angeles,-118.2381549,33.796613,35.7,15.3,,False,False
+new0697,Los Angeles,-118.2315477,33.8049928,31.0,16.9,,False,False
+new0698,Los Angeles,-118.2455752,33.8141113,41.5,15.4,,False,False
+new0699,Los Angeles,-118.2314449,33.7960256,35.3,15.6,,False,False
+new0700,Los Angeles,-118.2358111,33.8006441,43.6,15.0,,False,False
+new0701,Los Angeles,-118.249391,33.8009312,58.6,15.8,,False,False
+new0702,Los Angeles,-118.2504165,33.8065221,72.9,16.2,,False,False
+new0703,Los Angeles,-118.2309159,33.8026889,34.2,17.0,,False,False
+new0704,Los Angeles,-118.2311856,33.7981923,35.8,15.9,,False,False
+new0705,Los Angeles,-118.2424866,33.8140587,40.9,15.0,,False,False
+new0706,Los Angeles,-118.2446558,33.8108105,37.1,14.4,,False,False
+new0707,Los Angeles,-118.2505459,33.813412,39.7,13.7,,False,False
+new0708,Los Angeles,-118.2484728,33.8148661,41.1,15.7,,False,False
+new0709,Los Angeles,-118.2378025,33.8201098,47.4,16.4,,False,False
+new0710,Los Angeles,-118.2356492,33.7989226,33.9,14.5,,False,False
+new0711,Los Angeles,-118.2468952,33.8134027,40.7,12.7,,False,False
+new0712,Los Angeles,-118.2321104,33.8040755,35.2,16.1,,False,False
+new0713,Los Angeles,-118.2352528,33.8049244,36.6,17.2,,False,False
+new0714,Los Angeles,-118.2435626,33.8107396,57.4,13.8,,False,False
+new0715,Los Angeles,-118.2305836,33.7980058,36.6,15.9,,False,False
+new0716,Los Angeles,-118.2482811,33.8141559,40.0,15.7,,False,False
+new0717,Los Angeles,-118.250514,33.8098776,35.6,13.1,,False,False
+new0718,Los Angeles,-118.2308979,33.8037931,33.6,15.6,,False,False
+new0719,Los Angeles,-118.1536867,33.8018218,35.0,14.9,,False,False
+new0720,Los Angeles,-118.2203019,33.7757407,43.8,18.1,,False,False
+new0721,Los Angeles,-118.2307103,33.8042737,33.9,16.6,,False,False
+new0722,Los Angeles,-118.2338892,33.8034522,36.2,15.9,,False,False
+new0723,Los Angeles,-118.2312374,33.8018416,33.6,16.8,,False,False
+new0724,Los Angeles,-118.2399062,33.8209841,44.6,15.6,,False,False
+new0725,Los Angeles,-118.1542099,33.8004198,40.2,18.0,,False,False
+new0726,Los Angeles,-118.2360515,33.7993269,35.9,14.3,,False,False
+new0727,Los Angeles,-118.2534042,33.8097951,34.9,15.0,,False,False
+new0728,Los Angeles,-118.250018,33.8140628,41.1,15.6,,False,False
+new0729,Los Angeles,-118.2375054,33.798448,36.0,15.5,,False,False
+new0730,Los Angeles,-118.2115503,33.7730418,41.5,13.6,,False,False
+new0731,Los Angeles,-118.2395422,33.8012335,49.7,14.0,,False,False
+new0732,Los Angeles,-118.2356333,33.8024717,34.2,16.2,,False,False
+new0733,Los Angeles,-118.2479248,33.803354,78.8,12.4,,False,False
+new0734,Los Angeles,-118.2315731,33.8009552,37.4,17.7,,False,False
+new0735,Los Angeles,-118.232251,33.8009634,36.5,15.0,,False,False
+new0736,Los Angeles,-118.233204,33.7999687,35.4,14.7,,False,False
+new0737,Los Angeles,-118.2328059,33.7993019,35.4,16.1,,False,False
+new0738,Los Angeles,-118.2541985,33.8013615,69.2,15.5,,False,False
+new0739,Los Angeles,-118.2318408,33.796688,35.6,15.9,,False,False
+new0740,Los Angeles,-118.2357367,33.8036815,34.3,17.4,,False,False
+new0741,Los Angeles,-118.2472179,33.8156155,34.9,14.7,,False,False
+new0742,Los Angeles,-118.2112554,33.7741352,36.5,14.5,,False,False
+new0743,Los Angeles,-118.2342131,33.801433,35.6,15.0,,False,False
+new0744,Los Angeles,-118.2367735,33.8201129,45.3,16.9,,False,False
+new0745,Los Angeles,-118.2302273,33.8044118,33.6,16.0,,False,False
+new0746,Los Angeles,-118.2306194,33.7963482,34.6,16.1,,False,False
+new0747,Los Angeles,-118.231227,33.7965205,35.6,15.2,,False,False
+new0748,Los Angeles,-118.2443557,33.8125906,37.4,15.1,,False,False
+new0749,Los Angeles,-118.2473387,33.8163363,35.3,12.2,,False,False
+new0750,Los Angeles,-118.2112186,33.7745427,35.9,17.1,,False,False
+new0751,Los Angeles,-118.2447236,33.8140981,40.4,16.3,,False,False
+new0752,Los Angeles,-118.2345153,33.803473,34.6,16.5,,False,False
+new0753,Los Angeles,-118.2328971,33.805255,52.6,16.1,,False,False
+new0754,Los Angeles,-118.2300552,33.799507,36.8,14.9,,False,False
+new0755,Los Angeles,-118.236918,33.7978395,34.7,16.2,,False,False
+new0756,Los Angeles,-118.2343724,33.8038809,35.0,16.6,,False,False
+new0757,Los Angeles,-118.2320772,33.8016294,33.8,16.2,,False,False
+new0758,Los Angeles,-118.2295129,33.8009129,46.2,14.5,,False,False
+new0759,Los Angeles,-118.2338876,33.8000923,37.6,15.5,,False,False
+new0760,Los Angeles,-118.2303654,33.7968425,37.4,15.8,,False,False
+new0761,Los Angeles,-118.2511388,33.8035077,67.3,13.5,,False,False
+new0762,Los Angeles,-118.2435322,33.8097807,36.9,14.3,,False,False
+new0763,Jamnagar,69.8679855,22.3482945,25.4,20.5,,False,False
+new0764,Los Angeles,-118.2262382,33.8077431,26.6,15.0,,False,False
+new0765,Los Angeles,-118.2365685,33.7987669,35.9,17.7,,False,False
+new0766,Los Angeles,-118.2354938,33.7994669,44.1,13.2,,False,False
+new0767,Los Angeles,-118.2327152,33.7977249,34.3,15.6,,False,False
+new0768,Los Angeles,-118.2269673,33.8064853,54.2,17.7,,False,False
+new0769,Los Angeles,-118.2358835,33.8032652,32.8,17.3,,False,False
+new0770,Los Angeles,-118.2355874,33.8014572,32.2,14.8,,False,False
+new0771,Los Angeles,-118.2219415,33.7734769,37.0,17.1,,False,False
+new0772,Los Angeles,-118.2275123,33.8080992,38.2,18.7,,False,False
+new0773,Los Angeles,-118.2316727,33.7955275,35.9,16.0,,False,False
+new0774,Los Angeles,-118.2493478,33.8108656,35.5,17.4,,False,False
+new0775,Los Angeles,-118.2433552,33.8140749,41.3,15.1,,False,False
+new0776,Los Angeles,-118.2516041,33.8089781,54.2,10.6,,False,False
+new0777,Los Angeles,-118.2322684,33.798078,37.3,16.7,,False,False
+new0778,Jamnagar,69.8679775,22.3486769,23.4,21.0,,False,False
+new0779,Los Angeles,-118.2351877,33.8031536,34.4,16.9,,False,False
+new0780,Los Angeles,-118.2398242,33.8019994,48.4,14.4,,False,False
+new0781,Los Angeles,-118.2354487,33.8018746,32.4,16.5,,False,False
+new0782,Los Angeles,-118.245661,33.811781,48.5,16.2,,False,False
+new0783,Los Angeles,-118.2470147,33.8108332,36.5,15.9,,False,False
+new0784,Los Angeles,-118.2495498,33.8055158,74.3,17.7,,False,False
+new0785,Los Angeles,-118.2317299,33.8005019,38.0,17.2,,False,False
+new0786,Los Angeles,-118.2199986,33.7762262,44.1,19.6,,False,False
+new0787,Los Angeles,-118.2323242,33.8044367,31.2,16.9,,False,False
+new0788,Los Angeles,-118.2348893,33.8039899,34.7,16.6,,False,False
+new0789,Los Angeles,-118.2447379,33.8097861,34.8,15.4,,False,False
+new0790,Los Angeles,-118.2510795,33.8127681,40.2,15.7,,False,False
+new0791,Los Angeles,-118.243591,33.8087633,35.7,15.2,,False,False
+new0792,Los Angeles,-118.2360741,33.8015859,32.1,16.9,,False,False
+new0793,Los Angeles,-118.2461203,33.8098189,69.0,15.9,,False,False
+new0794,Los Angeles,-118.2500343,33.8034731,69.8,11.9,,False,False
+new0795,Los Angeles,-118.2479095,33.8156263,34.8,14.6,,False,False
+new0796,Los Angeles,-118.2304491,33.7951833,33.9,15.6,,False,False
+new0797,Los Angeles,-118.2107939,33.7747002,29.8,16.0,,False,False
+new0798,Los Angeles,-118.2428741,33.8147732,38.9,16.5,,False,False
+new0799,Los Angeles,-118.2302381,33.7956791,34.9,16.7,,False,False
+new0800,Los Angeles,-118.1635624,33.8217264,41.9,11.6,,False,False
+new0801,Los Angeles,-118.254014,33.8089091,35.4,13.3,,False,False
+new0802,Los Angeles,-118.222353,33.773295,31.3,17.0,,False,False
+new0803,Los Angeles,-118.2276776,33.8086394,37.9,18.3,,False,False
+new0804,Los Angeles,-118.2452088,33.8133493,35.2,15.8,,False,False
+new0805,Los Angeles,-118.2398771,33.8201214,45.4,15.5,,False,False
+new0806,Los Angeles,-118.220767,33.7754284,30.4,16.2,,False,False
+new0807,Los Angeles,-118.2313134,33.7948526,35.9,16.2,,False,False
+new0808,Los Angeles,-118.2322663,33.7957013,36.3,15.1,,False,False
+new0809,Jamnagar,69.8485021,22.3530821,24.4,19.0,,False,False
+new0810,Jamnagar,69.850464,22.350464,28.3,20.7,,False,False
+new0811,Los Angeles,-118.2354964,33.8042492,37.9,17.9,,False,False
+new0812,Los Angeles,-118.2481968,33.8108461,37.8,16.8,,False,False
+new0813,Los Angeles,-118.2107018,33.7773831,41.0,15.8,,False,False
+new0814,Los Angeles,-118.2493854,33.8098554,36.5,16.6,,False,False
+new0815,Los Angeles,-118.232851,33.7971974,37.2,15.2,,False,False
+new0816,Los Angeles,-118.2892858,33.7756678,35.3,15.4,,False,False
+new0817,Los Angeles,-118.247563,33.8148658,38.8,15.8,,False,False
+new0818,Los Angeles,-118.2260661,33.8070686,26.2,15.1,,False,False
+new0819,Los Angeles,-118.2341757,33.8025401,33.5,14.7,,False,False
+new0820,Albuquerque,-106.5573134,35.0352855,77.9,10.9,,False,False
+new0821,Los Angeles,-118.2410739,33.8147666,40.8,15.9,,False,False
+new0822,Jamnagar,69.8766533,22.3492988,26.6,20.9,,False,False
+new0823,Los Angeles,-118.2364212,33.799758,34.5,11.7,,False,False
+new0824,Los Angeles,-118.2350218,33.8035891,33.9,16.9,,False,False
+new0825,Los Angeles,-118.1547535,33.8017443,35.5,16.5,,False,False
+new0826,Los Angeles,-118.241901,33.8023583,54.7,16.2,,False,False
+new0827,Los Angeles,-118.2272518,33.807014,40.9,17.2,,False,False
+new0828,Jamnagar,69.8774352,22.3531279,32.2,17.6,,False,False
+new0829,Los Angeles,-118.2346742,33.8029512,34.4,15.5,,False,False
+new0830,Los Angeles,-118.2445159,33.8115057,28.6,15.4,,False,False
+new0831,Los Angeles,-118.1547595,33.8007988,36.8,18.0,,False,False
+new0832,Los Angeles,-118.2493973,33.8089175,50.6,15.7,,False,False
+new0833,Los Angeles,-118.2273569,33.8075011,39.4,16.9,,False,False
+new0834,Los Angeles,-118.2493442,33.8148777,41.6,14.1,,False,False
+new0835,Los Angeles,-118.2259054,33.8075668,26.3,15.0,,False,False
+new0836,Los Angeles,-118.232061,33.7961992,32.9,15.9,,False,False
+new0837,Los Angeles,-118.2304512,33.8011871,36.2,12.0,,False,False
+new0838,Jamnagar,69.8691199,22.323747,22.8,15.4,,False,False
+new0839,Los Angeles,-118.2262178,33.8073724,26.0,16.7,,False,False
+new0840,Jamnagar,69.8519944,22.3505393,23.8,18.7,,False,False
+new0841,Los Angeles,-118.2328475,33.798243,34.6,16.5,,False,False
+new0842,Los Angeles,-118.2324396,33.7968566,34.7,16.0,,False,False
+new0843,Los Angeles,-118.2423485,33.8010823,35.5,14.5,,False,False
+new0844,Los Angeles,-118.2436807,33.8148112,43.4,15.2,,False,False
+new0845,Indianapolis,-86.2270202,39.7841154,19.0,13.2,,False,False
+new0846,Los Angeles,-118.2478192,33.8098604,61.6,10.1,,False,False
+new0847,Los Angeles,-118.2108105,33.7743059,35.2,17.4,,False,False
+new0848,Los Angeles,-118.2466331,33.8117843,50.5,15.7,,False,False
+new0849,Los Angeles,-118.284676,33.806052,38.4,15.1,,False,False
+new0850,Los Angeles,-118.2362253,33.8024428,33.4,17.1,,False,False
+new0851,Los Angeles,-118.2355548,33.8028717,32.2,17.0,,False,False
+new0852,Los Angeles,-118.2356903,33.7968129,28.5,14.2,,False,False
+new0853,Los Angeles,-118.2105535,33.7750224,31.2,15.0,,False,False
+new0854,Los Angeles,-118.2434803,33.8125907,33.9,15.9,,False,False
+new0855,Los Angeles,-118.1552555,33.8012342,35.0,17.2,,False,False
+new0856,Jamnagar,69.8683308,22.3464689,18.1,17.6,,False,False
+new0857,Los Angeles,-118.2491934,33.8141608,39.2,14.3,,False,False
+new0858,Los Angeles,-118.230184,33.7973412,36.4,15.9,,False,False
+new0859,Jamnagar,69.8564318,22.351653,27.3,18.8,,False,False
+new0860,Los Angeles,-118.2102052,33.7744893,24.9,15.1,,False,False
+new0861,Los Angeles,-118.2297805,33.8002087,37.0,13.8,,False,False
+new0862,Jamnagar,69.848526,22.3534951,24.6,16.1,,False,False
+new0863,Los Angeles,-118.2497296,33.8043954,65.9,15.7,,False,False
+new0864,Jamnagar,69.8509738,22.350917,25.7,18.5,,False,False
+new0865,Los Angeles,-118.2334552,33.7983911,33.8,16.0,,False,False
+new0866,Los Angeles,-118.2102861,33.7735767,33.1,15.4,,False,False
+new0867,Los Angeles,-118.229852,33.8022872,40.5,17.3,,False,False
+new0868,Jamnagar,69.8509305,22.3545773,24.5,18.3,,False,False
+new0869,Los Angeles,-118.2303106,33.798805,35.9,15.1,,False,False
+new0870,Los Angeles,-118.2100422,33.7731932,43.5,14.3,,False,False
+new0871,Los Angeles,-118.2319098,33.7950281,35.4,16.2,,False,False
+new0872,Los Angeles,-118.2330707,33.8066174,21.1,14.3,,False,False
+new0873,Jamnagar,69.8505007,22.3545869,25.0,17.7,,False,False
+new0874,Jamnagar,69.8480624,22.3542047,24.3,14.8,,False,False
+new0875,Jamnagar,69.8564668,22.3521082,25.8,17.2,,False,False
+new0876,Jamnagar,69.8508004,22.3485325,24.4,18.7,,False,False
+new0877,Jamnagar,69.8509647,22.3504657,25.6,18.7,,False,False
+new0878,Jamnagar,69.8679789,22.3490832,24.4,19.1,,False,False
+new0879,Jamnagar,69.8485299,22.3546263,24.5,18.9,,False,False
+new0880,Jamnagar,69.8559237,22.3516553,28.0,17.6,,False,False
+new0881,Vancouver,-123.0424309,49.2859849,112.6,10.6,,False,False
+new0882,Jamnagar,69.8480927,22.3530907,24.8,18.0,,False,False
+new0883,Jamnagar,69.8484986,22.3542079,25.1,19.3,,False,False
+new0884,Jamnagar,69.8679785,22.3464693,19.1,17.5,,False,False
+new0885,Jamnagar,69.8503685,22.3485343,23.8,18.6,,False,False
+new0886,Jamnagar,69.8680376,22.3495047,23.7,16.9,,False,False
+new0887,Los Angeles,-118.2658478,33.7584952,30.5,16.3,,False,False
+new0888,Jamnagar,69.8487612,22.3520108,23.1,15.8,,False,False
+new0889,Los Angeles,-118.235966,33.801993,33.9,18.2,,False,False
+new0890,Los Angeles,-118.2404818,33.8010415,34.2,14.8,,False,False
+new0891,Jamnagar,69.8766642,22.349787,26.4,19.7,,False,False
+new0892,Jamnagar,69.8571603,22.3521031,25.8,17.0,,False,False
+new0893,Los Angeles,-118.2405021,33.8015352,35.5,14.6,,False,False
+new0894,Jamnagar,69.855089,22.3545503,31.0,18.2,,False,False
+new0895,Los Angeles,-118.2360647,33.8028567,34.2,16.4,,False,False
+new0896,Jamnagar,69.8483249,22.352014,24.0,16.0,,False,False
+new0897,Jamnagar,69.8480755,22.3546233,24.1,19.3,,False,False
+new0898,Jamnagar,69.8482957,22.3508589,24.9,15.3,,False,False
+new0899,Jamnagar,69.8683225,22.3470995,20.5,19.1,,False,False
+new0900,Jamnagar,69.8483132,22.3516093,24.8,15.5,,False,False
+new0901,Jamnagar,69.848759,22.3504552,24.6,15.9,,False,False
+new0902,Jamnagar,69.8838842,22.3522293,26.9,20.1,,False,False
+new0903,Los Angeles,-118.2326096,33.7998369,35.4,17.0,,False,False
+new0904,Jamnagar,69.8805222,22.3594542,24.0,15.7,,False,False
+new0905,Jamnagar,69.8764182,22.3545259,24.4,17.5,,False,False
+new0906,Jamnagar,69.8506888,22.3478966,22.6,17.4,,False,False
+new0907,Jamnagar,69.8482809,22.3504461,24.6,16.9,,False,False
+new0908,Jamnagar,69.8503785,22.3476543,21.8,17.2,,False,False
+new0909,Jamnagar,69.856206,22.3545399,30.0,19.1,,False,False
+new0910,Jamnagar,69.8680395,22.3499039,23.8,17.3,,False,False
+new0911,Los Angeles,-118.2297884,33.7966629,32.8,15.2,,False,False
+new0912,Jamnagar,69.8772256,22.3492954,32.6,19.3,,False,False
+new0913,Jamnagar,69.8683817,22.3486649,19.1,14.7,,False,False
+new0914,Jamnagar,69.8687392,22.32375,22.2,14.9,,False,False
+new0915,Los Angeles,-118.220704,33.7767364,23.9,16.5,,False,False
+new0916,Jamnagar,69.861093,22.3455032,26.3,20.1,,False,False
+new0917,Jamnagar,69.8487493,22.3508567,23.9,16.4,,False,False
+new0918,Los Angeles,-118.2326588,33.7963661,34.5,15.3,,False,False
+new0919,Los Angeles,-118.2209772,33.7757091,25.4,15.7,,False,False
+new0920,Los Angeles,-118.2883207,33.7699223,28.1,16.6,,False,False
+new0921,Los Angeles,-118.2265064,33.807958,25.1,16.0,,False,False
+new0922,Los Angeles,-118.2103653,33.7747423,26.2,14.5,,False,False
+new0923,Jamnagar,69.8773863,22.3521024,24.2,19.0,,False,False
+new0924,Jamnagar,69.8559463,22.3521044,26.4,17.8,,False,False
+new0925,Jamnagar,69.8774432,22.31838,45.2,18.8,,False,False
+new0926,Los Angeles,-118.1536365,33.8009295,37.8,16.9,,False,False
+new0927,Jamnagar,69.8556054,22.3545298,33.1,16.1,,False,False
+new0928,Jamnagar,69.8545103,22.3519098,26.7,18.0,,False,False
+new0929,Los Angeles,-118.2845302,33.8056429,35.2,10.5,,False,False
+new0930,Jamnagar,69.8679649,22.3467819,19.0,17.9,,False,False
+new0931,Jamnagar,69.8523048,22.3545722,23.8,18.1,,False,False
+new0932,Los Angeles,-118.2302452,33.8018693,41.9,12.9,,False,False
+new0933,Rio de Janeiro,-43.2389727,-22.885248,37.6,12.0,,False,False
+new0934,Jamnagar,69.850644,22.3497577,19.0,17.0,,False,False
+new0935,Jamnagar,69.8683173,22.346781,18.0,18.1,,False,False
+new0936,Jamnagar,69.8885793,22.3308166,17.3,15.0,,False,False
+new0937,Jamnagar,69.854443,22.3545387,30.5,18.4,,False,False
+new0938,Los Angeles,-118.2331602,33.7967476,37.5,16.9,,False,False
+new0939,Jamnagar,69.8679721,22.3471022,20.2,18.0,,False,False
+new0940,Jamnagar,69.8568133,22.3545378,31.2,17.5,,False,False
+new0941,Los Angeles,-118.233567,33.7994149,29.9,13.7,,False,False
+new0942,Doha,51.5609253,25.2565423,19.2,15.6,,False,False
+new0943,Los Angeles,-118.2911573,33.7764299,29.8,14.7,,False,False
+new0944,Jamnagar,69.8504898,22.3509232,26.0,19.6,,False,False
+new0945,Los Angeles,-118.2257566,33.8072775,22.4,15.4,,False,False
+new0946,Jamnagar,69.8509645,22.3476515,23.6,16.7,,False,False
+new0947,Jamnagar,69.8843826,22.3522299,26.2,19.4,,False,False
+new0948,Los Angeles,-118.2365604,33.8131427,37.2,19.8,,False,False
+new0949,Los Angeles,-118.2405705,33.7636935,31.3,14.6,,False,False
+new0950,Jamnagar,69.8610896,22.3450489,25.7,18.0,,False,False
+new0951,Los Angeles,-118.2427865,33.8014765,35.6,14.4,,False,False
+new0952,Los Angeles,-118.2152931,33.775627,42.4,16.3,,False,False
+new0953,Los Angeles,-118.2328397,33.7958401,30.1,14.8,,False,False
+new0954,Los Angeles,-118.2299113,33.7945945,33.6,16.5,,False,False
+new0955,Los Angeles,-118.2391707,33.8035156,35.9,15.2,,False,False
+new0956,Jamnagar,69.8528737,22.3503689,15.9,15.5,,False,False
+new0957,Jamnagar,69.8510486,22.3488196,20.5,17.5,,False,False
+new0958,Jamnagar,69.8509304,22.3491192,20.7,17.2,,False,False
+new0959,Jamnagar,69.8680202,22.3476482,16.3,15.1,,False,False
+new0960,Los Angeles,-118.2321646,33.8048163,20.2,13.6,,False,False
+new0961,Jamnagar,69.8544832,22.3524038,27.1,17.2,,False,False
+new0962,Jamnagar,69.8679569,22.3237489,21.1,14.9,,False,False
+new0963,Los Angeles,-118.2118374,33.7774357,42.5,17.9,,False,False
+new0964,Jamnagar,69.8509386,22.3541729,24.5,17.9,,False,False
+new0965,Jamnagar,69.8684142,22.3493005,19.1,18.7,,False,False
+new0966,Jamnagar,69.8804974,22.3598549,24.5,16.3,,False,False
+new0967,Jamnagar,69.8682912,22.3476415,15.8,16.1,,False,False
+new0968,Los Angeles,-118.291277,33.7707548,37.0,13.5,,False,False
+new0969,Jamnagar,69.8847427,22.3403503,16.7,17.0,,False,False
+new0970,Jamnagar,69.88476,22.3400824,16.4,16.4,,False,False
+new0971,Los Angeles,-118.2448172,33.8012393,34.1,15.6,,False,False
+new0972,Los Angeles,-118.2432289,33.8133164,20.2,14.1,,False,False
+new0973,Doha,51.5612181,25.256886,19.0,17.4,,False,False
+new0974,Jamnagar,69.8674394,22.3237411,16.2,13.7,,False,False
+new0975,Doha,51.5602915,25.2572272,20.1,16.7,,False,False
+new0976,Doha,51.5607746,25.2572119,19.4,16.8,,False,False
+new0977,Los Angeles,-118.2139905,33.7766107,41.9,15.6,,False,False
+new0978,Jamnagar,69.8772573,22.3497898,20.1,16.5,,False,False
+new0979,Los Angeles,-118.2372544,33.7969142,37.4,9.9,,False,False
+new0980,Jamnagar,69.8779228,22.352101,23.6,17.7,,False,False
+new0981,Jamnagar,69.8778465,22.3492953,29.8,18.4,,False,False
+new0982,Albuquerque,-106.5792389,35.053324,40.4,11.8,,False,False
+new0983,Los Angeles,-118.2353828,33.7975424,32.0,14.1,,False,False
+new0984,Jamnagar,69.8974834,22.3231958,18.9,19.2,,False,False
+new0985,Los Angeles,-118.2526135,33.803803,72.1,14.5,,False,False
+new0986,Jamnagar,69.8574246,22.3545375,30.5,17.0,,False,False
+new0987,Jamnagar,69.8518568,22.3545707,24.1,16.2,,False,False
+new0988,Albuquerque,-106.5667246,35.0599094,35.5,12.9,,False,False
+new0989,Jamnagar,69.8682942,22.3460493,20.5,17.0,,False,False
+new0990,Jamnagar,69.8683838,22.3489796,19.7,19.3,,False,False
+new0991,Los Angeles,-118.242256,33.8066566,27.3,10.3,,False,False
+new0992,Doha,51.561167,25.2566134,19.2,17.5,,False,False
+new0993,Los Angeles,-118.2087703,33.75127,32.4,14.3,,False,False
+new0994,Los Angeles,-118.1542439,33.8022291,34.1,15.3,,False,False
+new0995,Los Angeles,-118.2363042,33.7972339,32.8,16.6,,False,False
+new0996,Saint John,-66.0782189,45.2528043,21.1,18.7,,False,False
+new0997,Rio de Janeiro,-43.2305983,-22.8688895,52.7,5.7,,False,False
+new0998,Los Angeles,-118.248635,33.8113909,20.9,14.6,,False,False
+new0999,Jamnagar,69.8526346,22.3505135,16.2,14.8,,False,False
+new1000,Los Angeles,-118.2362949,33.8135558,26.1,18.8,,False,False
+new1001,Los Angeles,-118.2381817,33.7959973,19.1,12.3,,False,False
+new1002,Jamnagar,69.8532026,22.3503605,16.1,15.9,,False,False
+new1003,Los Angeles,-118.2441589,33.8009124,45.0,15.4,,False,False
+new1004,Los Angeles,-118.2399301,33.8053005,27.8,15.2,,False,False
+new1005,Los Angeles,-118.225737,33.806967,17.2,14.0,,False,False
+new1006,Chittagong,91.8086221,22.2792232,19.6,19.2,,False,False
+new1007,Los Angeles,-118.2918232,33.7755379,25.5,14.9,,False,False
+new1008,Jamnagar,69.8611177,22.3539495,24.1,23.5,,False,False
+new1009,Jamnagar,69.8465293,22.3491909,24.6,16.6,,False,False
+new1010,Jamnagar,69.8888157,22.3308133,17.7,15.3,,False,False
+new1011,Jamnagar,69.8684339,22.3499191,23.6,19.9,,False,False
+new1012,Los Angeles,-118.2844783,33.8052376,35.1,10.0,,False,False
+new1013,Los Angeles,-118.2143298,33.7691244,58.1,11.0,,False,False
+new1014,Jamnagar,69.8827495,22.3644305,41.6,16.4,,False,False
+new1015,Los Angeles,-118.2444952,33.8118532,26.6,15.9,,False,False
+new1016,Los Angeles,-118.2406877,33.7645643,29.4,17.9,,False,False
+new1017,Jamnagar,69.8550471,22.3521824,16.8,13.8,,False,False
+new1018,Jamnagar,69.88052,22.3590457,23.5,16.3,,False,False
+new1019,Los Angeles,-118.2340184,33.7897886,16.4,13.0,,False,False
+new1020,Los Angeles,-118.2156318,33.776142,45.4,15.1,,False,False
+new1021,Jamnagar,69.8550466,22.3519134,16.9,14.6,,False,False
+new1022,Los Angeles,-118.2416347,33.8132983,40.0,16.0,,False,False
+new1023,Los Angeles,-118.2415993,33.8140469,39.9,17.5,,False,False
+new1024,Jamnagar,69.8503104,22.3497545,16.8,15.5,,False,False
+new1025,Los Angeles,-118.2527789,33.8006783,67.0,14.0,,False,False
+new1026,Semarang,110.4252077,-6.9422961,32.4,18.5,,False,False
+new1027,Norman Wells,-126.7184544,65.2948405,37.3,11.9,,False,False
+new1028,Semarang,110.457164,-7.0047924,47.1,30.9,,False,False
+new1029,Sydney,151.0649242,-33.8465258,36.8,15.8,,False,False
+new1030,Jamnagar,69.8532081,22.3506647,17.7,17.4,,False,False
+new1031,Mailiao,120.1807267,23.8011774,34.9,11.3,,False,False
+new1032,Los Angeles,-118.2474658,33.801067,33.1,13.2,,False,False
+new1033,Semarang,110.4251195,-6.9419632,29.9,17.4,,False,False
+new1034,Doha,51.5606949,25.2564664,18.6,16.2,,False,False
+new1035,Santorini,25.4596534,36.426803,25.0,14.9,,False,False
+new1036,Los Angeles,-118.2350034,33.8061617,16.0,11.4,,False,False
+new1037,Los Angeles,-118.2384865,33.7956671,42.1,16.7,,False,False
+new1038,Chittagong,91.8086885,22.2794649,19.6,20.4,,False,False
+new1039,Los Angeles,-118.2367928,33.813566,27.6,16.6,,False,False
+new1040,Jamnagar,69.8974838,22.3234717,15.7,18.8,,False,False
+new1041,Los Angeles,-118.1839053,33.8157157,62.1,10.5,,False,False
+new1042,Los Angeles,-118.2486451,33.8019255,36.9,14.4,,False,False
+new1043,Doha,51.5604922,25.2571027,23.7,18.1,,False,False
+new1044,Jamnagar,69.8870933,22.3419276,15.2,14.9,,False,False
+new1045,Chittagong,91.808234,22.2790951,13.5,16.6,,False,False
+new1046,Jamnagar,69.8528799,22.3506717,18.9,16.8,,False,False
+new1047,Suva,178.4372332,-18.1424708,23.8,13.6,,False,False
+new1048,Rio de Janeiro,-43.1974291,-22.9771007,36.1,9.5,,False,False
+new1049,Mailiao,120.1797866,23.8013267,41.4,12.4,,False,False
+new1050,Rio de Janeiro,-43.1807697,-22.9107783,95.1,9.4,,False,False
+new1051,Doha,51.5764004,25.265084,15.3,12.1,,False,False
+new1052,Los Angeles,-118.2255124,33.8066375,15.2,12.7,,False,False
+new1053,Jamnagar,69.8976203,22.3407068,19.9,13.1,,False,False
+new1054,Los Angeles,-118.2433495,33.8018995,46.6,13.0,,False,False
+new1055,Chittagong,91.8092538,22.2784859,15.9,10.9,,False,False
+new1056,Los Angeles,-118.2250054,33.7721617,46.0,17.1,,False,False
+new1057,Los Angeles,-118.2900711,33.7757875,33.5,17.4,,False,False
+new1058,Los Angeles,-118.2316017,33.7972143,27.5,15.8,,False,False
+new1059,Chittagong,91.8083019,22.279249,12.8,15.3,,False,False
+new1060,Mailiao,120.2082604,23.7943275,31.4,15.3,,False,False
+new1061,Los Angeles,-118.2468967,33.8020053,36.5,15.0,,False,False
+new1062,Mailiao,120.2067139,23.7874437,23.6,13.3,,False,False
+new1063,Rio de Janeiro,-43.2784829,-22.8461409,37.4,13.6,,False,False
+new1064,Jamnagar,69.8634674,22.3234294,25.9,16.0,,False,False
+new1065,Jamnagar,69.8850382,22.3398196,13.3,15.5,,False,False
+new1066,Chittagong,91.8081779,22.2789294,16.7,17.1,,False,False
+new1067,Mailiao,120.2071815,23.7876375,22.5,14.0,,False,False
+new1068,Berlin,13.3059192,52.4682547,34.2,11.5,,False,False
+new1069,Mailiao,120.20863,23.7944835,31.8,13.5,,False,False
+new1070,Los Angeles,-118.2480191,33.8019344,32.1,15.1,,False,False
+new1071,Santorini,25.4407797,36.3618095,20.2,13.4,,False,False
+new1072,Jamnagar,69.8681236,22.3457821,13.8,14.8,,False,False
+new1073,Semarang,110.4083148,-7.0064652,21.5,14.2,,False,False
+new1074,Doha,51.5763434,25.2652309,15.4,12.3,,False,False
+new1075,Ljubljana,14.5135133,46.0631256,27.2,16.8,,False,False
+new1076,Mailiao,120.2068858,23.7877616,23.6,14.7,,False,False
+new1077,Los Angeles,-118.2911155,33.7701735,38.0,13.9,,False,False
+new1078,Los Angeles,-118.2206903,33.7764686,17.5,15.2,,False,False
+new1079,Jamnagar,69.8625724,22.354008,26.4,23.8,,False,False
+new1080,Mailiao,120.1954528,23.8001783,31.7,12.5,,False,False
+new1081,Suva,178.4327782,-18.136247,16.4,14.6,,False,False
+new1082,Los Angeles,-118.2414154,33.8018491,36.6,16.3,,False,False
+new1083,Doha,51.5614436,25.2568371,18.2,16.7,,False,False
+new1084,Jamnagar,69.8847469,22.3398206,13.3,15.6,,False,False
+new1085,Jamnagar,69.8870818,22.3421969,15.3,11.9,,False,False
+new1086,Los Angeles,-118.2515883,33.7544167,18.7,11.7,,False,False
+new1087,Jamnagar,69.8484257,22.3476297,16.4,14.8,,False,False
+new1088,McMurdo,166.6672118,-77.8425398,22.0,21.2,,False,False
+new1089,Mailiao,120.2078492,23.7892903,14.9,12.4,,False,False
+new1090,Los Angeles,-118.2478355,33.811371,19.0,14.4,,False,False
+new1091,Jamnagar,69.893728,22.3471638,22.7,16.9,,False,False
+new1092,Jamnagar,69.8611857,22.3330647,15.3,13.9,,False,False
+new1093,Rio de Janeiro,-43.2392295,-22.882511,27.5,9.3,,False,False
+new1094,Mailiao,120.2071606,23.7881176,15.1,12.9,,False,False
+new1095,Mailiao,120.1996372,23.7957281,37.4,10.7,,False,False
+new1096,Los Angeles,-118.2397709,33.803169,42.8,15.8,,False,False
+new1097,Jamnagar,69.888763,22.3300405,11.6,12.9,,False,False
+new1098,Jamnagar,69.8671254,22.3237385,16.5,14.1,,False,False
+new1099,Los Angeles,-118.2359817,33.8203058,22.2,14.6,,False,False
+new1100,Jamnagar,69.8978294,22.323188,17.0,18.4,,False,False
+new1101,Los Angeles,-118.1541152,33.8013525,33.8,15.4,,False,False
+new1102,Los Angeles,-118.2149195,33.7761223,39.4,16.9,,False,False
+new1103,Jamnagar,69.8625712,22.3536057,26.0,22.3,,False,False
+new1104,McMurdo,166.6634501,-77.8439412,20.4,17.9,,False,False
+new1105,Jamnagar,69.8610982,22.3459304,18.2,17.7,,False,False
+new1106,Berlin,13.3736493,52.4785039,26.4,7.8,,False,False
+new1107,Mailiao,120.195833,23.8000192,30.9,12.2,,False,False
+new1108,Berlin,13.3595311,52.4707902,21.8,16.1,,False,False
+new1109,Los Angeles,-118.2440311,33.8017066,32.7,15.4,,False,False
+new1110,Los Angeles,-118.2520236,33.8025178,71.6,13.6,,False,False
+new1111,Ljubljana,14.5136773,46.0868006,24.8,16.1,,False,False
+new1112,Mailiao,120.2000678,23.7965265,31.7,10.7,,False,False
+new1113,Mailiao,120.204596,23.7965284,33.4,13.1,,False,False
+new1114,Albuquerque,-106.6510422,35.0908209,68.5,26.4,,False,False
+new1115,Jamnagar,69.8978034,22.323458,16.9,18.6,,False,False
+new1116,Jamnagar,69.8773717,22.3178657,40.4,13.6,,False,False
+new1117,Mailiao,120.2041422,23.7967556,32.8,12.7,,False,False
+new1118,Jamnagar,69.8625673,22.3523381,18.2,17.1,,False,False
+new1119,Djibouti,43.0779156,11.5905234,13.5,12.6,,False,False
+new1120,Mailiao,120.2043961,23.797226,32.1,13.3,,False,False
+new1121,Albuquerque,-106.6211349,35.0592974,48.7,8.4,,False,False
+new1122,Semarang,110.4151869,-6.9470528,24.4,11.8,,False,False
+new1123,Jamnagar,69.868087,22.3511851,19.1,16.2,,False,False
+new1124,Los Angeles,-118.2323221,33.806485,14.5,12.8,,False,False
+new1125,Berlin,13.3351247,52.508958,40.8,17.0,,False,False
+new1126,Mailiao,120.1788551,23.8015034,14.2,9.6,,False,False
+new1127,Mailiao,120.1788004,23.8012876,16.4,10.1,,False,False
+new1128,Mailiao,120.1975642,23.7991786,34.5,12.9,,False,False
+new1129,Indianapolis,-86.2256846,39.7815057,15.5,15.7,,False,False
+new1130,Chittagong,91.8087574,22.2775561,10.6,9.5,,False,False
+new1131,Mailiao,120.207049,23.7884129,15.2,12.2,,False,False
+new1132,Mailiao,120.2069353,23.7882084,15.9,10.2,,False,False
+new1133,Jamnagar,69.8614679,22.3452822,16.5,15.4,,False,False
+new1134,Jamnagar,69.8938014,22.3491096,17.4,17.1,,False,False
+new1135,Jamnagar,69.8925889,22.3470531,19.3,18.1,,False,False
+new1136,Indianapolis,-86.2378252,39.7768781,15.2,12.8,,False,False
+new1137,Jamnagar,69.8625794,22.352615,17.4,16.4,,False,False
+new1138,Jamnagar,69.8625782,22.3544018,27.6,24.4,,False,False
+new1139,Jamnagar,69.8480046,22.3485294,14.5,12.6,,False,False
+new1140,Jamnagar,69.8850212,22.3403486,15.5,16.1,,False,False
+new1141,Jamnagar,69.8938004,22.3488197,17.4,16.8,,False,False
+new1142,Rio de Janeiro,-43.286522,-22.853715,85.6,10.1,,False,False
+new1143,Los Angeles,-118.2078438,33.7513469,18.8,15.0,,False,False
+new1144,Jamnagar,69.8887467,22.3295971,11.1,12.0,,False,False
+new1145,Vancouver,-123.1173069,49.3114919,37.6,11.3,,False,False
+new1146,Semarang,110.4520311,-7.0249559,42.2,3.5,,False,False
+new1147,Semarang,110.4152127,-6.947376,22.6,11.6,,False,False
+new1148,Jamnagar,69.8937406,22.3474847,22.6,17.4,,False,False
+new1149,Rio de Janeiro,-43.2285328,-22.8777791,21.6,11.4,,False,False
+new1150,Jamnagar,69.8925742,22.347377,20.4,18.3,,False,False
+new1151,Ras Laffan,51.5529683,25.9091313,19.4,14.1,,False,False
+new1152,McMurdo,166.6923313,-77.848831,23.9,17.7,,False,False
+new1153,Chittagong,91.800564,22.2738224,23.0,18.1,,False,False
+new1154,Semarang,110.4573755,-7.0053493,34.0,24.4,,False,False
+new1155,Ras Laffan,51.5299478,25.9136069,24.0,15.1,,False,False
+new1156,Ras Laffan,51.5554505,25.9169502,14.3,10.8,,False,False
+new1157,Jamnagar,69.8887576,22.3301774,11.3,12.7,,False,False
+new1158,Albuquerque,-106.5819423,35.0331826,33.1,15.6,,False,False
+new1159,Los Angeles,-118.2308324,33.7975219,37.8,15.8,,False,False
+new1160,Norman Wells,-126.8445914,65.2814782,14.6,14.5,,False,False
+new1161,Jamnagar,69.8611263,22.352887,24.3,22.1,,False,False
+new1162,Mailiao,120.1787392,23.8010503,15.7,11.1,,False,False
+new1163,Jamnagar,69.8683773,22.3504526,10.9,12.7,,False,False
+new1164,Jamnagar,69.8887476,22.3294507,9.8,11.2,,False,False
+new1165,Rio de Janeiro,-43.1887182,-22.9413717,28.8,11.9,,False,False
+new1166,Mailiao,120.1760031,23.7686295,24.2,13.2,,False,False
+new1167,Jamnagar,69.8887672,22.3298887,11.7,12.8,,False,False
+new1168,Sydney,151.0776288,-33.825693,28.4,20.7,,False,False
+new1169,Jamnagar,69.8926303,22.3486812,16.1,14.7,,False,False
+new1170,Mailiao,120.1812164,23.7669639,20.2,13.9,,False,False
+new1171,Mailiao,120.2092307,23.7920225,33.9,13.6,,False,False
+new1172,Mailiao,120.1809393,23.7670907,19.1,14.1,,False,False
+new1173,McMurdo,166.6574696,-77.8471527,30.2,17.6,,False,False
+new1174,Mailiao,120.1803094,23.8000482,18.6,10.0,,False,False
+new1175,Los Angeles,-118.2371084,33.7879624,39.6,19.1,,False,False
+new1176,Berlin,13.389452,52.5079118,29.3,15.4,,False,False
+new1177,Mailiao,120.2002831,23.7992374,22.2,13.2,,False,False
+new1178,Los Angeles,-118.2325657,33.8060387,14.0,12.6,,False,False
+new1179,Rio de Janeiro,-43.2933864,-22.8923411,33.5,8.3,,False,False
+new1180,Ras Laffan,51.5269646,25.8998652,27.6,12.7,,False,False
+new1181,Los Angeles,-118.2400276,33.8049546,17.3,11.8,,False,False
+new1182,Jamnagar,69.892594,22.3477008,19.0,17.8,,False,False
+new1183,Jamnagar,69.860357,22.3539575,21.8,21.0,,False,False
+new1184,Berlin,13.364751,52.5066724,37.4,17.5,,False,False
+new1185,Ras Laffan,51.5514478,25.91004,16.7,13.5,,False,False
+new1186,Mailiao,120.189975,23.796628,24.6,12.7,,False,False
+new1187,Semarang,110.4200075,-7.019091,25.6,11.0,,False,False
+new1188,Mailiao,120.1756094,23.7693068,21.8,12.7,,False,False
+new1189,McMurdo,166.6593365,-77.8470398,27.8,17.7,,False,False
+new1190,Mailiao,120.1753415,23.8006029,17.9,10.3,,False,False
+new1191,Albuquerque,-106.6298601,35.0692382,92.5,-0.3,,False,False
+new1192,Mailiao,120.1898309,23.7963448,21.8,12.1,,False,False
+new1193,Mailiao,120.1789227,23.801737,14.3,9.3,,False,False
+new1194,Mailiao,120.1757667,23.8009962,25.9,9.7,,False,False
+new1195,Los Angeles,-118.2076414,33.7516312,39.4,20.1,,False,False
+new1196,Doha,51.560861,25.2574286,20.7,18.6,,False,False
+new1197,Norman Wells,-126.7934957,65.2767444,20.8,11.2,,False,False
+new1198,Semarang,110.415537,-6.9473515,22.8,11.2,,False,False
+new1199,Semarang,110.3786253,-6.9662925,23.1,14.4,,False,False
+new1200,Jamnagar,69.8938041,22.3485338,16.4,16.7,,False,False
+new1201,Semarang,110.4687067,-6.9616799,35.2,7.3,,False,False
+new1202,Jamnagar,69.8862198,22.3419269,14.1,14.9,,False,False
+new1203,Ras Laffan,51.5508132,25.9091307,18.2,13.3,,False,False
+new1204,Hong Kong,114.085394,22.3447006,13.0,10.0,,False,False
+new1205,Chittagong,91.808888,22.2780386,10.5,7.9,,False,False
+new1206,Mailiao,120.1979098,23.7990035,31.9,12.6,,False,False
+new1207,Albuquerque,-106.5609474,34.9953225,41.2,14.1,,False,False
+new1208,Chittagong,91.7974731,22.2755534,25.5,15.9,,False,False
+new1209,Mailiao,120.2085654,23.7930875,19.6,12.6,,False,False
+new1210,Mailiao,120.2079423,23.7894646,15.2,11.5,,False,False
+new1211,Semarang,110.4251354,-6.9434752,14.9,15.2,,False,False
+new1212,Jamnagar,69.8682479,22.3536537,25.2,21.2,,False,False
+new1213,Hong Kong,114.0852282,22.344718,12.6,9.0,,False,False
+new1214,Ras Laffan,51.554964,25.897217,19.0,13.9,,False,False
+new1215,Ljubljana,14.5056956,46.0687113,31.4,21.1,,False,False
+new1216,Mailiao,120.1805412,23.8006663,27.7,11.5,,False,False
+new1217,Ljubljana,14.6201516,46.0704317,22.6,18.3,,False,False
+new1218,Semarang,110.425056,-6.9433355,14.9,17.5,,False,False
+new1219,Chittagong,91.8109728,22.2599928,23.1,18.5,,False,False
+new1220,Albuquerque,-106.5726437,35.0822847,73.5,10.1,,False,False
+new1221,Los Angeles,-118.2724105,33.7351039,25.4,8.1,,False,False
+new1222,Jamnagar,69.8887532,22.3297485,11.1,12.1,,False,False
+new1223,Chittagong,91.8088387,22.277883,10.7,8.9,,False,False
+new1224,Berlin,13.3362703,52.5397772,28.1,13.5,,False,False
+new1225,Norman Wells,-126.5289737,65.2811936,52.5,18.5,,False,False
+new1226,Los Angeles,-118.2650269,33.7683436,26.2,15.7,,False,False
+new1227,Ras Laffan,51.5551386,25.8975094,17.9,14.4,,False,False
+new1228,Los Angeles,-118.2266272,33.8081549,15.4,14.6,,False,False
+new1229,Mailiao,120.2072653,23.7883107,14.8,12.0,,False,False
+new1230,Mailiao,120.2084285,23.7928291,18.2,12.0,,False,False
+new1231,Mailiao,120.2082913,23.7892924,12.8,10.8,,False,False
+new1232,Chittagong,91.8089485,22.2783701,11.6,10.2,,False,False
+new1233,Jamnagar,69.8926411,22.348971,16.2,14.3,,False,False
+new1234,Houston,-95.4276474,29.6978001,18.2,7.5,,False,False
+new1235,Jamnagar,69.8594607,22.3518289,22.1,18.8,,False,False
+new1236,Albuquerque,-106.6327105,35.1306615,12.9,10.8,,False,False
+new1237,Semarang,110.4313756,-7.0422536,24.1,16.0,,False,False
+new1238,Doha,51.5612361,25.2570932,15.3,18.5,,False,False
+new1239,Ras Laffan,51.5231432,25.8928646,15.6,10.8,,False,False
+new1240,Semarang,110.4473246,-7.0480988,44.5,13.9,,False,False
+new1241,Mailiao,120.1754744,23.8010979,18.7,9.1,,False,False
+new1242,Mailiao,120.1757504,23.7695006,14.8,10.7,,False,False
+new1243,Los Angeles,-118.1841364,33.7657405,40.9,18.6,,False,False
+new1244,Jamnagar,69.8682448,22.3528491,23.0,21.6,,False,False
+new1245,Los Angeles,-118.1834149,33.7665859,43.9,9.9,,False,False
+new1246,Houston,-95.4202158,29.6962582,20.0,13.5,,False,False
+new1247,Mailiao,120.1790717,23.8011585,13.9,9.4,,False,False
+new1248,Mailiao,120.1791999,23.8016639,13.4,9.3,,False,False
+new1249,Mailiao,120.1876214,23.7777819,14.2,9.1,,False,False
+new1250,Ras Laffan,51.5335523,25.9099819,15.4,11.5,,False,False
+new1251,Mailiao,120.1888948,23.7661728,18.8,11.0,,False,False
+new1252,Rio de Janeiro,-43.2040552,-22.8973137,29.9,11.3,,False,False
+new1253,Mailiao,120.1782861,23.7721385,24.1,12.5,,False,False
+new1254,Ras Laffan,51.5264126,25.9185094,19.4,10.9,,False,False
+new1255,Ras Laffan,51.5349318,25.8909364,14.1,13.0,,False,False
+new1256,Mailiao,120.1792661,23.7664622,18.8,11.3,,False,False
+new1257,Vancouver,-123.0602734,49.2836508,26.4,11.5,,False,False
+new1258,Mailiao,120.2117171,23.7987376,27.2,16.3,,False,False
+new1259,Jamnagar,69.8860523,22.3523465,13.2,11.1,,False,False
+new1260,Los Angeles,-118.2397621,33.805002,18.9,14.3,,False,False
+new1261,Chittagong,91.8087985,22.2777166,11.3,9.0,,False,False
+new1262,Jamnagar,69.8937535,22.3468343,21.1,17.3,,False,False
+new1263,Ras Laffan,51.5555856,25.9085993,15.6,14.2,,False,False
+new1264,Mailiao,120.2006416,23.799071,15.4,11.7,,False,False
+new1265,Mailiao,120.2004593,23.7987417,14.9,11.6,,False,False
+new1266,Jamnagar,69.8484288,22.3485205,12.9,13.9,,False,False
+new1267,Berlin,13.3316779,52.5032837,82.8,8.4,,False,False
+new1268,Ljubljana,14.5359232,46.0210569,20.1,16.7,,False,False
+new1269,Los Angeles,-118.2111683,33.7776309,35.3,16.3,,False,False
+new1270,Jamnagar,69.8868662,22.3381152,16.3,18.1,,False,False
+new1271,Mailiao,120.2086946,23.7933739,15.7,12.1,,False,False
+new1272,Mailiao,120.2073742,23.7929381,24.0,13.1,,False,False
+new1273,Saint John,-66.0593956,45.2740339,25.2,21.4,,False,False
+new1274,Mailiao,120.1782559,23.8018246,15.9,10.1,,False,False
+new1275,Semarang,110.4230995,-6.9505485,21.8,18.7,,False,False
+new1276,Jamnagar,69.861274,22.3328414,13.3,12.7,,False,False
+new1277,Jamnagar,69.893818,22.3494002,15.6,16.5,,False,False
+new1278,Ras Laffan,51.555211,25.8970893,19.3,14.1,,False,False
+new1279,Mailiao,120.1776616,23.8014638,32.5,15.7,,False,False
+new1280,Berlin,13.3933654,52.5208889,32.1,14.3,,False,False
+new1281,Mailiao,120.2081923,23.7891177,11.7,9.9,,False,False
+new1282,Santorini,25.4403446,36.42999,24.0,14.4,,False,False
+new1283,Berlin,13.3268153,52.5208919,37.2,13.7,,False,False
+new1284,Albuquerque,-106.5257983,35.037626,23.2,16.9,,False,False
+new1285,Berlin,13.3724353,52.5365103,23.4,16.5,,False,False
+new1286,Mailiao,120.1789785,23.7665829,18.5,11.1,,False,False
+new1287,Mailiao,120.1807435,23.7997641,17.4,8.8,,False,False
+new1288,Mailiao,120.2081205,23.7893847,14.1,12.2,,False,False
+new1289,Los Angeles,-118.2905461,33.8119099,18.7,10.0,,False,False
+new1290,Los Angeles,-118.2158878,33.7752781,41.4,12.8,,False,False
+new1291,Mailiao,120.2077909,23.7930613,22.1,13.2,,False,False
+new1292,Rio de Janeiro,-43.2282874,-22.877699,20.7,10.5,,False,False
+new1293,Mailiao,120.1827303,23.7727862,16.8,12.5,,False,False
+new1294,Rio de Janeiro,-43.212616,-22.8987512,21.0,6.4,,False,False
+new1295,Jamnagar,69.8480007,22.347574,12.4,14.9,,False,False
+new1296,Semarang,110.460888,-6.9410726,17.0,9.7,,False,False
+new1297,Hong Kong,114.0852596,22.3448939,14.0,9.8,,False,False
+new1298,Jamnagar,69.8847361,22.3410913,11.4,13.3,,False,False
+new1299,Jamnagar,69.8854587,22.3523437,12.2,12.9,,False,False
+new1300,Los Angeles,-118.2427476,33.8021439,30.4,14.6,,False,False
+new1301,Semarang,110.4155318,-6.947008,19.5,11.2,,False,False
+new1302,Ras Laffan,51.5405932,25.9206686,17.7,10.2,,False,False
+new1303,Semarang,110.4052023,-7.0189464,38.0,20.2,,False,False
+new1304,Berlin,13.3573372,52.4814299,57.5,16.9,,False,False
+new1305,Berlin,13.4544875,52.4787455,22.0,13.4,,False,False
+new1306,Jamnagar,69.8511419,22.3325667,20.6,21.1,,False,False
+new1307,Mailiao,120.1802317,23.7994732,12.7,8.2,,False,False
+new1308,Chittagong,91.809042,22.2785379,12.7,10.3,,False,False
+new1309,Mailiao,120.1755586,23.8005081,16.1,9.4,,False,False
+new1310,Tuktoyaktuk,-133.0338481,69.4510806,13.6,9.1,,False,False
+new1311,Mailiao,120.2074921,23.7925299,23.1,10.5,,False,False
+new1312,Semarang,110.4179733,-6.9903025,44.3,12.2,,False,False
+new1313,Mailiao,120.2000586,23.7810238,18.5,10.9,,False,False
+new1314,Vancouver,-123.0799696,49.3131952,32.6,24.3,,False,False
+new1315,Mailiao,120.2076455,23.7927952,21.0,12.1,,False,False
+new1316,Vancouver,-123.0765256,49.3176982,34.7,13.7,,False,False
+new1317,Mailiao,120.1758152,23.8004932,14.9,10.1,,False,False
+new1318,Jamnagar,69.8682365,22.3532465,23.3,21.6,,False,False
+new1319,Los Angeles,-118.2483796,33.8037504,15.9,11.2,,False,False
+new1320,Albuquerque,-106.535809,35.0505102,26.8,22.0,,False,False
+new1321,Ras Laffan,51.5619223,25.9198311,63.6,12.8,,False,False
+new1322,Ras Laffan,51.5611656,25.8709186,25.0,11.1,,False,False
+new1323,Vancouver,-123.1079663,49.3140786,16.7,14.9,,False,False
+new1324,Dublin,-6.2158814,53.3517409,17.3,12.0,,False,False
+new1325,Berlin,13.3579086,52.4825493,19.9,6.7,,False,False
+new1326,Ljubljana,14.6200763,46.0702079,17.3,17.0,,False,False
+new1327,Mailiao,120.2047549,23.803978,16.4,11.3,,False,False
+new1328,Hong Kong,114.085158,22.3480385,14.4,10.6,,False,False
+new1329,Semarang,110.4878553,-6.9430393,40.2,13.1,,False,False
+new1330,Mailiao,120.2090552,23.7914447,15.9,12.2,,False,False
+new1331,Albuquerque,-106.499774,35.1012976,18.1,15.6,,False,False
+new1332,Berlin,13.2792461,52.5060051,23.1,17.2,,False,False
+new1333,Mailiao,120.1808323,23.8000194,18.1,10.4,,False,False
+new1334,Mailiao,120.1805559,23.7994279,16.1,9.3,,False,False
+new1335,Jamnagar,69.8927416,22.3358787,11.7,14.2,,False,False
+new1336,Los Angeles,-118.1945984,33.7648515,20.9,13.2,,False,False
+new1337,Mailiao,120.1799602,23.8007852,15.1,11.2,,False,False
+new1338,Mailiao,120.2067246,23.7879428,12.6,11.1,,False,False
+new1339,Los Angeles,-118.2645726,33.7685179,27.4,16.1,,False,False
+new1340,Berlin,13.4119222,52.5269647,55.8,12.0,,False,False
+new1341,Berlin,13.3662107,52.5698633,23.6,6.5,,False,False
+new1342,Mailiao,120.1753882,23.7690713,12.1,9.6,,False,False
+new1343,Sydney,151.0561391,-33.8341204,28.1,18.2,,False,False
+new1344,Jamnagar,69.8597974,22.3328491,30.1,18.5,,False,False
+new1345,Semarang,110.4202324,-6.9804245,36.2,10.8,,False,False
+new1346,Mailiao,120.1805926,23.7995965,14.1,8.4,,False,False
+new1347,Mailiao,120.1797054,23.8008883,21.4,13.3,,False,False
+new1348,Mailiao,120.1962358,23.7989952,27.2,13.2,,False,False
+new1349,Houston,-95.3931571,29.6828488,12.9,8.3,,False,False
+new1350,Mailiao,120.180256,23.7998015,16.0,9.2,,False,False
+new1351,Mailiao,120.2060017,23.8034429,13.3,10.8,,False,False
+new1352,Indianapolis,-86.2378406,39.7770179,12.6,12.5,,False,False
+new1353,Rio de Janeiro,-43.231712,-22.9178182,42.9,11.8,,False,False
+new1354,Ras Laffan,51.5239175,25.9008025,20.9,12.4,,False,False
+new1355,Sydney,151.1146116,-33.8322629,15.4,11.1,,False,False
+new1356,Hong Kong,114.0705669,22.3639138,32.4,10.5,,False,False
+new1357,Albuquerque,-106.6207118,35.1134893,31.8,13.7,,False,False
+new1358,Dublin,-6.2084636,53.3616355,14.2,8.9,,False,False
+new1359,Tuktoyaktuk,-133.0410553,69.4431759,11.8,4.7,,False,False
+new1360,Jamnagar,69.855473,22.3433378,13.0,14.9,,False,False
+new1361,Dublin,-6.2335083,53.338961,46.9,13.2,,False,False
+new1362,Ljubljana,14.5363135,46.0205943,21.5,17.0,,False,False
+new1363,Jamnagar,69.8580497,22.3248557,11.6,13.4,,False,False
+new1364,Los Angeles,-118.2372671,33.7901001,14.0,11.4,,False,False
+new1365,Mailiao,120.1790169,23.8009488,13.0,10.4,,False,False
+new1366,Jamnagar,69.889874,22.3305875,14.4,10.9,,False,False
+new1367,Saint John,-66.080873,45.2826868,29.0,19.3,,False,False
+new1368,Jamnagar,69.8615864,22.3528681,19.2,20.2,,False,False
+new1369,Ras Laffan,51.5668098,25.9193442,42.4,9.5,,False,False
+new1370,McMurdo,166.6639776,-77.8433122,21.8,19.7,,False,False
+new1371,Houston,-95.4199261,29.6963181,22.6,12.4,,False,False
+new1372,Jamnagar,69.8754629,22.3255425,27.1,16.4,,False,False
+new1373,Semarang,110.3892634,-6.9620892,22.1,11.1,,False,False
+new1374,Jamnagar,69.8776984,22.317875,35.6,15.7,,False,False
+new1375,Semarang,110.4533263,-6.9557283,41.7,20.4,,False,False
+new1376,Jamnagar,69.8975784,22.3410029,13.7,12.2,,False,False
+new1377,Mailiao,120.2072048,23.7927267,21.7,9.1,,False,False
+new1378,Mailiao,120.2002976,23.7984311,14.2,10.5,,False,False
+new1379,Semarang,110.3815502,-6.9537388,75.7,9.3,,False,False
+new1380,Semarang,110.4349455,-6.9587907,33.5,13.9,,False,False
+new1381,Mailiao,120.1808495,23.8005956,17.8,14.1,,False,False
+new1382,Jamnagar,69.8549501,22.3423972,12.8,15.1,,False,False
+new1383,Mailiao,120.2074951,23.7931872,22.1,12.9,,False,False
+new1384,Dublin,-6.2411675,53.3416489,20.0,14.1,,False,False
+new1385,Berlin,13.3788875,52.46926,62.0,11.3,,False,False
