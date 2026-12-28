@@ -1,20 +1,20 @@
 # Floatline
 
-The target is to find oil tanks in public ICEYE radar images and estimate how full they are. Floatline is the height at which the roof of a tank floats on the oil.
+Floatline finds oil tanks in public ICEYE radar images and estimates how full they are. The name refers to the height at which the roof of a tank floats on the oil.
 
 ![Tank in Rotterdam, roof ring in orange](page/tank.jpg)
 
 ## How it works
 
-We train a detector (RF-DETR) on ICEYE and Umbra images, with tank positions from OpenStreetMap as labels. For each tank we measure the height of the wall and of the floating roof, and compute the oil volume from those.
+An RF-DETR detector is trained on ICEYE and Umbra images, with tank positions from OpenStreetMap as labels. In the image, the foot, the top edge and the roof of a tank appear as three rings. The distances between them give the height of the wall and of the floating roof, and from those follows the oil volume.
 
 ## Results
 
-We check the heights on Umbra images of the Botlek part of Rotterdam, with tank positions from the map and the Dutch AHN6 laser survey as reference. For 92% of the 61 floating-roof tanks the wall height is within 1.5 m of the laser. In images taken minutes apart, 96% of 105 pairs of roof heights agree within 1 m.
+The heights were checked on Umbra images of the Botlek part of Rotterdam, with tank positions from the map and the Dutch AHN6 laser survey as reference. For 92% of the 61 floating-roof tanks the wall height is within 1.5 m of the laser. In images taken minutes apart, 96% of 105 pairs of roof heights agree within 1 m.
 
 A single image shows the roof level of about 4 in 10 floating-roof tanks. About 3 in 10 roof readings are on tanks with a fixed roof, where they mean nothing.
 
-The table shows the share of tanks at least 20 m wide that each training run finds when 20 or 100 wrong boxes per 100 km² are allowed. Tanks missing from OpenStreetMap are not counted as wrong. We found them by checking unmatched boxes on image crops with vision-language models.
+The table shows the share of tanks at least 20 m wide that each training run finds when 20 or 100 wrong boxes per 100 km² are allowed. Tanks missing from OpenStreetMap are not counted as wrong; vision-language models identified them on image crops of the unmatched boxes.
 
 | Run | Images | Labels | Tianjin, 20 / 100 | Rotterdam, 20 / 100 |
 |---|---|---|---|---|
@@ -25,7 +25,7 @@ The table shows the share of tanks at least 20 m wide that each training run fin
 | 4 | ICEYE | map and missing tanks | 63% / 75% | 87% / 90% |
 | 5 | ICEYE, Umbra | map and missing tanks | 75% / 89% | 91% / 92% |
 
-Tianjin and Rotterdam are used to choose the model. Runs 1, 3 and 5 are close, so they are being repeated before the choice. The test on new ports is still to come.
+Tianjin and Rotterdam serve to choose the model. Runs 1, 3 and 5 are close and are being repeated before the choice. The test on new ports is still to come.
 
 ## Run
 
