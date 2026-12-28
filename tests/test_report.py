@@ -332,7 +332,7 @@ def test_each_half_of_a_run_is_one_training_curve():
 
 def test_every_new_recipe_has_its_own_reserved_colour():
     paint = list(pictures.RESERVED.values())
-    assert len(set(paint)) == len(paint) == 16
+    assert len(set(paint)) == len(paint) == 17
 
 
 def held_run(name: str, group: str, version: int) -> dict:

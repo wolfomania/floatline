@@ -29,6 +29,7 @@ Held-out: both halves joined, 34 ICEYE training images, 1,082 counted tanks, % f
 | relabel | 3 | 87.8 (87.3-88.5) | 91.5 (90.9-91.8) | 93.2 (93.0-93.4) | 91.5 (91.2-91.7) | 92.8 (91.8-93.9) | 97.6 (97.4-97.7) |
 | mean_of_three_relabel | 3 combined | 89.6 | 92.3 | 93.8 | 92.5 | 94.3 | 98.0 |
 | more_ports | 3 | 84.1 (82.3-85.9) | 90.1 (89.6-90.9) | 92.7 (92.3-93.0) | 90.3 (89.7-91.1) | 91.6 (90.3-94.1) | 96.7 (96.2-97.0) |
+| toned | 3 | 84.5 (81.4-86.7) | 89.8 (88.4-90.5) | 91.9 (90.9-92.5) | 89.8 (88.3-90.6) | 85.9 (77.2-91.2) | 97.0 (96.5-97.8) |
 
 | run | what it is |
 | --- | --- |
@@ -49,6 +50,7 @@ Held-out: both halves joined, 34 ICEYE training images, 1,082 counted tanks, % f
 | relabel | base_ibm trained with labels version 3 |
 | mean_of_three_relabel | finds of the three relabel seeds averaged, three models search each image |
 | more_ports | relabel with eight more Umbra ports, and the Umbra tiles drawn evenly over all Umbra ports: about 23,000 boxes an epoch instead of about 44,000 |
+| toned | base with the contrast of Umbra training tiles lowered towards ICEYE (umbra_slope 0.6) |
 
 Each seed trains two models, one per half of the training ports (data/folds.csv), and each model is scored on the ports it did not see. Finds are kept from score 0.05; models are trained on NVIDIA T4 (Kaggle) unless the table of settings says otherwise. The ring search has no training and one run.
 
@@ -94,8 +96,12 @@ Difference to the base named in the row, percentage points, with the bootstrap i
 | more_ports | 1 | relabel | -3.42 (-5.69 to -0.96) | -1.94 (-2.95 to -0.13) | -0.65 (-1.71 to 0.48) | -1.58 (-2.62 to -0.39) |
 | more_ports | 2 | relabel | -1.48 (-4.16 to 1.05) | -0.09 (-1.68 to 1.79) | -0.09 (-1.48 to 1.95) | -0.11 (-1.40 to 1.47) |
 | more_ports | mean of 3 seeds | relabel | -3.70 (-5.35 to -1.69) | -1.36 (-2.11 to -0.14) | -0.46 (-1.46 to 0.38) | -1.18 (-2.13 to -0.37) |
+| toned | 0 | base_ibm | +0.18 (-2.09 to 3.47) | -0.65 (-2.45 to 1.15) | -0.65 (-2.23 to 0.60) | -0.62 (-2.04 to 0.83) |
+| toned | 1 | base_ibm | -4.90 (-6.71 to -1.38) | -2.68 (-4.60 to -1.34) | -2.03 (-2.70 to -0.28) | -2.80 (-4.00 to -1.29) |
+| toned | 2 | base_ibm | +0.28 (-2.06 to 2.48) | +1.11 (-0.75 to 2.26) | -0.09 (-0.98 to 0.92) | +0.27 (-0.80 to 1.63) |
+| toned | mean of 3 seeds | base_ibm | -1.48 (-2.44 to 0.13) | -0.74 (-1.74 to -0.21) | -0.92 (-1.49 to -0.07) | -1.05 (-1.52 to -0.46) |
 
-Settings per model. flip has no training of its own; the search minutes of base cover both searches. mean_of_three has no training of its own and searches each image with 3 models. mean_of_three_ibm has no training of its own and searches each image with 3 models. mean_of_three_relabel has no training of its own and searches each image with 3 models. Minutes of base_ibm are of 2 of its 6 models. Minutes of speckle are of 1 of its 6 models. Minutes of scale are of 2 of its 6 models. Minutes of empty are of 2 of its 6 models.
+Settings per model. flip has no training of its own; the search minutes of base cover both searches. mean_of_three has no training of its own and searches each image with 3 models. mean_of_three_ibm has no training of its own and searches each image with 3 models. mean_of_three_relabel has no training of its own and searches each image with 3 models. Minutes of base_ibm are of 2 of its 6 models. Minutes of speckle are of 1 of its 6 models. Minutes of scale are of 2 of its 6 models. Minutes of empty are of 2 of its 6 models. Minutes of toned are of 5 of its 6 models.
 
 | run | search | images | of them ICEYE | tiles | boxes | training minutes | search minutes | GPU | mixed precision | batch size | accumulation steps |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -117,6 +123,7 @@ Settings per model. flip has no training of its own; the search minutes of base 
 | relabel | plain | 46 | 17 | 7787, 8072 | 43702, 43877 | - | - | NVIDIA L4 (IBM) | bf16 | 16 | 1 |
 | mean_of_three_relabel | plain, three models | 46 | 17 | 7787, 8072 | 43702, 43877 | - | - | NVIDIA L4 (IBM) | bf16 | 16 | 1 |
 | more_ports | plain | 53, 54 | 17 | 7787, 8072 (ICEYE 1096, 1381; Umbra 6691) | 23871, 22881, 24051, 23586, 23483, 23539 | - | - | NVIDIA L4 (IBM) | bf16 | 16 | 1 |
+| toned | plain | 46 | 17 | 7787, 8072 | 43421, 43747 | 25.4-48.0 | 6.6-13.2 | NVIDIA L4 (IBM) | bf16 | 16 | 1 |
 
 ![training held out](images/experiments/training_held_out.png)
 Loss and validation mAP50-95 per epoch of each model; the dot is the best epoch.
@@ -137,6 +144,7 @@ Validation boxes differ between the training labels: map + missing tanks (versio
 | iceye_stage | 7.3 | 6.8 | 1/4, 2/5, 2/5, 2/4, 1/4, 3/6 | 0.42 (0.41-0.43) | 0.41 (0.40-0.42) |
 | relabel | 8.8 | 6.2 | 2/5, 2/4, 1/4, 6/9, 3/6, 5/8 | 0.41 (0.40-0.41) | 0.40 (0.39-0.41) |
 | more_ports | 8.5 | 5.8 | 3/4, 3/6, 1/4, 4/7, 1/4, 5/8 | 0.41 (0.40-0.42) | 0.40 (0.39-0.41) |
+| toned | 8.9 | 6.6 | 2/5, 2/4, 1/4, 5/8, 1/4, 3/5 | 0.41 (0.41-0.42) | 0.40 (0.39-0.41) |
 
 ## Runs trained on all training ports
 Runs were trained with labels version 1 and are scored with labels version 2 (commit acef542, 28 December 2026). The numbers of these runs cannot be compared with the held-out ones.
