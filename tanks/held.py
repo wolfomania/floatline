@@ -1,0 +1,229 @@
+"""Score and report runs that hold out one half of the training ports at a time."""
+
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from tanks import compare, dataset, score
+from tanks.markdown import spread, table
+from tanks.scoring import (
+    BUDGETS,
+    CURVE_BUDGETS,
+    PORTS,
+    ROOT,
+    development_scores,
+    percent,
+)
+
+KEYS = [*[str(budget) for budget in BUDGETS], f"{compare.RANGE[0]}-{compare.RANGE[-1]}"]
+FOUND = [*[f"found_{budget}" for budget in BUDGETS], "found_20_100"]
+NAMES = {"tianjin": "Tianjin", "rotterdam": "Europoort"}
+
+
+def path(record: dict, fold: int, role: str):
+    return ROOT / "cache" / f"finds_{record['volume_name']}_fold{fold}_{role}.csv"
+
+
+def complete(record: dict) -> bool:
+    roles = ["train", *PORTS.values()]
+    return all(path(record, fold, role).exists() for fold in record["halves"] for role in roles)
+
+
+@lru_cache(maxsize=16)
+def saved(source: Path, floor: float) -> pd.DataFrame:
+    found = dataset.read_finds(source)
+    return found[found["score"] >= floor].reset_index(drop=True)
+
+
+def finds(record: dict, fold: int, role: str) -> pd.DataFrame:
+    return saved(path(record, fold, role), record["settings"]["score_threshold"])
+
+
+def reachable(places: pd.DataFrame, visible: pd.DataFrame, found: pd.DataFrame) -> pd.DataFrame:
+    """Drop the finds that no cut-off of a resample of the ports can reach."""
+    ports = places.groupby("port")["area_km2"].sum()
+    wrong = int(max(CURVE_BUDGETS) * len(ports) * ports.max() / 100) + 1
+    tanks = visible["scene"].value_counts()
+    ordered = found.sort_values("score", ascending=False, kind="stable")
+    rank = ordered.groupby("scene").cumcount()
+    return ordered[rank < wrong + ordered["scene"].map(tanks).fillna(0)]
+
+
+def joined(record: dict, places: pd.DataFrame, visible: pd.DataFrame) -> pd.DataFrame:
+    parts = [finds(record, fold, "train") for fold in record["halves"]]
+    return reachable(places, visible, pd.concat(parts, ignore_index=True))
+
+
+def average(parts: list):
+    first = parts[0]
+    if isinstance(first, dict):
+        return {key: average([part[key] for part in parts]) for key in first}
+    if isinstance(first, list):
+        return [average(list(values)) for values in zip(*parts, strict=True)]
+    if isinstance(first, str) or any(part is None for part in parts):
+        return first
+    if all(part == first for part in parts):
+        return first
+    return round(float(np.mean(parts)), 2)
+
+
+def held_scores(places: pd.DataFrame, visible: pd.DataFrame, found: pd.DataFrame) -> dict:
+    ports = compare.by_port(places, visible, found)
+    hits = np.concatenate([port.hits for port in ports])
+    wrong = np.concatenate([port.wrong for port in ports])
+    area = sum(port.area_km2 for port in ports)
+    result = {"images": len(places), "tanks": len(hits), "area_km2": round(area, 2)}
+    result |= dict(zip(FOUND, map(percent, compare.shares(ports)), strict=True))
+    curve = score.curve(hits, wrong, area, CURVE_BUDGETS)
+    return result | {"found_curve": [percent(share) for share in curve]}
+
+
+def differences(places, visible, first: pd.DataFrame, second: pd.DataFrame) -> dict:
+    gains = 100 * compare.compare(places, visible, first, second)
+    columns = ["difference", "low", "high"]
+    return {key: {c: round(float(gains.loc[key, c]), 2) for c in columns} for key in KEYS}
+
+
+def partner(record: dict, records: list[dict]) -> dict | None:
+    if "compare_with" not in record:
+        return None
+    seed = record["settings"]["seed"]
+    for other in records:
+        if other.get("group") == record["compare_with"] and other["settings"]["seed"] == seed:
+            return other
+    return None
+
+
+def score_record(record: dict, records: list[dict], places, visible) -> dict | None:
+    if not complete(record):
+        return None
+    pool = places[(places["role"] == "train") & places["scene"].str.startswith("ICEYE")]
+    found = joined(record, pool, visible)
+    record["held_out"] = held_scores(pool, visible, found)
+    other = partner(record, records)
+    if other and complete(other):
+        gains = differences(pool, visible, joined(other, pool, visible), found)
+        record["held_out"]["compared"] = {"run": other["run"], **gains}
+    halves = [
+        development_scores(
+            places,
+            visible,
+            {port: finds(record, fold, role) for port, role in PORTS.items()},
+            scored=True,
+        )
+        for fold in record["halves"]
+    ]
+    record["scores"] = average(halves)
+    return record
+
+
+def recipes(records: list[dict]) -> list[tuple[str, list[dict]]]:
+    found = {}
+    for record in records:
+        found.setdefault(record.get("group") or record["run"], []).append(record)
+    return list(found.items())
+
+
+def development(members: list[dict], port: str) -> str | None:
+    scores = [m.get("scores", {}).get("ports", {}).get(port, {}) for m in members]
+    return spread([s.get("found_20_100") for s in scores])
+
+
+def recipe_table(records: list[dict]) -> str:
+    rows = [
+        [name, members[0].get("summary") or members[0].get("change")]
+        for name, members in recipes(records)
+    ]
+    return table(["run", "what it is"], rows)
+
+
+def shared(records: list[dict]) -> str:
+    settings = records[0]["settings"]
+    return (
+        "Each seed trains two models, one per half of the training ports (data/folds.csv), and "
+        "each model is scored on the ports it did not see. Finds are kept from score "
+        f"{settings['score_threshold']}; models are trained on {records[0]['gpu']} unless the "
+        "table of settings says otherwise."
+    )
+
+
+def results(records: list[dict]) -> list[str]:
+    scored = [record for record in records if record.get("held_out")]
+    if not scored:
+        return []
+    header = ["run", "seeds", *[f"held-out {budget}" for budget in BUDGETS], "held-out 20-100"]
+    header += [f"{name} 20-100" for name in NAMES.values()]
+    rows, gains = [], []
+    for name, members in recipes(scored):
+        cells = [spread([m["held_out"].get(key) for m in members]) for key in FOUND]
+        ports = [development(members, port) for port in NAMES]
+        rows.append([name, len(members), *cells, *ports])
+        for member in members:
+            compared = member["held_out"].get("compared")
+            if compared:
+                values = [compared[key] for key in KEYS]
+                text = [
+                    f"{v['difference']:+.2f} ({v['low']:.2f} to {v['high']:.2f})" for v in values
+                ]
+                gains.append([name, member["settings"]["seed"], *text])
+    first = scored[0]["held_out"]
+    lead = (
+        f"Held-out: both halves joined, {first['images']} ICEYE training images, "
+        f"{first['tanks']:,} counted tanks, % found at 20, 50 and 100 wrong boxes per 100 km². "
+        "Tianjin and Europoort (the two Rotterdam images): the mean of the two half models."
+    )
+    caption = "Share of held-out tanks found against allowed wrong boxes, log scale."
+    parts = [f"![held out](held_out.png)\n{caption}", lead, table(header, rows)]
+    parts += [recipe_table(scored), shared(scored)]
+    if gains:
+        note = (
+            "Difference to base of the same seed, percentage points, with the bootstrap interval."
+        )
+        parts += [note, table(["run", "seed", *KEYS], gains)]
+    return parts
+
+
+def models(records: list[dict]) -> list[dict]:
+    result = []
+    for record in records:
+        history = ROOT / "results" / "training" / f"{record['run']}.csv"
+        if not history.exists():
+            continue
+        for half, epochs in pd.read_csv(history).groupby("half"):
+            result.append(
+                {
+                    **record,
+                    "run": f"{record['run']} half {half}",
+                    "half": int(half),
+                    "history": epochs.drop(columns="half").to_dict("records"),
+                }
+            )
+    return result
+
+
+def span(values: list) -> str | None:
+    known = [value for value in values if value is not None]
+    if not known:
+        return None
+    low, high = min(known), max(known)
+    return str(low) if low == high else f"{low}-{high}"
+
+
+def settings(records: list[dict]) -> list[str]:
+    rows = []
+    for name, members in recipes(records):
+        halves = [half for member in members for half in member["half_runs"]]
+        cells = [name, members[0]["search"]]
+        for key in ("training_images", "iceye_images", "tiles", "boxes"):
+            cells.append(", ".join(dict.fromkeys(str(half[key]) for half in halves)))
+        cells.append(span([half.get("training_minutes") for half in halves]))
+        cells.append(span([half.get("search_minutes") for half in halves]))
+        rows.append([*cells, ", ".join(dict.fromkeys(member["gpu"] for member in members))])
+    header = ["run", "search", "images", "of them ICEYE", "tiles", "boxes"]
+    header += ["training minutes", "search minutes", "GPU"]
+    note = "flip has no training of its own; the search minutes of base cover both searches."
+    flip = any(name == "flip" for name, _ in recipes(records))
+    lead = f"Settings per model. {note}" if flip else "Settings per model."
+    return [lead, table(header, rows)]

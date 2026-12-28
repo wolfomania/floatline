@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from tanks import dataset, pictures, report, score
+from tanks import compare, dataset, held, pictures, report, score, scoring
 
 
 def scene(rows):
@@ -20,7 +20,7 @@ def found(rows):
 def test_pairs_give_each_tank_the_find_that_score_match_gives_it():
     tanks = scene([(0, 0, 30, True), (0, 100, 30, True), (500, 500, 30, False)])
     finds = found([(0, 2, 30, 0.4), (0, 1, 30, 0.9), (0, 110, 30, 0.7), (900, 900, 30, 0.8)])
-    taken = report.pairs(tanks, finds)
+    taken = scoring.pairs(tanks, finds)
     hits, _ = score.match(tanks, finds)
     assert taken.tolist() == [1, 2, -1]
     assert finds["score"].to_numpy()[taken[:2]].tolist() == hits.tolist()
@@ -29,17 +29,17 @@ def test_pairs_give_each_tank_the_find_that_score_match_gives_it():
 def test_average_precision_counts_missed_tanks_and_wrong_boxes():
     hits = np.array([0.9, 0.5, np.nan, np.nan])
     wrong = np.array([0.7])
-    assert report.average_precision(hits, wrong) == pytest.approx((1 + 2 / 3) / 4)
+    assert scoring.average_precision(hits, wrong) == pytest.approx((1 + 2 / 3) / 4)
 
 
 def test_precision_and_recall_count_boxes_from_the_fixed_score_up():
     hits = np.array([0.9, 0.5, 0.2, np.nan])
     wrong = np.array([0.5, 0.1])
-    assert report.at_score(hits, wrong, 0.5) == (pytest.approx(2 / 3), 0.5)
+    assert scoring.at_score(hits, wrong, 0.5) == (pytest.approx(2 / 3), 0.5)
 
 
 def test_precision_is_empty_without_boxes():
-    assert report.at_score(np.array([np.nan]), np.empty(0), 0.5) == (None, 0.0)
+    assert scoring.at_score(np.array([np.nan]), np.empty(0), 0.5) == (None, 0.0)
 
 
 def test_apart_keeps_the_same_boxes_as_dataset_stand_apart():
@@ -49,13 +49,13 @@ def test_apart_keeps_the_same_boxes_as_dataset_stand_apart():
     boxes = np.column_stack([corner, corner + size[:, None]])
     scores = seed.uniform(size=300)
     expected = np.sort(dataset.stand_apart(boxes, scores))
-    assert report.apart(boxes, scores).tolist() == expected.tolist()
+    assert scoring.apart(boxes, scores).tolist() == expected.tolist()
 
 
 def test_size_bins_split_counted_tanks_by_diameter_in_metres():
     diameters = np.array([20.0, 29.9, 30.0, 49.9, 50.0, 90.0])
     seen = np.array([True, False, True, True, False, True])
-    assert report.by_size(diameters, seen) == {
+    assert scoring.by_size(diameters, seen) == {
         "20-30 m": {"tanks": 2, "found": 50.0},
         "30-50 m": {"tanks": 2, "found": 100.0},
         "over 50 m": {"tanks": 2, "found": 50.0},
@@ -154,7 +154,7 @@ def test_learning_rates_are_written_in_short_form():
 
 def test_precision_curve_keeps_the_best_precision_from_each_recall_up():
     hits = np.array([0.9, 0.5, np.nan, np.nan])
-    curve = report.precision_curve(hits, np.array([0.7]))
+    curve = scoring.precision_curve(hits, np.array([0.7]))
     assert [curve[0], curve[24], curve[25], curve[49], curve[50]] == [100, 100, 66.7, 66.7, None]
 
 
@@ -292,20 +292,6 @@ def test_the_configuration_row_lists_the_settings_that_differ_between_seeds():
         assert f"| {cell} |" in line
 
 
-def test_held_out_scores_show_only_for_records_that_have_them():
-    records = report.read_records()
-    assert "Held-out training ports" not in report.render(records)
-    halves = []
-    for fold, share in enumerate((60.0, 70.0)):
-        record = added_run() | {"run": f"made_up_fold_{fold}", "group": "made_up", "fold": fold}
-        keys = ("found_20", "found_50", "found_100", "found_20_100")
-        record["held_out"] = dict.fromkeys(keys, share) | {"fold": fold}
-        del record["scores"]
-        halves.append(record)
-    section = report.render([*records, *halves]).split("### Held-out training ports")[1]
-    assert row(section, "| made_up |").startswith("| made_up | 0, 1 | 65.0 (60.0-70.0) |")
-
-
 def test_every_trained_run_states_the_label_version_it_was_trained_with():
     assert all(r["label_version"] in (1, 2) for r in report.read_records() if r["satellites"])
 
@@ -322,3 +308,28 @@ def test_a_run_on_new_labels_adds_the_label_version_column():
     page = report.render([*report.read_records(), record])
     assert "trained with labels version" not in page
     assert " labels version |" in row(page.split("## Configuration")[1], "| run | seeds |")
+
+
+def test_every_new_recipe_has_its_own_reserved_colour():
+    paint = list(pictures.RESERVED.values())
+    assert len(set(paint)) == len(paint) == 9
+
+
+def test_dropping_unreachable_finds_leaves_the_held_out_scores_as_they_are():
+    seed = np.random.default_rng(2)
+    places = pd.DataFrame(
+        {"scene": ["a", "b"], "port": ["A", "B"], "area_km2": [1.0, 1.5], "role": "train"}
+    )
+    tanks = pd.concat(
+        [scene([(100 * k, 0, 10, True) for k in range(20)]).assign(scene=name) for name in "ab"]
+    )
+    rows = seed.integers(0, 40, 600) * 50
+    found_boxes = found(np.column_stack([rows, np.zeros(600), np.full(600, 10), seed.random(600)]))
+    found_boxes = found_boxes.assign(scene=np.repeat(["a", "b"], 300))
+    kept = held.reachable(places, tanks, found_boxes)
+    assert len(kept) < len(found_boxes)
+    whole = held.held_scores(places, tanks, found_boxes)
+    assert held.held_scores(places, tanks, kept) == whole
+    first = compare.by_port(places, tanks, found_boxes)
+    second = compare.by_port(places, tanks, kept)
+    assert np.allclose(compare.shares(first[:1] * 2), compare.shares(second[:1] * 2))

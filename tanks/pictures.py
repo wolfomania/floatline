@@ -28,6 +28,17 @@ COLOURS = {
     "iceye_umbra_more_labels": "#eda100",
     "iceye_umbra_more_labels_speckle": "#9b2d6f",
 }
+RESERVED = {
+    "base": figures.INK,
+    "flip": "#257de0",
+    "speckle": "#f47230",
+    "scale": "#00b894",
+    "map_only": "#f2a600",
+    "empty": "#ee7fac",
+    "frozen": "#008a17",
+    "large": "#6a4ce2",
+    "mean_of_three": "#ec4647",
+}
 OUTCOMES = ("seed", "epochs_run", "best_epoch")
 RECIPE = ("satellites", "model", "pretrained_weights", "training_images", "tiles", "boxes")
 RECIPE += ("data_commit", "label_source", "fold", "gpu", "software")
@@ -73,7 +84,8 @@ def colours(records: list[dict]) -> dict[str, str]:
 
 
 def label(name: str, members: list[dict]) -> str:
-    return name if len(members) == 1 else f"{name} ({len(members)} runs)"
+    unit = "models" if "half" in members[0] else "runs"
+    return name if len(members) == 1 else f"{name} ({len(members)} {unit})"
 
 
 def save(figure, path: Path):
@@ -193,6 +205,29 @@ def found(records: list[dict], budgets: list[int], path: Path):
         axes[0].set_ylabel("tanks found, %")
         axes[-1].set_xlabel("wrong boxes per 100 km²")
     legend(figure, figure.axes[0])
+    save(figure, path)
+
+
+def held_out(records: list[dict], budgets: list[int], path: Path):
+    paint = colours(records)
+    curves = []
+    for name, members in groups([r for r in records if r.get("held_out")]):
+        shares = [member["held_out"]["found_curve"] for member in members]
+        seeds = name if len(members) == 1 else f"{name} ({len(members)} seeds)"
+        curves.append((seeds, paint[members[0]["run"]], True, shares))
+    figure, (axis,) = stacked(1, 4.4)
+    lines(axis, budgets, curves)
+    lowest = min((value for *_, shares in curves for c in shares for value in c), default=0)
+    axis.set_ylim(int((lowest - 3) // 10 * 10), 100)
+    axis.set_xscale("log")
+    ticks = [5, 10, 20, 50, 100, 200]
+    axis.set_xticks(ticks, ticks)
+    axis.minorticks_off()
+    axis.grid(axis="y", color=figures.PALE, lw=0.6)
+    axis.set_title("Tanks found on held-out training ports", fontsize=10)
+    axis.set_ylabel("tanks found, %")
+    axis.set_xlabel("wrong boxes per 100 km²")
+    legend(figure, axis)
     save(figure, path)
 
 
