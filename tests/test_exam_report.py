@@ -83,6 +83,9 @@ def test_the_page_states_images_both_tank_sets_and_the_targets(result):
     assert "+84.0 (83.0 to 85.0)" in section
     assert "| Malta | 0 / 0 | - / - |" in section
     assert "kappa 0.90" in section
+    assert "A vision-language model judged, in two separate runs" in section
+    assert "| run a |" in section and "| run b |" in section
+    assert "reader" not in section.lower()
 
 
 def test_a_result_without_readers_has_no_judgement(result):
@@ -90,7 +93,7 @@ def test_a_result_without_readers_has_no_judgement(result):
     del record["after"], record["readers"]
     result.write_text(json.dumps(record))
     text = "\n".join(exam_report.section())
-    assert "Two readers" not in text and "after the judgement" not in text
+    assert "vision-language" not in text and "after the judgement" not in text
 
 
 def test_the_picture_is_drawn_and_small(result, tmp_path):

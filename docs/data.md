@@ -15,7 +15,7 @@ This page shows what the detector is trained on and which tanks it misses. Most 
 | incidence angle | 20-40° | 21-44° |
 | native ground pixel | 0.125-0.5 m | 0.22 m |
 
-A counted tank is at least 20 m wide, on the map, not for water and not rejected by the label check. Every mapped or added tank from 8 m is a training box. All images are redrawn to 0.5 m pixels and the model reads 576 px tiles without resizing, so 1 m is 2 px.
+A counted tank is at least 20 m wide, on the map, not for water and not rejected by the label check. A vision-language model judged each crop in two separate runs, without the source of the box. Every mapped or added tank from 8 m is a training box. All images are redrawn to 0.5 m pixels and the model reads 576 px tiles without resizing, so 1 m is 2 px.
 
 ![tanks, boxes and repeats by port](data_balance.png)
 
@@ -77,7 +77,7 @@ Size alone is less clear. At 50, tanks of 20-25 m are found in 85% of cases, but
 
 ![missed tanks](data_missed.webp)
 
-In 96 of the 100 missed tanks, read by eye with one reason each, 41 are covered or crossed by pipe racks, structures, clutter or neighbours, 27 give a faint echo, 13 have a doubtful outline, 9 have an unusual dotted roof and 6 show no reason. This is one reading without a second reader.
+A vision-language model gave one reason each for 96 of the 100 missed tanks: 41 are covered or crossed by pipe racks, structures, clutter or neighbours, 27 give a faint echo, 13 have a doubtful outline, 9 have an unusual dotted roof and 6 show no reason. This is one reading by a model, not by a person, and there is no second run.
 
 ![strongest wrong boxes in Los Angeles](data_wrong.webp)
 

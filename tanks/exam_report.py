@@ -52,7 +52,7 @@ def images(result: dict) -> str:
     checked, mapped = counts(result)
     return (
         f"Test images: {of['of']}. Used: {of['used']}. Left out without a certain alignment: "
-        f"{of['without_certain_alignment']}. Left out by the readers: "
+        f"{of['without_certain_alignment']}. Left out after both readings: "
         f"{of['left_out_by_readers']}. Each cell gives the {checked} tanks counted after the label "
         f"check, then all {mapped} mapped tanks. Numbers are the % of tanks found; 20-100 is the "
         "mean over 20 to 100 wrong boxes per 100 km² and is the main number."
@@ -131,14 +131,15 @@ def readers(result: dict) -> list[str]:
     found = result["readers"]
     crops = found["crops"]
     lead = (
-        "Two readers judged, without the method name, the boxes of all methods that match no "
-        "listed tank, up to 100 wrong boxes per 100 km². A box that both call a tank is not "
-        f"counted as wrong. The {sum(crops.values())} pictures hold {crops.get('box', 0)} boxes, "
-        f"{crops.get('tank', 0)} known tanks and {crops.get('empty', 0)} empty places. The readers "
-        f"agree on {number(found['agreement'])}% of the pictures, kappa {found['kappa']:.2f}."
+        "A vision-language model judged, in two separate runs and without the method name, the "
+        "boxes of all methods that match no listed tank, up to 100 wrong boxes per 100 km². A "
+        "box that both runs call a tank is not counted as wrong. The "
+        f"{sum(crops.values())} pictures hold {crops.get('box', 0)} boxes, "
+        f"{crops.get('tank', 0)} known tanks and {crops.get('empty', 0)} empty places. The two "
+        f"runs agree on {number(found['agreement'])}% of the pictures, kappa {found['kappa']:.2f}."
     )
     controls = [
-        [f"reader {name}", number(one["known_tanks_yes"]), number(one["empty_places_yes"])]
+        [f"run {name}", number(one["known_tanks_yes"]), number(one["empty_places_yes"])]
         for name, one in found["readers"].items()
     ]
     boxes = [
@@ -147,8 +148,8 @@ def readers(result: dict) -> list[str]:
     ]
     return [
         lead,
-        table(["reader", "known tanks called a tank, %", "empty places, %"], controls),
-        table(["method", "boxes judged", "called a tank by both"], boxes),
+        table(["run", "known tanks called a tank, %", "empty places, %"], controls),
+        table(["method", "boxes judged", "called a tank by both runs"], boxes),
     ]
 
 

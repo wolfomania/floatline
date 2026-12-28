@@ -49,8 +49,8 @@ LABEL_NOTES = {
         "Version 3 adds 740 tanks on the ICEYE training images to version 2 and strikes one "
         "outline; none of the added tanks is counted, so a box on one of them counts neither as "
         "found nor as wrong. They come from boxes of mean_of_three and mean_of_three_ibm that "
-        "two readers accept, so a find of another model on a tank that nobody listed still "
-        "counts as wrong. The models were trained with version 2."
+        "a vision-language model accepts in two separate runs, so a find of another model on a "
+        "tank that nobody listed still counts as wrong. The models were trained with version 2."
     ),
 }
 WINDOW_M = 1000
@@ -467,7 +467,8 @@ BENCHMARKS = [
     (
         "tank",
         f"mapped tank at least {dataset.COUNTED:g} m wide; boxes on other listed tanks count "
-        "neither as found nor as wrong, as do tanks that both readers of the label check reject",
+        "neither as found nor as wrong, as do tanks that a vision-language model rejects in both "
+        "runs of the label check",
     ),
     (
         "found 20, 50, 100, 20-100",

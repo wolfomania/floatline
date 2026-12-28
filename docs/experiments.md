@@ -3,7 +3,7 @@
 Detector runs, scored on training ports left out of training and, for the runs trained on all training ports, on Tianjin and Rotterdam. A row is one recipe: the mean over its seeds, with the range in brackets. Single runs are in ../experiments/*.json and are the thin lines and dots in the charts.
 
 ## Held-out training ports
-Held-out numbers are scored with labels version 3 (commit f6cf8a4). Version 3 adds 740 tanks on the ICEYE training images to version 2 and strikes one outline; none of the added tanks is counted, so a box on one of them counts neither as found nor as wrong. They come from boxes of mean_of_three and mean_of_three_ibm that two readers accept, so a find of another model on a tank that nobody listed still counts as wrong. The models were trained with version 2.
+Held-out numbers are scored with labels version 3 (commit f6cf8a4). Version 3 adds 740 tanks on the ICEYE training images to version 2 and strikes one outline; none of the added tanks is counted, so a box on one of them counts neither as found nor as wrong. They come from boxes of mean_of_three and mean_of_three_ibm that a vision-language model accepts in two separate runs, so a find of another model on a tank that nobody listed still counts as wrong. The models were trained with version 2.
 
 ![held out](held_out.png)
 Share of held-out tanks found against allowed wrong boxes, log scale. Each panel: one recipe in colour against the base in its title; thick line the mean over seeds, thin lines the seeds.
@@ -225,7 +225,7 @@ Botlek: 415 tanks (61 floating), 7,862 readings, 19 Umbra images, cross-validate
 ## Benchmarks
 | name | definition |
 | --- | --- |
-| tank | mapped tank at least 20 m wide; boxes on other listed tanks count neither as found nor as wrong, as do tanks that both readers of the label check reject |
+| tank | mapped tank at least 20 m wide; boxes on other listed tanks count neither as found nor as wrong, as do tanks that a vision-language model rejects in both runs of the label check |
 | found 20, 50, 100, 20-100 | % of tanks found with that many wrong boxes per 100 km²; 20-100 is the mean |
 | AP | average precision over the full images, scores from 0.1 |
 | precision, recall 0.5 | boxes with a score from 0.5; none for the ring search, on another scale |
