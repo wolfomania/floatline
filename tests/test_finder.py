@@ -178,6 +178,7 @@ def test_a_recipe_changes_the_model(calls, tmp_path, change, name, settings):
         {"empty_share": -0.1},
         {"iceye_share": 1.5},
         {"iceye_share": -0.1},
+        {"iceye_share": 0.5, "iceye_only": True},
     ],
 )
 def test_a_recipe_refuses_what_cannot_be_done(change):
@@ -365,3 +366,20 @@ def test_ports_come_from_the_scene_list():
     ports = finder.read_ports()
     assert all(ports.values())
     assert any(not scene.startswith("ICEYE_") for scene in ports)
+
+
+def test_iceye_only_trains_on_each_iceye_tile_once(calls, tmp_path):
+    chosen = satellite_files(tmp_path)
+    finder.train(tmp_path, chosen, tmp_path / "work", recipe=finder.Recipe(iceye_only=True))
+    tiles = tmp_path / "work" / "tiles"
+    names = [path.name for path in (tiles / "train").glob("*.png")]
+    assert len(names) == 6
+    assert all(name.startswith("ICEYE_") for name in names)
+    assert len(list((tiles / "valid").glob("*.png"))) == 26
+
+
+def test_training_can_start_from_saved_weights(calls, tmp_path):
+    run(tmp_path, weights=tmp_path / "w.pth", rate=1e-5)
+    assert calls[0] == ("medium", "open", {"pretrain_weights": str(tmp_path / "w.pth")})
+    assert calls[1][2]["lr"] == 1e-5
+    assert calls[1][2]["lr_encoder"] == 1.5 * 1e-5

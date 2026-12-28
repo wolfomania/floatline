@@ -37,6 +37,7 @@ class Recipe:
     grad_accum_steps: int = 1
     empty_share: float | None = None
     iceye_share: float | None = None
+    iceye_only: bool = False
 
     def __post_init__(self):
         if self.size not in SIZES:
@@ -50,6 +51,8 @@ class Recipe:
             )
         if self.iceye_share is not None and not 0 <= self.iceye_share <= 1:
             raise ValueError(f"iceye_share must be from 0 to 1, not {self.iceye_share}")
+        if self.iceye_only and self.iceye_share is not None:
+            raise ValueError("give iceye_only or iceye_share, not both")
 
 
 def read_recipe(text: str) -> Recipe:
@@ -156,17 +159,22 @@ def train(
     workers: int = 6,
     recipe: Recipe | None = None,
     ports: dict[str, str] | None = None,
+    weights: Path | None = None,
 ) -> Path:
     recipe = recipe or Recipe()
     for part, names in chosen.items():
         share = recipe.empty_share if part == "train" else None
+        if part == "train" and recipe.iceye_only:
+            names = [name for name in names if name.startswith("ICEYE_")]
         pairs = [pair for name in names for pair in load(source / f"{name}.npz", share)]
         if part == "train" and recipe.iceye_share is not None:
             pairs = balance(pairs, recipe.iceye_share, ports or read_ports(), seed)
         dataset.save(pairs, folder / "tiles" / part)
     output = folder / "output"
-    frozen = {"freeze_encoder": True} if recipe.freeze_encoder else {}
-    build(recipe, **frozen).train(
+    settings = {"freeze_encoder": True} if recipe.freeze_encoder else {}
+    if weights is not None:
+        settings["pretrain_weights"] = str(weights)
+    build(recipe, **settings).train(
         dataset_dir=str(folder / "tiles"),
         output_dir=str(output),
         epochs=epochs,
