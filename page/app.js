@@ -1,5 +1,5 @@
-import { drawCylinder, drawMark, drawRing, litres } from "./draw.js";
-import { ease, mix, mixCamera } from "./motion.js";
+import { drawDisc, drawLabel, drawMark, drawRing, drawScale } from "./draw.js";
+import { ease, mixCamera } from "./motion.js";
 
 const canvas = document.querySelector("#view");
 const pen = canvas.getContext("2d");
@@ -16,7 +16,7 @@ const picture = async (name, mark = version) => {
 };
 const story = await (await fetch(`assets/story.json${version}`)).json();
 const last = story.last || query.has("last") ? await (await fetch("assets/last.json", { cache: "no-cache" })).json() : null;
-const names = ["harbour-2024", "harbour-2026", "tank-2026"];
+const names = ["harbour-2024", "harbour-2026", "tank-2024", "tank-2026"];
 const pictures = Object.fromEntries(
   await Promise.all(names.map(async (name) => [name, await picture(name)])),
 );
@@ -25,7 +25,6 @@ if (last) pictures.last = await picture("last", `?v=${last.built}`);
 const tanks = Object.values(story.tanks);
 const example = story.tanks[story.example.id];
 const clear = (tank, year) => tank[year] && tank[year].roof !== null;
-const inBoth = tanks.filter((tank) => clear(tank, "2024") && clear(tank, "2026"));
 const turned = (year) => ((story.bearing[year] + 180) % 360) - 180;
 
 const upright = () => innerHeight > innerWidth;
@@ -50,27 +49,46 @@ const framed = (view, spots) => () => (upright() ? standing(spots) : view);
 const aim = (scene) => (typeof scene.camera === "function" ? scene.camera() : scene.camera);
 
 const harbour = { x: 1850, y: 1790, width: 3690, height: 2075, angle: 0 };
+const SCREEN = 16 / 9;
+function beside(found) {
+  const [left, right] = span(found.map((mark) => mark[0]));
+  const [top, bottom] = span(found.map((mark) => mark[1]));
+  const width = Math.min(Math.max((right - left) * 1.15, (bottom - top) * 1.15 * SCREEN), last.size[0]);
+  const half = [width / 2, width / SCREEN / 2];
+  const [x, y] = [(left + right) / 2, (top + bottom) / 2 + 0.1 * (width / SCREEN)].map((value, axis) => Math.min(Math.max(value, half[axis]), last.size[axis] - half[axis]));
+  return { x, y, width, height: width / SCREEN, angle: 0 };
+}
+
 const near = (year) => ({ x: story.example.at[0], y: story.example.at[1], width: 150, height: 150, angle: -turned(year) });
 
-const millions = (value) => Math.round(value / 1e7) * 10;
-const billions = (value) => (value / 1e9).toFixed(1);
 const read = tanks.filter((tank) => clear(tank, "2026"));
 const spots = [...story.found, ...read.map((tank) => tank["2026"].at)];
 const port = framed(harbour, spots);
-const { count, stored, room, share, common, before: then, after: now } = story.totals;
+const { numbers } = story;
 const left = story.excluded === 2 ? "Two" : story.excluded;
-const roof = example["2026"].roof;
-const before = millions(then);
-const after = millions(now);
 
 const words = (title, ...sentences) => `${title}<small>${sentences.join(" ")}</small>`;
 const circles = (found, map, time) => found.forEach((mark, index) => drawMark(pen, map, mark, map.year, ease(time * 1.2 - index / 60)));
-const levels = (chosen, year, height, time) => chosen.forEach((tank, index) => drawCylinder(pen, story, tank, year, height(tank) * ease(time * 1.1 - 0.8 - index / 90), ease(time * 1.1 - 0.6 - index / 90)));
+const percent = (year) => Math.round(100 * numbers[year].share);
+const height = (year) => Math.round(numbers[year].roof);
+const volume = (year) => Math.round(numbers[year].litres / 1e6);
+
+function rings(year, foot, top, roof) {
+  drawRing(pen, story, example, year, 0, foot, "foot");
+  drawRing(pen, story, example, year, example.wall, top, "top edge");
+  drawRing(pen, story, example, year, example[year].roof, roof, "roof");
+}
+
+function gauge(year, time) {
+  const shown = year === "2024" ? ease(time - 1.2) : 1;
+  rings(year, shown, shown, shown);
+  drawScale(pen, story, example, year, numbers[year].share * ease(time / 1.6 - 0.9), ease(time - (year === "2024" ? 1.4 : 0.6)));
+}
 
 const scenes = [
   {
     camera: framed({ ...harbour, x: 1500, y: 1120, width: 2900, height: 1630 }, spots),
-    text: words("Rotterdam oil port, August 2026", "An ICEYE satellite took this radar image.", "Radar works at night and through clouds."),
+    text: words("How full are these oil tanks?", "This is Rotterdam in August 2026, seen by an ICEYE radar satellite.", "Oil traders, banks and oil companies buy readings of such tank levels."),
   },
   {
     camera: port,
@@ -80,41 +98,39 @@ const scenes = [
   {
     camera: near("2026"),
     close: "2026",
-    text: words("One tank, measured", "The foot of the wall, its top edge and the roof each show up as a ring.", "The roof floats on the oil, so the orange ring gives the oil level.", "A public map gives the position and width of the tank."),
+    text: words("One tank, measured", "The satellite is beyond the top of the picture.", "Radar shifts high points towards it, so the top edge and the roof appear moved upwards.", "The roof floats on the oil, and its shift gives the oil level.", "A public map gives the position and width of the tank."),
     draw: (time) => {
-      drawRing(pen, story, example, "2026", 0, ease(time - 1.6), "ground");
-      drawRing(pen, story, example, "2026", example.wall, ease(time - 2.6), "top edge");
-      drawRing(pen, story, example, "2026", roof, ease(time - 3.8), "roof");
+      rings("2026", ease(time - 1.6), ease(time - 2.6), ease(time - 3.8));
+      drawLabel(pen, story, example, "2026", 0, "foot", ease(time - 2.2));
+      drawLabel(pen, story, example, "2026", example.wall, "top edge", ease(time - 3.2));
+      drawLabel(pen, story, example, "2026", example["2026"].roof + story.ring, "roof", ease(time - 4.4));
     },
   },
   {
     camera: near("2026"),
     close: "2026",
-    text: words(`${Math.round((100 * roof) / example.wall)}% full`, `The roof is ${roof} m up a wall of ${example.wall} m.`, `The tank holds about ${(litres(example, roof, story.inset) / 1e6).toFixed(1)} million litres of oil.`, "No public record of the real volume exists to check this against."),
-    draw: (time) => drawCylinder(pen, story, example, "2026", roof * ease(time / 1.8 - 0.3), 1),
+    text: words(`${percent("2026")}% full`, `The roof is about ${height("2026")} m up a wall of ${numbers.wall} m, so the tank holds about ${volume("2026")} million litres.`, `A laser survey gives ${numbers.laser_wall} m for the same wall.`),
+    draw: (time) => gauge("2026", time),
   },
   {
-    camera: port,
-    text: words(`${count} tanks, ${Math.round(100 * share)}% full`, `The same measurement on every tank that shows its roof adds up to about ${billions(stored)} billion litres, out of ${billions(room)} billion that fit.`, story.excluded ? `${left} tanks that a laser survey shows with a fixed roof are left out.` : ""),
-    draw: (time) => levels(read, "2026", (tank) => tank["2026"].roof, time),
-  },
-  {
-    camera: port,
+    camera: near("2024"),
+    close: "2024",
     map: "2024",
-    text: words(`September 2024: ${before} million litres`, `An earlier ICEYE image shows the same port.`, `The total covers the ${common} tanks whose roof can be read in both images.`),
-    draw: (time) => inBoth.forEach((tank) => drawCylinder(pen, story, tank, "2024", mix(tank["2026"].roof, tank["2024"].roof, ease(time / 1.6 - 0.6)), 1)),
+    text: words(`${percent("2024")}% full in September 2024`, `In an earlier image of the same tank the roof is about ${height("2024")} m up the wall.`, `The tank held about ${volume("2024")} million litres.`),
+    draw: (time) => gauge("2024", time),
   },
   {
     camera: port,
-    text: words(`August 2026: ${after} million litres`, `The same ${common} tanks, 23 months later, hold about ${Math.abs(before - after)} million litres ${after < before ? "less" : "more"}.`),
-    draw: (time) => inBoth.forEach((tank) => drawCylinder(pen, story, tank, "2026", mix(tank["2024"].roof, tank["2026"].roof, ease(time / 1.6 - 0.6)), 1)),
+    text: words(`${numbers.count} tank levels from one image`, "Each disc is filled as high as the oil stands in the tank.", "Tanks filled to within 2.5 m of the top edge cannot be read, and they are among those left empty.", story.excluded ? `${left} tanks that a laser survey shows with a fixed roof are left out.` : ""),
+    draw: (time) => read.forEach((tank, index) => drawDisc(pen, story, tank, "2026", (tank["2026"].roof / tank.wall) * ease(time * 1.1 - 0.8 - index / 90), ease(time * 1.1 - 0.6 - index / 90))),
   },
 ];
 
 if (last) {
   const map = { bearing: { last: last.bearing }, year: "last" };
   scenes.push({
-    camera: framed(last.camera, last.found),
+    camera: framed(beside(last.found), last.found),
+    top: true,
     map: "last",
     size: last.size,
     text: last.unseen
@@ -178,7 +194,10 @@ function frame(now) {
   look(cut ? aim(scene) : camera(time));
   drawMap(cut ? state.shown : state.before, 1);
   if (!cut && state.shown !== state.before) drawMap(state.shown, ease(time / 1.2 - 0.2));
-  if (scene.close) drawClose(scene.close, state.close ? 1 : ease(time - 1));
+  if (scene.close) {
+    if (state.close && state.close !== scene.close) drawClose(state.close, 1);
+    drawClose(scene.close, state.close ? (state.close === scene.close ? 1 : ease(time / 1.2 - 0.2)) : ease(time - 1));
+  }
   scene.draw?.(time);
   requestAnimationFrame(frame);
 }
@@ -187,16 +206,17 @@ function go(next) {
   const target = Math.min(Math.max(next, 0), scenes.length - 1);
   const now = performance.now();
   state.from = target === state.scene ? aim(scenes[target]) : camera((now - state.since) / 1000);
-  state.close = Boolean(scenes[state.scene].close) && target !== state.scene;
+  state.close = target === state.scene ? null : scenes[state.scene].close;
   state.before = state.shown;
   state.shown = scenes[target].map ?? "2026";
   state.scene = target;
   state.since = now;
-  const { text } = scenes[target];
+  const { text, top } = scenes[target];
   caption.classList.remove("on");
   setTimeout(() => {
     caption.innerHTML = typeof text === "function" ? text() : text;
     caption.classList.add("on");
+    document.body.classList.toggle("top", Boolean(top));
   }, 350);
 }
 

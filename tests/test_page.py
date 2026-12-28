@@ -1,3 +1,5 @@
+import json
+
 import numpy as np
 import pytest
 
@@ -14,25 +16,23 @@ def litres(radius, height):
     return np.pi * (radius - INSET) ** 2 * height * 1000
 
 
-def test_totals_count_litres_and_share_of_the_tanks_that_show_a_roof():
+def test_numbers_give_the_count_and_one_tank_on_both_dates():
     tanks = {"a": tank(11.5, 20, 10, 5), "b": tank(21.5, 20, None, 10)}
 
-    totals = build.totals(tanks)
+    numbers = build.numbers(tanks, "a", 20.4)
 
-    assert totals["count"] == 2
-    assert totals["stored"] == pytest.approx(litres(11.5, 5) + litres(21.5, 10))
-    assert totals["room"] == pytest.approx(litres(11.5, 20) + litres(21.5, 20))
-    assert totals["share"] == pytest.approx(totals["stored"] / totals["room"])
+    assert numbers["count"] == 2
+    assert numbers["wall"] == 20
+    assert numbers["laser_wall"] == 20.4
+    assert numbers["2024"] == {"roof": 10, "share": 0.5, "litres": pytest.approx(litres(11.5, 10))}
+    assert numbers["2026"] == {"roof": 5, "share": 0.25, "litres": pytest.approx(litres(11.5, 5))}
 
 
-def test_totals_compare_only_the_tanks_read_in_both_images():
-    tanks = {"a": tank(11.5, 20, 10, 5), "b": tank(21.5, 20, None, 10)}
+def test_the_page_data_holds_no_total_of_the_port():
+    story = json.loads((build.ASSETS / "story.json").read_text())
 
-    totals = build.totals(tanks)
-
-    assert totals["common"] == 1
-    assert totals["before"] == pytest.approx(litres(11.5, 10))
-    assert totals["after"] == pytest.approx(litres(11.5, 5))
+    assert "totals" not in story
+    assert not {"stored", "room", "before", "after"} & set(story["numbers"])
 
 
 def test_fixed_roofs_leave_every_total_and_are_counted_once():
@@ -42,7 +42,7 @@ def test_fixed_roofs_leave_every_total_and_are_counted_once():
 
     assert excluded == 1
     assert kept["b"]["2026"]["roof"] is None
-    assert build.totals(kept)["count"] == 1
+    assert build.numbers(kept, "a", 20.4)["count"] == 1
     assert tanks["b"]["2026"]["roof"] == 10
 
 

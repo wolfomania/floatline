@@ -13,8 +13,6 @@ export const place = (story, tank, year, height) => {
   return [at[0] + east * layover * height, at[1] + south * layover * height];
 };
 
-export const litres = (tank, height, inset) => Math.PI * (tank.radius - inset) ** 2 * height * 1000;
-
 const thin = (pen, pixels) => {
   const { a, b } = pen.getTransform();
   return (pixels * Math.min(devicePixelRatio, 2)) / Math.hypot(a, b);
@@ -43,28 +41,84 @@ export function drawRing(pen, story, tank, year, height, strength, label) {
   pen.stroke();
 }
 
-export function drawCylinder(pen, story, tank, year, height, strength) {
-  if (strength <= 0) return;
-  const radius = tank.radius - story.inset;
-  const up = (story.bearing[year] * Math.PI) / 180 - Math.PI / 2;
-  const base = place(story, tank, year, 0);
-  const roof = place(story, tank, year, height);
-  const rim = place(story, tank, year, tank.wall);
+const ratio = () => Math.min(devicePixelRatio, 2);
+
+const textSize = () => Math.min(Math.max(innerWidth * 0.0135, 13), 30) * ratio();
+
+const right = (story, year) => {
+  const [east, south] = towards(story, year);
+  return [-south, east];
+};
+
+const onScreen = (pen, story, tank, year, height, out) => {
+  const [x, y] = place(story, tank, year, height);
+  const [east, south] = right(story, year);
+  return pen.getTransform().transformPoint(new DOMPoint(x + east * tank.radius * out, y + south * tank.radius * out));
+};
+
+const inScreenSpace = (pen, strength, draw) => {
+  pen.save();
+  pen.setTransform(1, 0, 0, 1, 0, 0);
   pen.globalAlpha = strength;
-  pen.fillStyle = `rgba(${ORANGE}, .36)`;
-  pen.beginPath();
-  pen.arc(...base, radius, up + Math.PI / 2, up - Math.PI / 2);
-  pen.arc(...roof, radius, up - Math.PI / 2, up + Math.PI / 2);
-  pen.closePath();
-  pen.fill();
-  pen.fillStyle = `rgba(${ORANGE}, .44)`;
-  pen.beginPath();
-  pen.arc(...roof, radius, 0, FULL);
-  pen.fill();
-  pen.lineWidth = thin(pen, 1.5);
-  pen.strokeStyle = `rgba(${BONE}, .9)`;
-  pen.beginPath();
-  pen.arc(...rim, tank.radius, 0, FULL);
-  pen.stroke();
-  pen.globalAlpha = 1;
+  draw();
+  pen.restore();
+};
+
+const write = (pen, text, x, y) => {
+  pen.font = `600 ${textSize()}px Plex, "Arial Narrow", sans-serif`;
+  pen.textBaseline = "middle";
+  pen.shadowColor = "#0f1012";
+  pen.shadowBlur = 8 * ratio();
+  pen.fillStyle = `rgb(${BONE})`;
+  pen.fillText(text, x, y);
+  pen.fillText(text, x, y);
+  pen.shadowBlur = 0;
+};
+
+export function drawLabel(pen, story, tank, year, height, text, strength) {
+  if (strength <= 0) return;
+  const { x, y } = onScreen(pen, story, tank, year, height, 1);
+  inScreenSpace(pen, strength, () => write(pen, text, x + 8 * ratio(), y));
+}
+
+export function drawScale(pen, story, tank, year, share, strength) {
+  if (strength <= 0) return;
+  const out = innerHeight > innerWidth ? 1.14 : 1.3;
+  const foot = onScreen(pen, story, tank, year, 0, out);
+  const top = onScreen(pen, story, tank, year, tank.wall, out);
+  const width = textSize() * 0.9;
+  const level = foot.y + (top.y - foot.y) * share;
+  inScreenSpace(pen, strength, () => {
+    pen.fillStyle = "rgba(15, 16, 18, .75)";
+    pen.fillRect(foot.x, top.y, width, foot.y - top.y);
+    pen.fillStyle = `rgb(${ORANGE})`;
+    pen.fillRect(foot.x, level, width, foot.y - level);
+    pen.lineWidth = 2 * ratio();
+    pen.strokeStyle = `rgb(${BONE})`;
+    pen.strokeRect(foot.x, top.y, width, foot.y - top.y);
+    write(pen, "top edge", foot.x + width * 1.4, top.y);
+    write(pen, "roof", foot.x + width * 1.4, level);
+    write(pen, "foot", foot.x + width * 1.4, foot.y);
+  });
+}
+
+export function drawDisc(pen, story, tank, year, share, strength) {
+  if (strength <= 0) return;
+  const { x, y } = onScreen(pen, story, tank, year, tank.wall, 0);
+  const { a, b } = pen.getTransform();
+  const radius = Math.max(tank.radius * Math.hypot(a, b) * 1.1, 6 * ratio());
+  inScreenSpace(pen, strength, () => {
+    pen.beginPath();
+    pen.arc(x, y, radius, 0, FULL);
+    pen.fillStyle = "rgba(15, 16, 18, .8)";
+    pen.fill();
+    pen.save();
+    pen.clip();
+    pen.fillStyle = `rgb(${ORANGE})`;
+    pen.fillRect(x - radius, y + radius - 2 * radius * share, 2 * radius, 2 * radius * share);
+    pen.restore();
+    pen.lineWidth = 1.5 * ratio();
+    pen.strokeStyle = `rgb(${BONE})`;
+    pen.stroke();
+  });
 }

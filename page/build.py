@@ -41,9 +41,6 @@ YEARS = {
 BLACK, WHITE = 40, 215
 LAST_SIZE = 4096
 LAST_PIXEL = 1.0
-LAST_MARGIN = 1.15
-LAST_DROP = 0.1
-SCREEN = 16 / 9
 
 
 def tone(levels: np.ndarray) -> Image.Image:
@@ -120,26 +117,18 @@ def litres(tank: dict, height: float) -> float:
     return rings.volume(tank["radius"], height) * 1000
 
 
-def totals(tanks: dict) -> dict:
-    def read(tank: dict, year: str) -> bool:
-        return tank.get(year, {}).get("roof") is not None
-
-    def filled(chosen: list, year: str) -> float:
-        return sum(litres(tank, tank[year]["roof"]) for tank in chosen)
-
-    shown = [tank for tank in tanks.values() if read(tank, "2026")]
-    both = [tank for tank in shown if read(tank, "2024")]
-    stored = filled(shown, "2026")
-    room = sum(litres(tank, tank["wall"]) for tank in shown)
-    return {
-        "count": len(shown),
-        "stored": stored,
-        "room": room,
-        "share": stored / room,
-        "common": len(both),
-        "before": filled(both, "2024"),
-        "after": filled(both, "2026"),
+def numbers(tanks: dict, example: str, laser_wall: float) -> dict:
+    tank = tanks[example]
+    both = {
+        year: {
+            "roof": tank[year]["roof"],
+            "share": tank[year]["roof"] / tank["wall"],
+            "litres": litres(tank, tank[year]["roof"]),
+        }
+        for year in YEARS
     }
+    count = sum(tank.get("2026", {}).get("roof") is not None for tank in tanks.values())
+    return {"count": count, "wall": tank["wall"], "laser_wall": laser_wall} | both
 
 
 def harbour(run: str, frames: pd.DataFrame) -> dict:
@@ -164,6 +153,7 @@ def harbour(run: str, frames: pd.DataFrame) -> dict:
             }
     tanks, excluded = without_fixed(tanks, fixed_roofs())
     y, x = MAP.to_pixel(example.lon, example.lat)
+    laser = pd.read_csv(RESULTS / "laser.csv", index_col="osm_id")
     now = YEARS["2026"]
     return {
         "size": [CROP[2] - CROP[0], CROP[3] - CROP[1]],
@@ -177,7 +167,7 @@ def harbour(run: str, frames: pd.DataFrame) -> dict:
         "ring": rings.ROOF_RING,
         "found": marks(sure(run, "check", now), frames.loc[now], MAP, CROP),
         "excluded": excluded,
-        "totals": totals(tanks),
+        "numbers": numbers(tanks, EXAMPLE, float(laser.wall[EXAMPLE])),
         "tanks": tanks,
     }
 
@@ -190,17 +180,6 @@ def version() -> str:
 
 def stamp(html: str, mark: str) -> str:
     return re.sub(r"\?v=\w*", f"?v={mark}", html)
-
-
-def camera(found: list) -> dict:
-    spots = np.array(found)[:, :2]
-    low, high = spots.min(0), spots.max(0)
-    width, height = (high - low) * LAST_MARGIN
-    width = float(min(max(width, height * SCREEN), LAST_SIZE))
-    x, y = (low + high) / 2
-    half = np.array([width, width / SCREEN]) / 2
-    x, y = np.clip([x, y + LAST_DROP * width / SCREEN], half, LAST_SIZE - half)
-    return {"x": float(x), "y": float(y), "width": width, "height": width / SCREEN, "angle": 0}
 
 
 def last_scene(run: str, name: str, frames: pd.DataFrame, test_opened: bool) -> None:
@@ -221,7 +200,6 @@ def last_scene(run: str, name: str, frames: pd.DataFrame, test_opened: bool) -> 
         "unseen": bool(scene["role"] == "test"),
         "size": [LAST_SIZE, LAST_SIZE],
         "bearing": float(view.bearing),
-        "camera": camera(circles),
         "found": circles,
         "built": hashlib.sha256((ASSETS / "last.webp").read_bytes()).hexdigest()[:10],
     }

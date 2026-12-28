@@ -5,10 +5,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ink); 
 canvas { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; }
 body::after { content: ""; position: fixed; inset: 0; background: radial-gradient(ellipse 80% 34% at 0 100%, rgb(15 16 18 / .92), rgb(15 16 18 / .7) 55%, transparent); pointer-events: none; }
 p { position: fixed; z-index: 1; margin: 0; text-shadow: 0 0 24px var(--ink), 0 0 6px var(--ink); }
-#caption { left: 4vw; bottom: 6vh; max-width: 60vw; font-size: clamp(28px, 3.6vw, 68px); font-weight: 600; line-height: 1.08; letter-spacing: -.01em; text-wrap: balance; opacity: 0; transition: opacity .5s; }
+#caption { left: 4vw; bottom: 6vh; max-width: 30vw; font-size: clamp(28px, 3.6vw, 68px); font-weight: 600; line-height: 1.08; letter-spacing: -.01em; text-wrap: balance; opacity: 0; transition: opacity .5s; }
 #caption.on { opacity: 1; }
 #caption small { display: block; margin-top: .35em; font-size: max(15px, .42em); font-weight: 400; letter-spacing: 0; text-wrap: pretty; }
 #credit { right: 2vw; bottom: 2vh; font-size: clamp(12px, .9vw, 17px); opacity: .7; }
+@media (min-aspect-ratio: 1/1) {
+  .top #caption { top: 6vh; bottom: auto; }
+  .top::after { background: radial-gradient(ellipse 80% 34% at 0 0, rgb(15 16 18 / .92), rgb(15 16 18 / .7) 55%, transparent); }
+}
 :fullscreen canvas { cursor: none; }
 @media (max-aspect-ratio: 1/1) {
   body::after { background: linear-gradient(transparent 58%, rgb(15 16 18 / .85) 80%); }
