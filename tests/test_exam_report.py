@@ -64,6 +64,24 @@ def result(tmp_path, monkeypatch):
     return path
 
 
+def test_the_page_states_the_result_at_the_cut_off_of_the_tune_port(result, tmp_path, monkeypatch):
+    numbers = tmp_path / "last.json"
+    test = {"images": 18, "tanks": 294, "found": 240, "wrong_per_100_km2": 20.0}
+    numbers.write_text(json.dumps({"test": test | {"cut": 0.5, "budget": 100}}))
+    monkeypatch.setattr(exam_report, "PAGE_NUMBERS", numbers)
+
+    assert (
+        "At the score cut-off 0.500, set on Tianjin for 100 wrong boxes per 100 km², 240 of 294 "
+        "tanks are found with 20.0 wrong boxes per 100 km², before the judgement."
+    ) in exam_report.section()
+
+
+def test_without_the_numbers_of_the_demo_the_line_is_left_out(result, tmp_path, monkeypatch):
+    monkeypatch.setattr(exam_report, "PAGE_NUMBERS", tmp_path / "none.json")
+
+    assert "score cut-off" not in "\n".join(exam_report.section())
+
+
 def test_without_a_result_nothing_is_added_or_drawn(tmp_path, monkeypatch):
     monkeypatch.setattr(exam, "RESULT", tmp_path / "none.json")
     records = report.read_records()

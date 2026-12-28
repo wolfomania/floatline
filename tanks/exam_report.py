@@ -14,6 +14,7 @@ FINDER_NAME = "average of three"
 PICTURE = "test.png"
 RECORDS = exam.ROOT / "experiments"
 HELD_FINDER = "mean_of_three"
+PAGE_NUMBERS = exam.ROOT / "page" / "assets" / "last.json"
 HELD_RING = "ring_search_held_out"
 SETS = ("after_label_check", "all_mapped")
 STAGES = {"before": "before the judgement", "after": "after the judgement"}
@@ -153,6 +154,19 @@ def readers(result: dict) -> list[str]:
     ]
 
 
+def at_tune_cut_off() -> list[str]:
+    """The result at the cut-off of the demo, none before the demo holds it."""
+    stored = read(PAGE_NUMBERS)
+    if stored is None or "test" not in stored:
+        return []
+    test = stored["test"]
+    return [
+        f"At the score cut-off {test['cut']:.3f}, set on Tianjin for {test['budget']} wrong boxes "
+        f"per 100 km², {test['found']} of {test['tanks']} tanks are found with "
+        f"{test['wrong_per_100_km2']:.1f} wrong boxes per 100 km², before the judgement."
+    ]
+
+
 def section(path: Path | None = None) -> list[str]:
     """The parts of the experiment page, none without a result."""
     result = read(path)
@@ -163,6 +177,7 @@ def section(path: Path | None = None) -> list[str]:
         "after the label check, before the judgement."
     )
     parts = ["## Test on unseen ports", f"![test]({IMAGES}/{PICTURE})\n{caption}", images(result)]
+    parts += at_tune_cut_off()
     parts += readers(result)
     for stage in stages(result):
         parts += [f"### Found {STAGES[stage]}", methods(result, stage)]

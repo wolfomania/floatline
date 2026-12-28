@@ -283,6 +283,8 @@ Share of tanks found on unseen ports against allowed wrong boxes, log scale. Per
 
 Test images: 33. Used: 18. Left out without a certain alignment: 12. Left out after both readings: 3. Each cell gives the 294 tanks counted after the label check, then all 338 mapped tanks. Numbers are the % of tanks found; 20-100 is the mean over 20 to 100 wrong boxes per 100 km² and is the main number.
 
+At the score cut-off 0.579, set on Tianjin for 100 wrong boxes per 100 km², 245 of 294 tanks are found with 21.5 wrong boxes per 100 km², before the judgement.
+
 A vision-language model judged, in two separate runs and without the method name, the boxes of all methods that match no listed tank, up to 100 wrong boxes per 100 km². A box that both runs call a tank is not counted as wrong. The 3244 pictures hold 2360 boxes, 294 known tanks and 590 empty places. The two runs agree on 92.1% of the pictures, kappa 0.81.
 
 | run | known tanks called a tank, % | empty places, % |
