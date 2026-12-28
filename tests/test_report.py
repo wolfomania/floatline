@@ -76,16 +76,30 @@ def test_epochs_in_a_record_agree_with_its_training_table(record):
     assert history["map_50_95"].idxmax() + 1 == record["settings"]["best_epoch"]
 
 
-def test_shares_in_a_record_agree_with_the_results_table():
+def test_the_results_table_holds_the_mean_of_each_recipe():
     table = pd.read_csv(report.ROOT / "results" / "experiments.csv", index_col="run")
-    for record in report.read_records():
-        if record["run"] not in table.index:
-            continue
+    groups = dict(pictures.groups(report.read_records()))
+    for name in table.index:
+        members = groups[name]
         for port in ("tianjin", "rotterdam"):
-            shares = record["scores"]["ports"][port]
             for budget in (20, 100):
-                listed = table.loc[record["run"], f"{port}_{budget}"]
-                assert round(shares[f"found_{budget}"]) == listed
+                shares = [m["scores"]["ports"][port][f"found_{budget}"] for m in members]
+                assert abs(np.mean(shares) - table.loc[name, f"{port}_{budget}"]) <= 0.5
+
+
+def test_the_readme_table_holds_the_mean_of_each_recipe():
+    text = (report.ROOT / "README.md").read_text()
+    rows = [line for line in text.splitlines() if re.match(r"\| (Ring search|\d)", line)]
+    groups = pictures.groups(report.read_records())
+    assert rows
+    for row, (_, members) in zip(rows, groups, strict=False):
+        cells = [cell.strip() for cell in row.strip("|").split("|")]
+        for port, cell in zip(("tianjin", "rotterdam"), cells[-2:], strict=True):
+            shares = [
+                np.mean([m["scores"]["ports"][port][f"found_{budget}"] for m in members])
+                for budget in (20, 100)
+            ]
+            assert cell == " / ".join(f"{share:.0f}%" for share in shares)
 
 
 def test_the_committed_log_is_what_the_records_give():
@@ -100,20 +114,25 @@ def test_records_are_plain_json():
 
 def added_run() -> dict:
     record = copy.deepcopy(next(r for r in report.read_records() if r["run"] == "iceye"))
-    record |= {"run": "iceye_seed_1", "fold": "A", "gpu": "NVIDIA T4 (Kaggle)", "order": 99}
+    record.pop("group", None)
+    record |= {"run": "made_up_run", "fold": "A", "gpu": "NVIDIA T4 (Kaggle)", "order": 99}
     record["settings"] |= {"seed": 1, "empty_share": 0.2}
     record["history"] = report.history({"run": "iceye"}).to_dict("records")
     return record
+
+
+def row(page: str, start: str) -> str:
+    return next(line for line in page.splitlines() if line.startswith(start))
 
 
 def test_a_new_record_alone_adds_a_row_and_a_column_for_each_setting_that_differs():
     records = [*report.read_records(), added_run()]
     page = report.render(records)
     header = next(line for line in page.splitlines() if "learning rate |" in line)
-    for column in ("seed", "held-out half", "GPU", "share of empty tiles"):
+    for column in ("seeds", "held-out half", "GPU", "share of empty tiles"):
         assert f" {column} " in header
     assert "batch" not in header
-    assert page.count("| iceye_seed_1 |") == 5
+    assert page.count("| made_up_run |") == 6
 
 
 def test_a_run_without_scores_or_history_still_renders():
@@ -125,7 +144,7 @@ def test_a_run_without_scores_or_history_still_renders():
 def test_the_page_is_short_and_has_no_lists():
     records = report.read_records()
     lines = report.render(records).splitlines()
-    assert len(lines) <= 90 + 5 * len(records)
+    assert len(lines) <= 90 + 8 * len(pictures.groups(records))
     assert not [line for line in lines if line.startswith(("- ", "* "))]
 
 
@@ -162,7 +181,7 @@ def test_judged_boxes_are_found_missed_or_wrong_above_the_cut_off():
 def test_each_run_has_one_colour_and_a_new_run_gets_its_own():
     records = [*report.read_records(), added_run()]
     paint = pictures.colours(records)
-    assert len(set(paint.values())) == len(records)
+    assert len(set(paint.values())) == len(pictures.groups(records))
 
 
 def test_every_picture_of_the_page_is_in_docs_and_small():
@@ -190,6 +209,7 @@ def seeds() -> list[dict]:
     records = []
     for seed, shift in enumerate((0.0, 2.0, 4.0)):
         record = copy.deepcopy(first)
+        record.pop("group", None)
         record["run"] = "made_up" if not seed else f"made_up_seed_{seed}"
         record["settings"]["seed"] = seed
         record["history"] = report.history(first).to_dict("records")
@@ -213,11 +233,11 @@ def test_runs_that_differ_only_in_the_seed_form_one_group_with_one_colour():
     grouped = pictures.groups([*seeds(), other])
     assert [(name, len(members)) for name, members in grouped] == [
         ("made_up", 3),
-        ("iceye_seed_1", 1),
+        ("made_up_run", 1),
     ]
     paint = pictures.colours([*seeds(), other])
     assert len({paint[r["run"]] for r in seeds()}) == 1
-    assert paint["iceye_seed_1"] != paint["made_up"]
+    assert paint["made_up_run"] != paint["made_up"]
 
 
 def test_a_group_field_joins_runs_that_differ_in_more_than_the_seed():
@@ -251,3 +271,54 @@ def test_the_table_shows_hardware_differences_as_columns():
     header = next(line for line in page.splitlines() if "learning rate |" in line)
     for column in ("GPU", "mixed precision", "data workers", "Python"):
         assert f" {column} " in header
+
+
+def shares(members: list[dict], port: str, key: str) -> list[float]:
+    return [member["scores"]["ports"][port][key] for member in members]
+
+
+def test_a_recipe_row_gives_the_mean_the_range_and_the_number_of_seeds():
+    members = dict(pictures.groups(report.read_records()))["iceye"]
+    values = shares(members, "tianjin", "found_20_100")
+    cell = f"{np.mean(values):.1f} ({min(values):.1f}-{max(values):.1f})"
+    line = row(report.render(report.read_records()), "| iceye | 3 |")
+    assert cell in line
+
+
+def test_the_configuration_row_lists_the_settings_that_differ_between_seeds():
+    page = report.render(report.read_records())
+    line = row(page.split("## Configuration")[1], "| iceye | 0, 1, 2 |")
+    for cell in ("2175, 2190", "6, 3", "NVIDIA A10G (Modal), NVIDIA T4 (Kaggle)", "bf16, fp16"):
+        assert f"| {cell} |" in line
+
+
+def test_held_out_scores_show_only_for_records_that_have_them():
+    records = report.read_records()
+    assert "Held-out training ports" not in report.render(records)
+    halves = []
+    for fold, share in enumerate((60.0, 70.0)):
+        record = added_run() | {"run": f"made_up_fold_{fold}", "group": "made_up", "fold": fold}
+        keys = ("found_20", "found_50", "found_100", "found_20_100")
+        record["held_out"] = dict.fromkeys(keys, share) | {"fold": fold}
+        del record["scores"]
+        halves.append(record)
+    section = report.render([*records, *halves]).split("### Held-out training ports")[1]
+    assert row(section, "| made_up |").startswith("| made_up | 0, 1 | 65.0 (60.0-70.0) |")
+
+
+def test_every_trained_run_states_the_label_version_it_was_trained_with():
+    assert all(r["label_version"] in (1, 2) for r in report.read_records() if r["satellites"])
+
+
+def test_the_page_states_both_label_versions():
+    records = report.read_records()
+    page = report.render(records)
+    assert page.count(report.trained_on(records)) == 1
+    assert "### Labels version 1 and 2" in page
+
+
+def test_a_run_on_new_labels_adds_the_label_version_column():
+    record = added_run() | {"label_version": 2, "group": "made_up"}
+    page = report.render([*report.read_records(), record])
+    assert "trained with labels version" not in page
+    assert " labels version |" in row(page.split("## Configuration")[1], "| run | seeds |")

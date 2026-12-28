@@ -14,19 +14,19 @@ The heights were checked on Umbra images of the Botlek part of Rotterdam, with t
 
 A single image shows the roof level of about 4 in 10 floating-roof tanks. About 3 in 10 roof readings are on tanks with a fixed roof, where they mean nothing.
 
-The table shows the share of tanks at least 20 m wide that each training run finds when 20 or 100 wrong boxes per 100 km² are allowed. Tanks missing from OpenStreetMap are not counted as wrong; vision-language models identified them on image crops of the unmatched boxes.
+The table shows the share of tanks at least 20 m wide that each training recipe finds when 20 or 100 wrong boxes per 100 km² are allowed, as the mean over seeds. Tanks missing from OpenStreetMap are not counted as wrong; vision-language models identified them on image crops of the unmatched boxes.
 
-| Run | Images | Labels | Tianjin, 20 / 100 | Rotterdam, 20 / 100 |
-|---|---|---|---|---|
-| Ring search, no training | | | 5% / 17% | 0% / 5% |
-| 1 | ICEYE | map | 80% / 89% | 84% / 90% |
-| 2, lower learning rate | ICEYE | map | 59% / 76% | 86% / 90% |
-| 3 | ICEYE, Umbra | map | 70% / 91% | 92% / 93% |
-| 4 | ICEYE | map and missing tanks | 63% / 75% | 87% / 90% |
-| 5 | ICEYE, Umbra | map and missing tanks | 75% / 89% | 91% / 92% |
-| 6, speckle noise added | ICEYE, Umbra | map and missing tanks | 77% / 91% | 90% / 92% |
+| Run | Images | Labels | Seeds | Tianjin, 20 / 100 | Rotterdam, 20 / 100 |
+|---|---|---|---|---|---|
+| Ring search, no training |  |  |  | 5% / 17% | 4% / 9% |
+| 1 | ICEYE | map | 3 | 82% / 91% | 93% / 96% |
+| 2, lower learning rate | ICEYE | map | 1 | 61% / 79% | 93% / 96% |
+| 3 | ICEYE, Umbra | map | 3 | 76% / 95% | 97% / 98% |
+| 4 | ICEYE | map and missing tanks | 1 | 61% / 79% | 93% / 96% |
+| 5 | ICEYE, Umbra | map and missing tanks | 3 | 78% / 92% | 97% / 98% |
+| 6, speckle noise added | ICEYE, Umbra | map and missing tanks | 1 | 80% / 95% | 97% / 98% |
 
-Tianjin and Rotterdam are the development ports and are not part of the training images. The settings, benchmarks and charts of all runs are in [docs/experiments.md](docs/experiments.md).
+Tianjin (one image) and Rotterdam (two images of Europoort) are the development ports and are not part of the training images. All runs were trained with the labels before the correction of 28 December and are scored with the corrected ones. The settings, benchmarks and charts of all runs are in [docs/experiments.md](docs/experiments.md).
 
 ## Run
 

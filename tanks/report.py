@@ -24,7 +24,10 @@ PAGE = DOCS / "experiments.md"
 EXAMPLES = RECORDS / "examples.csv"
 ROOF = RECORDS / "roof_type" / "results.json"
 ROOF_RATE = "3%"
-LABEL_COMMIT = "d4f0ff5"
+LABEL_COMMIT = "acef542"
+LABEL_VERSION = 2
+OLD_COMMIT = "d4f0ff5"
+OLD_VERSION = 1
 BUDGETS = compare.BUDGETS
 SIZE_BUDGET = 100
 FIXED_SCORE = 0.5
@@ -283,8 +286,8 @@ def example_boxes(places, visible, record: dict, scenes: Path) -> pd.DataFrame:
     return pd.concat(tables, ignore_index=True)
 
 
-def committed(path: str) -> pd.DataFrame:
-    command = ["git", "-C", str(ROOT), "show", f"{LABEL_COMMIT}:{path}"]
+def committed(path: str, commit: str) -> pd.DataFrame:
+    command = ["git", "-C", str(ROOT), "show", f"{commit}:{path}"]
     return pd.read_csv(io.StringIO(subprocess.check_output(command, text=True)))
 
 
@@ -294,8 +297,22 @@ def dump(record: dict) -> str:
     return re.sub(numbers, lambda m: f"[{' '.join(m[1].split())}]", text) + "\n"
 
 
+def labelled(commit: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    return committed("data/places.csv", commit), committed("data/visible.csv", commit)
+
+
+def previous_scores(places, visible, finds: dict) -> dict:
+    ports = {}
+    for port, role in PORTS.items():
+        chosen = places[places["role"] == role]
+        values = compare.shares([pool(chosen, visible, finds[port])])
+        ports[port] = {"images": len(chosen), "found_20_100": percent(values[-1])}
+    return {"label_commit": OLD_COMMIT, "ports": ports}
+
+
 def score_records(scenes: Path):
-    places, visible = committed("data/places.csv"), committed("data/visible.csv")
+    places, visible = labelled(LABEL_COMMIT)
+    old = labelled(OLD_COMMIT)
     example = None
     for record in read_records():
         name = record.get("volume_name", "simple" if not record["satellites"] else record["run"])
@@ -306,6 +323,7 @@ def score_records(scenes: Path):
         finds = {port: load_finds(path) for port, path in paths.items()}
         scored = bool(record["satellites"])
         record["scores"] = development_scores(places, visible, finds, scored)
+        record["scores"]["previous"] = previous_scores(*old, finds)
         train = ROOT / "cache" / f"finds_{name}_train.csv"
         if train.exists():
             misplaced = record.get("misplaced_images", [])
@@ -389,7 +407,6 @@ SHARED = [
     ("encoder rate ratio", encoder_ratio, phrase("encoder rate {} times the learning rate")),
     ("weight decay", setting("weight_decay"), phrase("weight decay {}")),
     ("EMA decay", setting("ema_decay"), phrase("EMA decay {}")),
-    ("seed", setting("seed"), phrase("seed {}")),
     ("multi-scale", setting("multi_scale"), phrase("multi-scale {}", "off")),
     ("scale jitter", setting("scale_jitter"), phrase("scale jitter {}", False)),
     ("frozen encoder", setting("freeze_encoder"), phrase("frozen encoder {}", False)),
@@ -411,8 +428,6 @@ def labels(record: dict) -> str | None:
 
 
 COLUMNS = [
-    ("run", lambda r: r["run"]),
-    ("start (UTC)", lambda r: r.get("started_utc")),
     ("satellites", lambda r: ", ".join(r["satellites"])),
     ("images", lambda r: r.get("training_images")),
     ("tiles", lambda r: r.get("tiles")),
@@ -426,25 +441,59 @@ COLUMNS = [
 ]
 
 
+def listed(values: list) -> str | None:
+    known = dict.fromkeys(str(value) for value in values if value is not None)
+    return ", ".join(known) or None
+
+
+def minutes(values: list) -> str | None:
+    known = [value for value in values if value is not None]
+    if not known:
+        return None
+    return str(known[0]) if len(set(known)) == 1 else f"{min(known)}-{max(known)}"
+
+
 def configuration(records: list[dict]) -> list[str]:
     trained = [record for record in records if record["satellites"]]
     columns, common = list(COLUMNS), []
+    versions = {record.get("label_version") for record in trained}
+    if len(versions) > 1:
+        columns.insert(4, ("labels version", lambda r: r.get("label_version")))
     for name, read, text in SHARED:
         values = [read(record) for record in trained]
         if any(value != values[0] for value in values):
             columns.append((name, read))
         elif values[0] is not None and text(values[0]):
             common.append(text(values[0]))
-    rows = [[read(record) for _, read in columns] for record in trained]
+    rows, several = [], False
+    for name, members in pictures.groups(trained):
+        cells = [name, listed([setting("seed")(m) for m in members])]
+        for title, read in columns:
+            values = [read(member) for member in members]
+            cells.append(minutes(values) if title == "minutes" else listed(values))
+            several |= title != "minutes" and len(set(map(str, values))) > 1
+        rows.append(cells)
     parts = [f"All trained runs: {', '.join(common)}. The ring search has no training."]
-    parts.append(table([name for name, _ in columns], rows))
+    if several:
+        parts.append("A cell with several values lists them in run order, seed 0 first.")
+    parts.append(table(["run", "seeds", *[name for name, _ in columns]], rows))
     missing = {}
     for record in trained:
         for image in record.get("images_without_tile_count", []):
             missing.setdefault(image, []).append(record["run"])
     for image, runs in missing.items():
-        parts.append(f"Tiles and boxes of {', '.join(runs)} do not count the {image} image.")
+        parts.append(
+            f"Tiles and boxes of seed 0 of {', '.join(runs)} do not count the {image} image."
+        )
     return parts
+
+
+def trained_on(records: list[dict]) -> str:
+    scored = f"labels version {LABEL_VERSION} (commit {LABEL_COMMIT}, 28 December 2026)"
+    versions = {r.get("label_version") for r in records if r["satellites"]}
+    if versions == {OLD_VERSION}:
+        return f"Runs were trained with labels version {OLD_VERSION} and are scored with {scored}."
+    return f"Runs are scored with {scored}."
 
 
 def port_cells(record: dict, port: str, keys: list[str]) -> list:
@@ -452,59 +501,124 @@ def port_cells(record: dict, port: str, keys: list[str]) -> list:
     return [part.get(key) for key in keys]
 
 
+def mean(values: list, digits: int = 1) -> str | None:
+    known = [value for value in values if value is not None]
+    return f"{np.mean(known):.{digits}f}" if known else None
+
+
+def spread(values: list, digits: int = 1) -> str | None:
+    known = [value for value in values if value is not None]
+    if len(known) < 2:
+        return mean(known, digits)
+    return f"{mean(known, digits)} ({min(known):.{digits}f}-{max(known):.{digits}f})"
+
+
 def results(records: list[dict]) -> list[str]:
     keys = [*[f"found_{budget}" for budget in BUDGETS], "found_20_100"]
     keys += ["average_precision", "precision_at_score", "recall_at_score"]
-    header = ["run", *[f"found {budget}" for budget in BUDGETS], "found 20-100", "AP"]
+    header = ["run", "seeds", *[f"found {budget}" for budget in BUDGETS], "found 20-100", "AP"]
     header += [f"precision {FIXED_SCORE}", f"recall {FIXED_SCORE}"]
+    shown = pictures.groups(records)
     parts = []
     for port in PORTS:
         tanks, area = port_cells(records[0], port, ["tanks", "area_km2"])
-        rows = [[r["run"], *port_cells(r, port, keys)] for r in records]
+        rows = []
+        for name, members in shown:
+            values = zip(*[port_cells(m, port, keys) for m in members], strict=True)
+            count = len(members) if members[0]["satellites"] else None
+            rows.append([name, count, *[spread(list(column)) for column in values]])
         parts.append(f"### {port.title()}: {tanks} tanks, {area} km²")
         parts.append(table(header, rows))
     return parts
+
+
+def label_change(records: list[dict]) -> list[str]:
+    scored = [r for r in records if "previous" in r.get("scores", {})]
+    if not scored:
+        return []
+    header = ["run"]
+    for port in PORTS:
+        header += [f"{port.title()}, version {v}" for v in (OLD_VERSION, LABEL_VERSION)]
+    rows = []
+    for name, members in pictures.groups(scored):
+        row = [name]
+        for port in PORTS:
+            for part in ("previous", None):
+                scores = [m["scores"][part] if part else m["scores"] for m in members]
+                row.append(mean([s["ports"][port]["found_20_100"] for s in scores]))
+        rows.append(row)
+    first = scored[0]["scores"]
+    images = [first["previous"]["ports"]["rotterdam"]["images"]]
+    images.append(first["ports"]["rotterdam"]["images"])
+    lead = (
+        f"Found 20-100, mean over seeds. Version {OLD_VERSION} is commit {OLD_COMMIT} with "
+        f"{images[0]} Rotterdam images, version {LABEL_VERSION} is commit {LABEL_COMMIT} with "
+        f"{images[1]} (Maassluis left out)."
+    )
+    return [f"### Labels version {OLD_VERSION} and {LABEL_VERSION}", lead, table(header, rows)]
+
+
+def held_out(records: list[dict]) -> list[str]:
+    keys = [*[f"found_{budget}" for budget in BUDGETS], "found_20_100"]
+    rows = []
+    for name, members in pictures.groups(records):
+        parts = [m for m in members if m.get("held_out")]
+        if not parts:
+            continue
+        halves = ", ".join(str(m["held_out"].get("fold", m.get("fold"))) for m in parts)
+        cells = [spread([m["held_out"].get(key) for m in parts]) for key in keys]
+        rows.append([name, halves, *cells])
+    if not rows:
+        return []
+    header = ["run", "held-out halves", *[f"found {budget}" for budget in BUDGETS], "found 20-100"]
+    lead = "Scored on the half of the training ports left out of training, mean and range."
+    return ["### Held-out training ports", lead, table(header, rows)]
 
 
 def sizes(records: list[dict]) -> str:
     first = records[0]["scores"]["by_diameter"]
     header = ["run", *[f"{name} ({first[name]['tanks']} tanks)" for name in SIZES]]
     header += ["centre distance, m", "diameter error, m"]
+    keys = ["median_centre_distance_m", "median_diameter_error_m"]
     rows = []
-    for record in records:
-        scores = record.get("scores", {})
-        groups = scores.get("by_diameter", {})
-        position = scores.get("box_position", {}) if record["satellites"] else {}
-        row = [record["run"], *[groups.get(name, {}).get("found") for name in SIZES]]
-        row.append(position.get("median_centre_distance_m"))
-        rows.append([*row, position.get("median_diameter_error_m")])
+    for name, members in pictures.groups(records):
+        scores = [m.get("scores", {}) for m in members]
+        groups = [s.get("by_diameter", {}) for s in scores]
+        row = [name, *[mean([g.get(size, {}).get("found") for g in groups]) for size in SIZES]]
+        trained = members[0]["satellites"]
+        positions = [s.get("box_position", {}) if trained else {} for s in scores]
+        rows.append([*row, *[mean([p.get(key) for p in positions], 2) for key in keys]])
     return table(header, rows)
 
 
 def validation_note(records: list[dict]) -> list[str]:
-    versions = {
-        r["data_commit"]: r["validation"]["boxes"]
-        for r in records
-        if "data_commit" in r and "validation" in r
-    }
+    checked = [r for r in records if labels(r) and "validation" in r]
+    mixed = len({r.get("label_version") for r in checked}) > 1
+    versions = {}
+    for record in checked:
+        name = labels(record) + (f" (version {record.get('label_version')})" if mixed else "")
+        versions[name] = record["validation"]["boxes"]
     if len(set(versions.values())) < 2:
         return []
-    listed = " and ".join(f"{boxes} at {commit}" for commit, boxes in versions.items())
-    return [f"Validation boxes differ between the label versions of the tiles: {listed}."]
+    listed = ", ".join(f"{name} {boxes}" for name, boxes in versions.items())
+    return [f"Validation boxes differ between the training labels: {listed}."]
 
 
 def training(records: list[dict]) -> str:
     header = ["run", "loss first", "loss last", "best epoch / epochs run"]
     header += ["mAP50-95 at best", "mAP50-95 last"]
     rows = []
-    for record in records:
-        epochs = history(record) if record["satellites"] else None
-        if epochs is None:
+    for name, members in pictures.groups(records):
+        runs = [history(m) for m in members if m["satellites"]]
+        runs = [epochs for epochs in runs if epochs is not None]
+        if not runs:
             continue
-        best = int(epochs["map_50_95"].to_numpy().argmax())
-        loss = [f"{epochs['train_loss'].iloc[i]:.1f}" for i in (0, -1)]
-        shares = [f"{epochs['map_50_95'].iloc[i]:.2f}" for i in (best, -1)]
-        rows.append([record["run"], *loss, f"{best + 1} / {len(epochs)}", *shares])
+        best = [int(epochs["map_50_95"].to_numpy().argmax()) for epochs in runs]
+        loss = [mean([e["train_loss"].iloc[i] for e in runs]) for i in (0, -1)]
+        counts = ", ".join(f"{b + 1}/{len(e)}" for b, e in zip(best, runs, strict=True))
+        top = [e["map_50_95"].iloc[b] for b, e in zip(best, runs, strict=True)]
+        last = [e["map_50_95"].iloc[-1] for e in runs]
+        rows.append([name, *loss, counts, spread(top, 2), spread(last, 2)])
     return table(header, rows)
 
 
@@ -526,7 +640,7 @@ def training_ports(records: list[dict]) -> list[str]:
             notes.append(f"{record['run']}: {record['note']}")
     if not rows:
         return []
-    lead = "Training ports are the training images with saved boxes for the run."
+    lead = "Training ports are the training images with saved boxes for the run, one seed."
     return [" ".join([lead, *notes]), table(header, rows)]
 
 
@@ -534,7 +648,7 @@ BENCHMARKS = [
     (
         "tank",
         f"mapped tank at least {dataset.COUNTED:g} m wide; boxes on other listed tanks count "
-        "neither as found nor as wrong",
+        "neither as found nor as wrong, as do tanks that both readers of the label check reject",
     ),
     (
         "found 20, 50, 100, 20-100",
@@ -569,9 +683,8 @@ def seen_pictures(records: list[dict]) -> list[str]:
     if not runs:
         return []
     caption = (
-        "Training ports in colour, development ports in grey, images in brackets, each group at "
-        "its own cut-off; misplaced labels: the Hamburg, Panama and Bluff images with them, scored "
-        "against those labels (Hong Kong and Dezful have no saved boxes)."
+        f"Seed 0 of {runs[0]}: training ports in colour, development ports in grey, images in "
+        "brackets, each group at its own cut-off."
     )
     return [picture("seen_unseen", caption)]
 
@@ -586,8 +699,8 @@ def example_pictures() -> list[str]:
             f"{rows['run'].iloc[0]} at {EXAMPLE_BUDGET} wrong boxes per 100 km², the "
             f"{WINDOW_M / 1000:g} km window with the most mapped tanks ({STEP_M} m steps, first "
             f"on a tie), image of {'-'.join(day)}: ICEYE Open Data, CC BY 4.0; tank outlines © "
-            "OpenStreetMap contributors. Not counted: tanks missing from the map, under "
-            f"{dataset.COUNTED:g} m wide or for water."
+            "OpenStreetMap contributors. Not counted: tanks missing from the map or rejected by "
+            f"the label check, under {dataset.COUNTED:g} m wide or for water."
         )
         parts.append(picture(f"examples_{port}", caption))
     return parts
@@ -627,11 +740,14 @@ def roof_section(roof: dict | None) -> list[str]:
 def render(records: list[dict]) -> str:
     sections = [
         "# Experiments",
-        f"Runs are scored with the labels of commit {LABEL_COMMIT} (28 December 2026); the full "
-        "settings of each run are in ../experiments/*.json.",
+        f"{trained_on(records)} A row is one recipe: the mean over its seeds, with the range in "
+        "brackets. Single runs are in ../experiments/*.json and are the thin lines and dots in "
+        "the charts.",
         "## Results",
         picture("found", "Share of mapped tanks found against allowed wrong boxes, log scale."),
         *results(records),
+        *held_out(records),
+        *label_change(records),
         picture(
             "precision_recall",
             "Best precision at that recall or higher, over the full development images.",
