@@ -141,10 +141,13 @@ Each item names the run. The results are in the [experiment log](experiments.md)
 - Speckle noise on training tiles (`speckle`).
 - Frozen encoder weights (`frozen`) and RF-DETR Large with 704 px tiles instead of Medium with 576 px (`large`).
 - A mirrored second search (`flip`) and the average of three seeds (`mean_of_three`).
+- Labels version 3 on the training tiles (`relabel`) and the average of its three seeds (`mean_of_three_relabel`).
+- Eight more Umbra ports, with the Umbra tiles drawn evenly over all Umbra ports (`more_ports`).
+- Umbra training tiles with less contrast (`toned`).
 
 An augmentation must keep the satellite at the top: tops of tanks lean up and shadows fall down. The base run uses a horizontal mirror, brightness and contrast changes and blur. It uses no vertical flip, quarter turn, small rotation, mosaic or copy-paste.
 
-The option `umbra_slope` changes grey levels only. With the value 0.6 it brings Umbra training tiles closer to ICEYE in contrast. No run in the experiment log uses it.
+The option `umbra_slope` changes grey levels only. With the value 0.6 it brings Umbra training tiles closer to ICEYE in contrast. The run `toned` uses it.
 
 | grey levels | ICEYE | Umbra | Umbra with 0.6 |
 | --- | --- | --- | --- |
