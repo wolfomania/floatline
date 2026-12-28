@@ -51,7 +51,7 @@ LABEL_NOTES = {
         "outline; none of the added tanks is counted, so a box on one of them counts neither as "
         "found nor as wrong. They come from boxes of mean_of_three and mean_of_three_ibm that "
         "a vision-language model accepts in two separate runs, so a find of another model on a "
-        "tank that nobody listed still counts as wrong. The models were trained with version 2."
+        "tank that nobody listed still counts as wrong."
     ),
 }
 WINDOW_M = 1000
@@ -568,12 +568,24 @@ def roof_section(roof: dict | None) -> list[str]:
     return ["## Roof type", picture("roof_type", caption), table(header, rows), data]
 
 
+def trained_with(records: list[dict]) -> str:
+    """Say which held-out recipes were not trained with the labels before version 3."""
+    later = [r for r in records if r.get("held_out") is not None and r.get("label_version") == 3]
+    names = list(dict.fromkeys(r.get("group") or r["run"] for r in later))
+    lead = f"The models were trained with version {LABEL_VERSION}"
+    if not names:
+        return f"{lead}."
+    listed_names = " and ".join(filter(None, [", ".join(names[:-1]), names[-1]]))
+    return f"{lead}, except {listed_names}, trained with version 3."
+
+
 def held_section(records: list[dict]) -> list[str]:
     if not records:
         return []
     version, commit = held.labels_of(records)
     stated = f"Held-out numbers are scored with labels version {version} (commit {commit})."
-    stated = " ".join([stated, LABEL_NOTES.get(version, "")]).strip()
+    if version in LABEL_NOTES:
+        stated = " ".join([stated, LABEL_NOTES[version], trained_with(records)])
     parts = ["## Held-out training ports", stated, *held.results(records)]
     parts += held.settings(records)
     models = held.models(records)

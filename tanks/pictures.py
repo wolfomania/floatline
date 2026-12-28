@@ -42,6 +42,7 @@ RESERVED = {
     "mean_of_three_ibm": "#8b1e3f",
     "balanced": "#9aab00",
     "iceye_stage": "#c400c4",
+    "relabel": "#00a6c8",
 }
 OUTCOMES = ("seed", "epochs_run", "best_epoch")
 REFERENCE = "base"

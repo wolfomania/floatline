@@ -332,11 +332,33 @@ def test_each_half_of_a_run_is_one_training_curve():
 
 def test_every_new_recipe_has_its_own_reserved_colour():
     paint = list(pictures.RESERVED.values())
-    assert len(set(paint)) == len(paint) == 13
+    assert len(set(paint)) == len(paint) == 14
+
+
+def held_run(name: str, group: str, version: int) -> dict:
+    return {"run": name, "group": group, "label_version": version, "held_out": {}}
+
+
+def test_the_label_note_names_the_recipes_trained_on_version_3():
+    records = [
+        held_run("base", "base", 2),
+        held_run("relabel", "relabel", 3),
+        held_run("relabel_seed_1", "relabel", 3),
+    ]
+
+    note = report.trained_with(records)
+
+    assert note == "The models were trained with version 2, except relabel, trained with version 3."
+
+
+def test_the_label_note_names_no_exception_without_such_a_run():
+    records = [held_run("base", "base", 2)]
+
+    assert report.trained_with(records) == "The models were trained with version 2."
 
 
 def test_every_trained_run_states_the_label_version_it_was_trained_with():
-    assert all(r["label_version"] in (1, 2) for r in report.read_records() if r["satellites"])
+    assert all(r["label_version"] in (1, 2, 3) for r in report.read_records() if r["satellites"])
 
 
 def test_the_page_states_both_label_versions():
