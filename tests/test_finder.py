@@ -1,3 +1,4 @@
+import json
 import sys
 import types
 
@@ -170,7 +171,14 @@ def test_a_recipe_changes_the_model(calls, tmp_path, change, name, settings):
 
 @pytest.mark.parametrize(
     "change",
-    [{"size": "huge"}, {"resolution": 600}, {"empty_share": 2.0}, {"empty_share": -0.1}],
+    [
+        {"size": "huge"},
+        {"resolution": 600},
+        {"empty_share": 2.0},
+        {"empty_share": -0.1},
+        {"iceye_share": 1.5},
+        {"iceye_share": -0.1},
+    ],
 )
 def test_a_recipe_refuses_what_cannot_be_done(change):
     with pytest.raises(ValueError):
@@ -286,3 +294,74 @@ def test_a_recipe_is_read_from_text_or_a_file(tmp_path):
 def test_a_recipe_with_an_unknown_field_is_refused():
     with pytest.raises(TypeError):
         finder.read_recipe('{"sise": "large"}')
+
+
+PORTS = {"ICEYE_a": "Houston", "big": "Antwerp", "small": "Ghent", "mid": "Lagos"}
+SIZES = {"ICEYE_a": 6, "big": 20, "small": 2, "mid": 8}
+
+
+def tile_pairs(sizes=SIZES):
+    return [(scene, index) for scene, count in sizes.items() for index in range(count)]
+
+
+def satellite_files(folder, sizes=SIZES):
+    for scene, count in sizes.items():
+        np.savez(
+            folder / f"{scene}.npz",
+            pixels=np.zeros((count, 4, 4), "uint8"),
+            corners=np.array([(0, index) for index in range(count)]),
+            owner=np.arange(count),
+            boxes=np.tile([1.0, 1, 2, 2], (count, 1)),
+        )
+    return {"train": list(sizes), "valid": ["ICEYE_a", "big"]}
+
+
+def per_scene(pairs):
+    names = [scene.split("_copy")[0] for scene, _ in pairs]
+    return {scene: names.count(scene) for scene in set(names)}
+
+
+def test_balance_gives_each_satellite_half_and_draws_umbra_evenly_over_ports():
+    chosen = finder.balance(tile_pairs(), 0.5, PORTS, seed=1)
+    assert len(chosen) == 36
+    assert per_scene(chosen) == {"ICEYE_a": 18, "big": 8, "mid": 8, "small": 2}
+
+
+def test_balance_repeats_iceye_in_whole_rounds_and_a_rest():
+    chosen = finder.balance(tile_pairs({**SIZES, "big": 21}), 0.5, PORTS, seed=1)
+    copies = [index for scene, index in chosen if scene.startswith("ICEYE_")]
+    assert len(copies) == 18
+    assert {copies.count(index) for index in range(6)} == {3}
+    uneven = finder.balance(tile_pairs({**SIZES, "big": 24}), 0.5, PORTS, seed=1)
+    copies = [index for scene, index in uneven if scene.startswith("ICEYE_")]
+    assert sorted(copies.count(index) for index in range(6)) == [3, 3, 3, 3, 4, 4]
+
+
+def test_balance_follows_the_seed():
+    pairs = tile_pairs()
+    assert finder.balance(pairs, 0.5, PORTS, 1) == finder.balance(pairs, 0.5, PORTS, 1)
+    assert finder.balance(pairs, 0.5, PORTS, 1) != finder.balance(pairs, 0.5, PORTS, 2)
+
+
+def test_balance_needs_both_satellites():
+    with pytest.raises(ValueError):
+        finder.balance(tile_pairs({"big": 4}), 0.5, PORTS, seed=0)
+
+
+def test_balanced_tiles_are_saved_under_their_own_names(calls, tmp_path):
+    chosen = satellite_files(tmp_path)
+    finder.train(
+        tmp_path, chosen, tmp_path / "work", recipe=finder.Recipe(iceye_share=0.5), ports=PORTS
+    )
+    tiles = tmp_path / "work" / "tiles"
+    content = json.loads((tiles / "train" / "_annotations.coco.json").read_text())
+    names = [image["file_name"] for image in content["images"]]
+    assert len(names) == len(set(names)) == len(list((tiles / "train").glob("*.png"))) == 36
+    assert sum(name.startswith("ICEYE_") for name in names) == 18
+    assert len(list((tiles / "valid").glob("*.png"))) == 26
+
+
+def test_ports_come_from_the_scene_list():
+    ports = finder.read_ports()
+    assert all(ports.values())
+    assert any(not scene.startswith("ICEYE_") for scene in ports)

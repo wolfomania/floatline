@@ -1,5 +1,6 @@
 """Train the tank finder and run it over a whole image."""
 
+import csv
 import json
 from copy import deepcopy
 from dataclasses import dataclass, field
@@ -10,6 +11,7 @@ import numpy as np
 from tanks import dataset, tiles
 from tanks.dataset import Tile
 
+SCENES = Path(__file__).resolve().parents[1] / "data/scenes.csv"
 BATCH = 64
 AUGMENTATION = {
     "HorizontalFlip": {"p": 0.5},
@@ -34,6 +36,7 @@ class Recipe:
     batch_size: int = 16
     grad_accum_steps: int = 1
     empty_share: float | None = None
+    iceye_share: float | None = None
 
     def __post_init__(self):
         if self.size not in SIZES:
@@ -45,6 +48,8 @@ class Recipe:
                 f"the saved tiles allow an empty_share from 0 to {CUT_EMPTY_SHARE}; "
                 "cut the tiles again for more"
             )
+        if self.iceye_share is not None and not 0 <= self.iceye_share <= 1:
+            raise ValueError(f"iceye_share must be from 0 to 1, not {self.iceye_share}")
 
 
 def read_recipe(text: str) -> Recipe:
@@ -71,6 +76,55 @@ def load(path: Path, empty_share: float | None = None, seed: int = 0) -> list[tu
         for index, (row, col) in enumerate(corners)
     ]
     return pairs if empty_share is None else thin(pairs, empty_share, seed)
+
+
+def read_ports(path: Path = SCENES) -> dict[str, str]:
+    with path.open(newline="") as source:
+        return {row["scene"]: row["port"] for row in csv.DictReader(source)}
+
+
+def draw_evenly(groups: list[list[int]], wanted: int, rng: np.random.Generator) -> list[int]:
+    """Take as equal a number from each group as its size allows."""
+    taken, left = [], wanted
+    for place, group in enumerate(sorted(groups, key=len)):
+        count = min(len(group), left // (len(groups) - place))
+        taken += rng.choice(group, count, replace=False).tolist()
+        left -= count
+    return taken
+
+
+def repeat(indexes: list[int], wanted: int, rng: np.random.Generator) -> list[int]:
+    """Take whole rounds of the indexes and a random rest."""
+    rounds, rest = divmod(wanted, len(indexes))
+    return indexes * rounds + rng.choice(indexes, rest, replace=False).tolist()
+
+
+def balance(pairs: list, share: float, ports: dict[str, str], seed: int) -> list:
+    """Keep the number of tiles and give ICEYE the wanted share of them."""
+    iceye, umbra = [], {}
+    for index, (scene, _) in enumerate(pairs):
+        if scene.startswith("ICEYE_"):
+            iceye.append(index)
+        else:
+            umbra.setdefault(ports[scene], []).append(index)
+    wanted = round(share * len(pairs))
+    others = len(pairs) - wanted
+    if (wanted and not iceye) or (others and not umbra):
+        raise ValueError("iceye_share needs training tiles from both satellites")
+    rng = np.random.default_rng(seed)
+    groups = [umbra[port] for port in sorted(umbra)]
+    available = len(pairs) - len(iceye)
+    rounds, rest = divmod(others, available) if others else (0, 0)
+    drawn = [index for group in groups for index in group] * rounds
+    drawn += draw_evenly(groups, rest, rng) if others else []
+    drawn += repeat(iceye, wanted, rng) if wanted else []
+    seen, chosen = {}, []
+    for index in sorted(drawn):
+        scene, tile = pairs[index]
+        copy = seen.get(index, 0)
+        seen[index] = copy + 1
+        chosen.append((f"{scene}_copy{copy}" if copy else scene, tile))
+    return chosen
 
 
 def build(recipe: Recipe, **settings):
@@ -101,11 +155,14 @@ def train(
     rate: float = 1e-4,
     workers: int = 6,
     recipe: Recipe | None = None,
+    ports: dict[str, str] | None = None,
 ) -> Path:
     recipe = recipe or Recipe()
     for part, names in chosen.items():
         share = recipe.empty_share if part == "train" else None
         pairs = [pair for name in names for pair in load(source / f"{name}.npz", share)]
+        if part == "train" and recipe.iceye_share is not None:
+            pairs = balance(pairs, recipe.iceye_share, ports or read_ports(), seed)
         dataset.save(pairs, folder / "tiles" / part)
     output = folder / "output"
     frozen = {"freeze_encoder": True} if recipe.freeze_encoder else {}
