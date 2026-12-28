@@ -12,6 +12,7 @@ Held-out: both halves joined, 34 ICEYE training images, 1,082 counted tanks, % f
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | ring search | - | 6.1 | 13.1 | 23.3 | 15.5 | 10.4 | 6.2 |
 | base | 3 | 79.8 (79.0-80.5) | 89.8 (89.4-90.5) | 92.8 (92.3-93.5) | 89.8 (89.5-90.4) | 89.0 (87.8-90.6) | 97.7 (97.5-97.9) |
+| base_ibm | 3 | 75.8 (73.6-77.4) | 88.4 (87.9-88.7) | 92.4 (92.0-92.8) | 88.5 (87.9-88.8) | 86.0 (82.2-88.8) | 98.0 (97.8-98.3) |
 | flip | 3 | 77.7 (77.0-78.7) | 88.9 (88.4-89.6) | 93.2 (92.6-93.7) | 89.0 (88.4-89.5) | 87.9 (86.2-90.0) | 97.8 (97.2-98.1) |
 | mean_of_three | 3 combined | 81.3 | 90.8 | 93.5 | 90.7 | 90.2 | 98.0 |
 | frozen | 1 | 67.5 | 78.3 | 83.5 | 78.6 | 77.9 | 96.5 |
@@ -20,6 +21,7 @@ Held-out: both halves joined, 34 ICEYE training images, 1,082 counted tanks, % f
 | --- | --- |
 | ring search | bright arc and dark disc search, no training |
 | base | RF-DETR Medium at 576 px, ICEYE and Umbra images, labels from the map plus the tanks missing from it |
+| base_ibm | base repeated on NVIDIA L4 cards |
 | flip | base weights, each tile searched as it is and mirrored, boxes averaged |
 | mean_of_three | finds of the three base seeds averaged, three models search each image |
 | frozen | base with the encoder weights frozen |
@@ -36,11 +38,12 @@ Difference to the base named in the row, percentage points, with the bootstrap i
 | mean_of_three | average of 0, 1, 2 | base | +1.57 (-0.34 to 3.30) | +0.96 (0.06 to 1.65) | +0.71 (0.03 to 1.48) | +0.86 (0.44 to 1.46) |
 | frozen | 0 | base | -13.03 (-17.88 to 1.51) | -11.28 (-14.86 to -5.19) | -9.15 (-13.41 to -3.82) | -10.97 (-14.19 to -4.98) |
 
-Settings per model. flip has no training of its own; the search minutes of base cover both searches. mean_of_three has no training of its own and searches each image with 3 models.
+Settings per model. flip has no training of its own; the search minutes of base cover both searches. mean_of_three has no training of its own and searches each image with 3 models. Minutes of base_ibm are of 2 of its 6 models.
 
 | run | search | images | of them ICEYE | tiles | boxes | training minutes | search minutes | GPU | mixed precision | batch size | accumulation steps |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | base | plain | 46 | 17 | 7787, 8072 | 43421, 43747 | 50.0-72.3 | 26.7-49.3 | NVIDIA T4 (Kaggle) | fp16 | 16 | 1 |
+| base_ibm | plain | 46 | 17 | 7787, 8072 | 43421, 43747 | 29.7-41.0 | 6.7-9.0 | NVIDIA L4 (IBM) | bf16 | 16 | 1 |
 | flip | plain and mirrored | 46 | 17 | 7787, 8072 | 43421, 43747 | - | - | NVIDIA T4 (Kaggle) | fp16 | 16 | 1 |
 | mean_of_three | plain, three models | 46 | 17 | 7787, 8072 | 43421, 43747 | - | - | NVIDIA T4 (Kaggle) | fp16 | 16 | 1 |
 | frozen | plain | 46 | 17 | 7787, 8072 | 43421, 43747 | 29.6-31.2 | 6.4-7.6 | NVIDIA A10G (Modal) | bf16 | 16 | 1 |
@@ -51,6 +54,7 @@ Loss and validation mAP50-95 per epoch of each model; the dot is the best epoch.
 | run | loss first | loss last | best epoch / epochs run | mAP50-95 at best | mAP50-95 last |
 | --- | --- | --- | --- | --- | --- |
 | base | 8.8 | 6.5 | 2/5, 1/4, 2/5, 3/6, 2/5, 1/4 | 0.41 (0.40-0.41) | 0.39 (0.38-0.40) |
+| base_ibm | 8.8 | 6.4 | 2/5, 4/7, 2/4, 3/6, 2/5, 2/5 | 0.41 (0.40-0.42) | 0.39 (0.38-0.40) |
 | frozen | 10.0 | 7.5 | 9/10, 9/10 | 0.40 (0.40-0.40) | 0.40 (0.39-0.40) |
 
 ## Runs trained on all training ports

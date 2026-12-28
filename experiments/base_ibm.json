@@ -1,0 +1,185 @@
+{
+  "order": 20.5,
+  "run": "base_ibm",
+  "group": "base_ibm",
+  "color": "#8c6d46",
+  "change": "Compared with base: NVIDIA L4 cards.",
+  "summary": "base repeated on NVIDIA L4 cards",
+  "volume_name": "base_ibm_s0",
+  "halves": [0, 1],
+  "search": "plain",
+  "started_utc": "2026-12-28 13:53",
+  "model": "RF-DETR Medium",
+  "encoder": "dinov2_windowed_small",
+  "pretrained_weights": "rf-detr-medium.pth",
+  "satellites": [
+    "ICEYE",
+    "Umbra"
+  ],
+  "label_version": 2,
+  "label_source": "data/tanks.csv (OpenStreetMap) and data/unmapped.csv (tanks missing from the map)",
+  "data_commit": "53a54b6",
+  "validation": {
+    "image": "Tianjin, ICEYE",
+    "tiles": 183,
+    "boxes": 901
+  },
+  "settings": {
+    "learning_rate": 0.0001,
+    "encoder_learning_rate": 0.00015,
+    "batch_size": 16,
+    "gradient_accumulation": 1,
+    "optimizer": "adamw",
+    "weight_decay": 0.0001,
+    "ema_decay": 0.993,
+    "epoch_limit": 10,
+    "early_stopping_patience": 3,
+    "augmentation": {
+      "HorizontalFlip": {
+        "p": 0.5
+      },
+      "RandomBrightnessContrast": {
+        "brightness_limit": 0.15,
+        "contrast_limit": 0.2,
+        "p": 0.5
+      },
+      "GaussianBlur": {
+        "blur_limit": [3, 7],
+        "p": 0.3
+      }
+    },
+    "multi_scale": "off",
+    "scale_jitter": false,
+    "freeze_encoder": false,
+    "resolution": 576,
+    "seed": 0,
+    "precision": "bf16",
+    "workers": 2,
+    "score_threshold": 0.05,
+    "merging": "grid"
+  },
+  "half_runs": [
+    {
+      "half": 0,
+      "held_ports": [
+        "Albuquerque",
+        "Berlin",
+        "Bluff",
+        "Dublin",
+        "Houston",
+        "Ljubljana",
+        "Mailiao",
+        "McMurdo",
+        "Ras Laffan",
+        "Rio de Janeiro",
+        "Santorini",
+        "Starbase",
+        "Tuktoyaktuk",
+        "Vancouver"
+      ],
+      "training_images": 46,
+      "iceye_images": 17,
+      "tiles": 7787,
+      "boxes": 43421,
+      "epochs_run": 5,
+      "best_epoch": 2,
+      "training_minutes": 29.7,
+      "search_minutes": 9.0
+    },
+    {
+      "half": 1,
+      "held_ports": [
+        "Chittagong",
+        "Djibouti",
+        "Doha",
+        "Hong Kong",
+        "Indianapolis",
+        "Iwo Jima",
+        "Jamnagar",
+        "Los Angeles",
+        "Norman Wells",
+        "Panama",
+        "Saint John",
+        "Semarang",
+        "Suva",
+        "Sydney"
+      ],
+      "training_images": 46,
+      "iceye_images": 17,
+      "tiles": 8072,
+      "boxes": 43747,
+      "epochs_run": 7,
+      "best_epoch": 4,
+      "training_minutes": 41.0,
+      "search_minutes": 6.7
+    }
+  ],
+  "gpu": "NVIDIA L4 (IBM)",
+  "software": {
+    "rfdetr": "1.14.1",
+    "python": "3.12",
+    "torch": "2.11.0"
+  },
+  "held_out": {
+    "images": 34,
+    "tanks": 1082,
+    "area_km2": 3673.16,
+    "found_20": 73.6,
+    "found_50": 88.7,
+    "found_100": 92.8,
+    "found_20_100": 88.7,
+    "found_curve": [16.3, 22.7, 29.6, 34.6, 39.0, 49.0, 56.7, 61.3, 67.8, 73.6, 77.6, 81.9, 84.7, 86.7, 87.9, 88.7, 89.7, 91.0, 92.1, 92.6, 93.0, 93.4, 93.9, 94.4, 94.5]
+  },
+  "scores": {
+    "label_commit": "acef542",
+    "ports": {
+      "tianjin": {
+        "images": 1,
+        "tanks": 168,
+        "area_km2": 24.99,
+        "found_20": 71.45,
+        "found_50": 80.05,
+        "found_100": 88.95,
+        "found_20_100": 82.25,
+        "average_precision": 94.1,
+        "precision_at_score": 71.7,
+        "recall_at_score": 94.05,
+        "found_curve": [69.95, 69.95, 69.95, 69.95, 70.85, 70.85, 71.45, 71.45, 71.45, 71.45, 74.1, 75.6, 76.2, 77.7, 77.7, 80.05, 83.35, 83.95, 86.95, 88.05, 89.55, 90.15, 92.55, 94.05, 94.05],
+        "precision_curve": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 99.55, 99.55, 99.15, 98.75, 97.95, 97.6, 96.85, 96.85, 96.15, 95.5, 94.45, 93.85, 93.6, 93.1, 93.1, 91.7, 90.0, 89.5, 89.15, 88.4, 86.3, 86.1, 85.4, 85.4, 85.1, 84.85, 84.7, 82.65, 81.35, 80.45, 76.45, 64.85, 55.85, 27.5, null, null]
+      },
+      "rotterdam": {
+        "images": 2,
+        "tanks": 285,
+        "area_km2": 50.0,
+        "found_20": 97.35,
+        "found_50": 98.4,
+        "found_100": 98.4,
+        "found_20_100": 98.3,
+        "average_precision": 99.1,
+        "precision_at_score": 95.85,
+        "recall_at_score": 97.7,
+        "found_curve": [95.25, 95.45, 95.45, 95.6, 95.6, 95.95, 96.3, 96.3, 96.5, 97.35, 97.35, 98.05, 98.05, 98.25, 98.4, 98.4, 98.4, 98.4, 98.4, 98.4, 98.4, 98.4, 98.4, 98.55, 98.55],
+        "precision_curve": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 99.8, 99.8, 99.6, 99.6, 99.6, 99.45, 99.45, 99.1, 98.05, 96.2, 94.6, 57.65, 18.0]
+      }
+    },
+    "by_diameter": {
+      "20-30 m": {
+        "tanks": 137,
+        "found": 87.95
+      },
+      "30-50 m": {
+        "tanks": 110,
+        "found": 100.0
+      },
+      "over 50 m": {
+        "tanks": 206,
+        "found": 100.0
+      }
+    },
+    "box_position": {
+      "matched_tanks": 436.5,
+      "median_centre_distance_m": 3.43,
+      "median_diameter_error_m": 1.08
+    }
+  }
+}
