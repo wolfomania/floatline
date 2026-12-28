@@ -19,7 +19,7 @@ Held-out: both halves joined, 34 ICEYE training images, 1,082 counted tanks, % f
 | speckle | 3 | 76.4 (74.1-78.7) | 88.8 (88.1-89.4) | 92.6 (91.7-93.3) | 88.7 (87.5-89.4) | 86.2 (82.5-88.9) | 97.5 (97.0-97.8) |
 | scale | 3 | 77.7 (76.5-79.4) | 88.7 (87.9-89.2) | 92.1 (91.8-92.3) | 88.5 (88.0-88.9) | 85.4 (82.8-90.5) | 98.0 (97.8-98.1) |
 | map_only | 1 | 77.0 | 88.6 | 92.2 | 88.7 | 81.7 | 96.2 |
-| empty | 1 | 78.6 | 88.2 | 91.6 | 88.0 | 88.5 | 97.9 |
+| empty | 3 | 79.5 (78.6-80.1) | 89.1 (88.2-89.8) | 92.3 (91.6-93.3) | 89.0 (88.0-89.7) | 88.6 (87.7-89.7) | 97.7 (97.3-97.9) |
 | frozen | 1 | 67.5 | 78.3 | 83.5 | 78.6 | 77.9 | 96.5 |
 | large | 1 | 77.9 | 88.5 | 91.3 | 88.4 | 90.0 | 97.5 |
 
@@ -60,10 +60,13 @@ Difference to the base named in the row, percentage points, with the bootstrap i
 | scale | mean of 3 seeds | base, base_ibm | -0.40 (-1.77 to 4.17) | -0.06 (-2.25 to 1.17) | -0.25 (-1.14 to 0.53) | -0.29 (-1.34 to 0.70) |
 | map_only | 0 | base | -3.51 (-5.94 to 9.35) | -0.92 (-4.34 to 0.92) | -0.37 (-2.28 to 0.63) | -0.90 (-2.97 to 0.56) |
 | empty | 0 | base_ibm | +4.99 (-3.51 to 17.32) | -0.55 (-3.44 to 2.28) | -1.20 (-2.72 to 0.00) | -0.65 (-2.82 to 2.80) |
+| empty | 1 | base_ibm | +3.33 (-1.48 to 12.83) | +0.65 (-2.01 to 4.35) | -0.28 (-1.73 to 1.86) | +0.57 (-1.59 to 4.00) |
+| empty | 2 | base_ibm | +2.68 (-2.28 to 7.15) | +1.94 (-1.46 to 5.64) | +1.29 (-0.95 to 4.22) | +1.76 (-0.94 to 4.98) |
+| empty | mean of 3 seeds | base_ibm | +3.67 (-1.18 to 11.62) | +0.68 (-1.23 to 2.17) | -0.06 (-1.07 to 1.02) | +0.56 (-1.07 to 2.67) |
 | frozen | 0 | base | -13.03 (-17.88 to 1.51) | -11.28 (-14.86 to -5.19) | -9.15 (-13.41 to -3.82) | -10.97 (-14.19 to -4.98) |
 | large | 0 | base_ibm | +4.34 (-3.89 to 18.86) | -0.18 (-3.24 to 3.44) | -1.48 (-2.87 to 0.43) | -0.26 (-2.94 to 3.96) |
 
-Settings per model. flip has no training of its own; the search minutes of base cover both searches. mean_of_three has no training of its own and searches each image with 3 models. mean_of_three_ibm has no training of its own and searches each image with 3 models. Minutes of base_ibm are of 2 of its 6 models. Minutes of speckle are of 1 of its 6 models. Minutes of scale are of 2 of its 6 models.
+Settings per model. flip has no training of its own; the search minutes of base cover both searches. mean_of_three has no training of its own and searches each image with 3 models. mean_of_three_ibm has no training of its own and searches each image with 3 models. Minutes of base_ibm are of 2 of its 6 models. Minutes of speckle are of 1 of its 6 models. Minutes of scale are of 2 of its 6 models. Minutes of empty are of 2 of its 6 models.
 
 | run | search | images | of them ICEYE | tiles | boxes | training minutes | search minutes | GPU | mixed precision | batch size | accumulation steps |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -93,7 +96,7 @@ Validation boxes differ between the training labels: map + missing tanks 901, ma
 | speckle | 8.8 | 6.3 | 2/5, 3/6, 1/4, 2/5, 3/6, 4/7 | 0.41 (0.40-0.41) | 0.39 (0.38-0.41) |
 | scale | 9.1 | 6.8 | 2/5, 3/6, 2/5, 5/8, 2/5, 4/7 | 0.41 (0.39-0.42) | 0.40 (0.37-0.41) |
 | map_only | 9.0 | 6.1 | 5/8, 2/5 | 0.31 (0.30-0.32) | 0.29 (0.27-0.30) |
-| empty | 8.8 | 6.6 | 2/5, 1/4 | 0.40 (0.40-0.40) | 0.39 (0.38-0.39) |
+| empty | 8.8 | 6.6 | 2/5, 1/4, 3/6, 1/4, 2/5, 1/4 | 0.41 (0.40-0.42) | 0.39 (0.38-0.41) |
 | frozen | 10.0 | 7.5 | 9/10, 9/10 | 0.40 (0.40-0.40) | 0.40 (0.39-0.40) |
 | large | 8.8 | 6.7 | 2/5, 1/4 | 0.41 (0.40-0.41) | 0.40 (0.40-0.40) |
 
