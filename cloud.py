@@ -26,6 +26,10 @@ MIN_SEEN = 0.9
 GUIDES = 40
 SURE_WALL = 0.04
 GPUS = 3
+LABELS = "v2"
+TILES = f"tiles_{LABELS}"
+MAP_TILES = f"tiles_map_{LABELS}"
+LABEL_FILES = [f"data/{name}.csv" for name in ("tanks", "unmapped", "places", "label_errors")]
 
 
 def load_frame(scene: str):
@@ -75,19 +79,22 @@ def draw(scene: dict, view: dict) -> bytes:
 @app.function(
     image=light, volumes={ROOT: volume}, cpu=2, memory=8192, timeout=900, max_containers=20
 )
-def place(scene: dict, outlines: str) -> tuple[dict, list[dict]]:
+def place(scene: dict, outlines: str, spot: dict | None = None) -> tuple[dict, list[dict]]:
     import io
 
     import pandas as pd
     import rasterio
 
-    from tanks import dataset
+    from tanks import dataset, rings
 
     with rasterio.open(ROOT / "scenes" / f"{scene['scene']}.tif") as source:
         image = source.read(1)
     tanks = pd.read_csv(io.StringIO(outlines))
     frame = load_frame(scene["scene"])
-    found = dataset.locate(image, frame, tanks[tanks["mapped"]])
+    if spot:
+        found = rings.Placement(*(float(spot[key]) for key in rings.Placement._fields))
+    else:
+        found = dataset.locate(image, frame, tanks[tanks["mapped"]])
     spot = {
         "scene": scene["scene"],
         "port": scene["port"],
@@ -102,7 +109,9 @@ def place(scene: dict, outlines: str) -> tuple[dict, list[dict]]:
 @app.function(
     image=light, volumes={ROOT: volume}, cpu=2, memory=8192, timeout=900, max_containers=20
 )
-def cut_tiles(scene: dict, outlines: str, spot: dict, folder: str) -> dict:
+def cut_tiles(
+    scene: dict, outlines: str, spot: dict, folder: str, errors: set[str], labels: str
+) -> dict:
     import io
 
     import numpy as np
@@ -116,8 +125,9 @@ def cut_tiles(scene: dict, outlines: str, spot: dict, folder: str) -> dict:
     with rasterio.open(ROOT / "scenes" / f"{scene['scene']}.tif") as source:
         image = source.read(1)
     shift = rings.Placement(*(float(spot[key]) for key in rings.Placement._fields))
-    labels = dataset.boxes(frame, tanks[tanks["diameter"] >= dataset.SMALLEST])
-    tiles = dataset.cut(image, dataset.move(labels, shift, frame.pixel), EMPTY_SHARE, seed=0)
+    tanks = tanks[(tanks["diameter"] >= dataset.SMALLEST) & ~tanks["osm_id"].isin(errors)]
+    outlined = dataset.boxes(frame, tanks)
+    tiles = dataset.cut(image, dataset.move(outlined, shift, frame.pixel), EMPTY_SHARE, seed=0)
     target = ROOT / folder / f"{scene['scene']}.npz"
     target.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
@@ -126,6 +136,7 @@ def cut_tiles(scene: dict, outlines: str, spot: dict, folder: str) -> dict:
         corners=np.array([(tile.row, tile.col) for tile in tiles], int).reshape(-1, 2),
         owner=np.repeat(np.arange(len(tiles)), [len(tile.boxes) for tile in tiles]),
         boxes=np.concatenate([tile.boxes for tile in tiles]) if tiles else np.empty((0, 4)),
+        labels=labels,
     )
     volume.commit()
     return {
@@ -136,22 +147,61 @@ def cut_tiles(scene: dict, outlines: str, spot: dict, folder: str) -> dict:
     }
 
 
+def labels_of(folder: Path, scenes: list[str]) -> str:
+    import numpy as np
+
+    found = set()
+    for scene in scenes:
+        with np.load(folder / f"{scene}.npz") as saved:
+            found.add(str(saved["labels"]) if "labels" in saved.files else "unknown")
+    return ",".join(sorted(found))
+
+
+def saved_recipe(name: str) -> dict:
+    note = ROOT / "models" / name / "run.json"
+    return json.loads(note.read_text())["recipe"] if note.exists() else {}
+
+
 @app.function(
     image=heavy, volumes={ROOT: volume}, gpu="A10G", cpu=6, memory=24576, timeout=4 * 3600
 )
 def train(
-    name: str, folder: str, chosen: dict[str, list[str]], epochs: int, seed: int, rate: float
+    name: str,
+    folder: str,
+    chosen: dict[str, list[str]],
+    epochs: int,
+    seed: int,
+    rate: float,
+    recipe: dict,
+    fold: int,
+    held: list[str],
 ) -> dict:
     import shutil
+    from dataclasses import asdict
 
     from tanks import finder
 
-    output = finder.train(ROOT / folder, chosen, Path("/tmp/finder"), epochs, seed, rate)
+    settings = finder.Recipe(**recipe)
+    output = finder.train(
+        ROOT / folder, chosen, Path("/tmp/finder"), epochs, seed, rate, recipe=settings
+    )
     target = ROOT / "models" / name
     target.mkdir(parents=True, exist_ok=True)
     for file in ("checkpoint_best_total.pth", "metrics.csv", "training_config.json"):
         if (output / file).exists():
             shutil.copy(output / file, target / file)
+    note = {
+        "recipe": asdict(settings),
+        "seed": seed,
+        "fold": None if fold < 0 else fold,
+        "held_ports": held,
+        "label_commit": labels_of(ROOT / folder, [s for part in chosen.values() for s in part]),
+        "epochs": epochs,
+        "rate": rate,
+        "folder": folder,
+        "images": chosen,
+    }
+    (target / "run.json").write_text(json.dumps(note, indent=1))
     volume.commit()
     return {"name": name, "files": sorted(path.name for path in output.iterdir())}
 
@@ -165,18 +215,20 @@ def train(
     timeout=3600,
     max_containers=GPUS,
 )
-def find(name: str, scenes: list[str]) -> list[dict]:
+def find(name: str, scenes: list[str], recipe: dict, flip: bool) -> list[dict]:
     import rasterio
 
     from tanks import finder
 
-    model = finder.open_model(ROOT / "models" / name / "checkpoint_best_total.pth")
+    settings = finder.Recipe(**(recipe or saved_recipe(name)))
+    model = finder.open_model(ROOT / "models" / name / "checkpoint_best_total.pth", settings)
+    folder = ROOT / "finds" / (f"{name}_flip" if flip else name)
     rows = []
     for scene in scenes:
-        saved = ROOT / "finds" / name / f"{scene}.json"
+        saved = folder / f"{scene}.json"
         if not saved.exists():
             with rasterio.open(ROOT / "scenes" / f"{scene}.tif") as source:
-                finds = finder.rows(scene, *finder.find(model, source.read(1)))
+                finds = finder.rows(scene, *finder.find(model, source.read(1), flip))
             saved.parent.mkdir(parents=True, exist_ok=True)
             saved.write_text(json.dumps(finds))
             volume.commit()
@@ -315,27 +367,129 @@ def every_outline() -> str:
     return pd.concat(tables, ignore_index=True).to_csv(index=False)
 
 
+def label_errors() -> list[dict]:
+    errors = read("data/label_errors.csv")
+    known = {scene["scene"] for scene in read("data/scenes.csv")}
+    unknown = sorted({error["scene"] for error in errors} - known)
+    if unknown:
+        raise ValueError(f"label errors on unknown images: {', '.join(unknown)}")
+    return errors
+
+
+def frozen_folds():
+    import pandas as pd
+
+    path = Path("data/folds.csv")
+    return pd.read_csv(path) if path.exists() else None
+
+
+def fold_inputs() -> tuple:
+    import pandas as pd
+
+    tables = (pd.read_csv(f"data/{name}.csv") for name in ("visible", "places"))
+    return (read("data/scenes.csv"), *tables)
+
+
+def training_images(satellites: list[str], fold: int) -> tuple[dict[str, list[str]], list[str]]:
+    from tanks import dataset, finder, folds
+
+    if fold < 0:
+        placed = dataset.usable(read("data/scenes.csv"), read("data/places.csv"))
+        return finder.choose(placed, satellites), []
+    return folds.fold(*fold_inputs(), fold, satellites, frozen_folds())
+
+
+def search_images(role: str, only: str, fold: int) -> list[str]:
+    from tanks import dataset, folds
+
+    placed = dataset.usable(read("data/scenes.csv"), read("data/places.csv"))
+    chosen = [s for s in placed if s["role"] == role and re.search(only, s["scene"])]
+    if fold >= 0:
+        if role != "train":
+            raise ValueError(f"a fold holds out train ports, not {role} ports")
+        _, held = folds.fold(*fold_inputs(), fold, frozen=frozen_folds())
+        chosen = [s for s in chosen if s["port"] in held and s["satellite"] == folds.SPLIT]
+    return [scene["scene"] for scene in chosen]
+
+
+def finds_path(name: str, role: str, flip: bool, fold: int) -> str:
+    held = "" if fold < 0 else f"_fold{fold}"
+    mirrored = "_flip" if flip else ""
+    return f"cache/finds_{name}{held}{mirrored}_{role}.csv"
+
+
+def label_commit() -> str:
+    import subprocess
+
+    def git(*words: str) -> str:
+        return subprocess.check_output(["git", *words, "--", *LABEL_FILES], text=True).strip()
+
+    changed = "+changes" if git("status", "--porcelain") else ""
+    return git("log", "-1", "--format=%H") + changed
+
+
 @app.local_entrypoint()
-def align():
+def align(keep: bool = False):
+    from tanks import dataset, rings
+
     outlines = every_outline()
     chosen = [scene for scene in read("data/scenes.csv") if scene["role"] != "measure"]
-    answers = sort_out(
-        list(place.map(chosen, kwargs={"outlines": outlines}, return_exceptions=True))
-    )
+    spots = {}
+    if keep:
+        spots = {spot["scene"]: spot for spot in read("data/places.csv")}
+        chosen = dataset.usable(chosen, list(spots.values()))
+    jobs = [(scene, outlines, spots.get(scene["scene"])) for scene in chosen]
+    answers = sort_out(list(place.starmap(jobs, return_exceptions=True)))
+    if len(answers) != len(chosen):
+        raise SystemExit("nothing written")
     answers.sort(key=lambda answer: answer[0]["scene"])
-    write("data/places.csv", [spot for spot, _ in answers])
-    write("data/visible.csv", [tank for _, seen in answers for tank in seen])
+    kept = [
+        (spot, seen)
+        for spot, seen in answers
+        if dataset.aligned(rings.Placement(*(float(spot[k]) for k in rings.Placement._fields)))
+    ]
+    write("data/places.csv", [spot for spot, _ in kept])
+    seen = [tank for _, tanks in kept for tank in tanks]
+    write("data/visible.csv", dataset.without_errors(seen, label_errors()))
+    for role in sorted({scene["role"] for scene in chosen}):
+        done = sum(spot["role"] == role for spot, _ in kept)
+        print(role, done, "of", sum(s["role"] == role for s in chosen), "images aligned")
+
+
+@app.local_entrypoint()
+def strike():
+    from tanks import dataset
+
+    write("data/visible.csv", dataset.without_errors(read("data/visible.csv"), label_errors()))
+
+
+@app.local_entrypoint()
+def freeze():
+    from tanks import folds
+
+    folds.freeze(*fold_inputs(), Path("data/folds.csv"))
 
 
 @app.local_entrypoint()
 def tile(mapped_only: bool = False):
+    from tanks import dataset
+
     outlines = Path("data/tanks.csv").read_text() if mapped_only else every_outline()
-    folder = "tiles_map" if mapped_only else "tiles"
+    folder = MAP_TILES if mapped_only else TILES
     spots = {spot["scene"]: spot for spot in read("data/places.csv")}
+    errors, commit = label_errors(), label_commit()
+    placed = dataset.usable(read("data/scenes.csv"), list(spots.values()))
     jobs = [
-        (scene, outlines, spots[scene["scene"]], folder)
-        for scene in read("data/scenes.csv")
-        if scene["role"] in ("train", "tune") and scene["scene"] in spots
+        (
+            scene,
+            outlines,
+            spots[scene["scene"]],
+            folder,
+            dataset.rejected(errors, scene["scene"]),
+            commit,
+        )
+        for scene in placed
+        if scene["role"] in ("train", "tune")
     ]
     rows = sort_out(list(cut_tiles.starmap(jobs, return_exceptions=True)))
     if not mapped_only:
@@ -347,32 +501,41 @@ def tile(mapped_only: bool = False):
 def learn(
     name: str,
     satellites: str = "ICEYE,Umbra",
-    folder: str = "tiles",
+    folder: str = TILES,
     epochs: int = 10,
     seed: int = 0,
     rate: float = 1e-4,
+    recipe: str = "",
+    fold: int = -1,
 ):
+    from dataclasses import asdict
+
     from tanks import finder
 
-    chosen = finder.choose(read("data/scenes.csv"), satellites.split(","))
-    print(train.remote(name, folder, chosen, epochs, seed, rate))
+    chosen, held = training_images(satellites.split(","), fold)
+    settings = asdict(finder.read_recipe(recipe))
+    print(train.remote(name, folder, chosen, epochs, seed, rate, settings, fold, held))
 
 
 @app.local_entrypoint()
-def search(name: str, role: str, only: str = ""):
-    chosen = [
-        scene["scene"]
-        for scene in read("data/scenes.csv")
-        if scene["role"] == role and re.search(only, scene["scene"])
-    ]
+def search(
+    name: str, role: str, only: str = "", recipe: str = "", flip: bool = False, fold: int = -1
+):
+    from dataclasses import asdict
+
+    from tanks import finder
+
+    chosen = search_images(role, only, fold)
     if name == "simple":
         answers = list(find_simply.map(chosen, return_exceptions=True))
     else:
-        parts = [chosen[start::GPUS] for start in range(min(GPUS, len(chosen)))]
-        answers = list(find.starmap([(name, part) for part in parts], return_exceptions=True))
+        settings = asdict(finder.read_recipe(recipe)) if recipe else {}
+        jobs = [(name, chosen[s::GPUS], settings, flip) for s in range(min(GPUS, len(chosen)))]
+        answers = list(find.starmap(jobs, return_exceptions=True))
     rows = [row for part in sort_out(answers) for row in part]
-    write(f"cache/finds_{name}_{role}.csv", rows)
-    print(len(rows), "boxes")
+    path = finds_path(name, role, flip, fold)
+    write(path, rows)
+    print(len(rows), "boxes in", path)
 
 
 @app.local_entrypoint()

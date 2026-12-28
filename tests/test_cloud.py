@@ -1,0 +1,170 @@
+import json
+import types
+
+import numpy as np
+import pytest
+
+import cloud
+from tanks import finder
+
+SCENES = """scene,port,satellite,role
+a1,A,ICEYE,train
+a2,A,Umbra,train
+b1,B,ICEYE,train
+c1,C,ICEYE,train
+t1,T,ICEYE,tune
+x1,X,ICEYE,test
+x2,X,ICEYE,test
+"""
+PLACES = """scene,port,role,area_km2,up,side,strength
+a1,A,train,25,0,0,0.9
+a2,A,train,25,0,0,0.9
+b1,B,train,25,0,0,0.9
+t1,T,tune,25,0,0,0.9
+x1,X,test,25,0,0,0.9
+"""
+VISIBLE = """scene,osm_id,row,col,radius,counts
+a1,w1,1,1,20,True
+b1,w2,1,1,20,True
+"""
+
+
+@pytest.fixture
+def data(tmp_path, monkeypatch):
+    folder = tmp_path / "data"
+    folder.mkdir()
+    for name, text in (("scenes", SCENES), ("places", PLACES), ("visible", VISIBLE)):
+        (folder / f"{name}.csv").write_text(text)
+    monkeypatch.chdir(tmp_path)
+    return folder
+
+
+def test_training_leaves_out_images_that_are_not_aligned(data):
+    chosen, held = cloud.training_images(["ICEYE"], -1)
+    assert chosen == {"train": ["a1", "b1"], "valid": ["t1"]}
+    assert held == []
+
+
+def test_training_on_a_fold_holds_ports_out(data):
+    (data / "folds.csv").write_text("port,fold,tanks\nA,0,1\nB,1,1\n")
+    chosen, held = cloud.training_images(["ICEYE", "Umbra"], 0)
+    assert held == ["A"]
+    assert chosen["train"] == ["b1"]
+
+
+def test_searching_leaves_out_images_that_are_not_aligned(data):
+    assert cloud.search_images("test", "", -1) == ["x1"]
+
+
+def test_searching_a_fold_takes_the_held_out_ports(data):
+    (data / "folds.csv").write_text("port,fold,tanks\nA,0,1\nB,1,1\n")
+    assert cloud.search_images("train", "", 0) == ["a1"]
+    with pytest.raises(ValueError, match="train"):
+        cloud.search_images("tune", "", 0)
+
+
+def test_finds_of_different_searches_do_not_share_a_file():
+    assert cloud.finds_path("m", "tune", False, -1) == "cache/finds_m_tune.csv"
+    assert cloud.finds_path("m", "train", True, 1) == "cache/finds_m_fold1_flip_train.csv"
+
+
+def test_errors_are_struck_from_the_visible_tanks(data):
+    (data / "label_errors.csv").write_text("scene,osm_id\na1,w1\n")
+    cloud.strike.info.raw_f()
+    assert (data / "visible.csv").read_text().splitlines()[1:] == ["b1,w2,1,1,20,True"]
+
+
+def test_an_error_row_for_an_unknown_image_is_refused(data):
+    (data / "label_errors.csv").write_text("scene,osm_id\nzz,w1\n")
+    with pytest.raises(ValueError, match="zz"):
+        cloud.label_errors()
+
+
+def test_the_weights_are_saved_with_what_made_them(tmp_path, monkeypatch):
+    np.savez(tmp_path / "tiles_v2.npz", labels="abc")
+    (tmp_path / "tiles_v2").mkdir()
+    for scene in ("a1", "t1"):
+        np.savez(tmp_path / "tiles_v2" / f"{scene}.npz", labels="abc")
+    seen = {}
+
+    def fake(source, chosen, folder, epochs, seed, rate, recipe):
+        seen["recipe"] = recipe
+        output = tmp_path / "output"
+        output.mkdir()
+        (output / "checkpoint_best_total.pth").write_text("w")
+        return output
+
+    monkeypatch.setattr(finder, "train", fake)
+    monkeypatch.setattr(cloud, "ROOT", tmp_path)
+    monkeypatch.setattr(cloud, "volume", types.SimpleNamespace(commit=lambda: None))
+    chosen = {"train": ["a1"], "valid": ["t1"]}
+    cloud.train.local("m", "tiles_v2", chosen, 2, 7, 1e-4, {"size": "large"}, 1, ["B"])
+    saved = json.loads((tmp_path / "models" / "m" / "run.json").read_text())
+    assert seen["recipe"] == finder.Recipe(size="large")
+    assert (saved["seed"], saved["fold"], saved["held_ports"]) == (7, 1, ["B"])
+    assert saved["label_commit"] == "abc"
+    assert saved["recipe"]["size"] == "large"
+    assert saved["recipe"]["augmentation"].keys() == finder.AUGMENTATION.keys()
+    assert cloud.saved_recipe("m") == saved["recipe"]
+    assert cloud.saved_recipe("other") == {}
+
+
+class Remote:
+    def __init__(self, answer):
+        self.answer = answer
+        self.jobs = []
+
+    def starmap(self, jobs, return_exceptions):
+        self.jobs = list(jobs)
+        return [self.answer(*job) for job in self.jobs]
+
+
+def located(scene, outlines, spot):
+    strength = 0.2 if scene["scene"] == "b1" else 0.9
+    place = {"scene": scene["scene"], "port": scene["port"], "role": scene["role"]}
+    place |= {"area_km2": 25, "up": 0, "side": 0, "strength": strength}
+    seen = [{"scene": scene["scene"], "osm_id": osm, "counts": True} for osm in ("w1", "w2")]
+    return place, seen
+
+
+def test_aligning_keeps_only_aligned_images_and_drops_label_errors(data, monkeypatch):
+    (data / "label_errors.csv").write_text("scene,osm_id\na1,w1\n")
+    monkeypatch.setattr(cloud, "every_outline", lambda: "")
+    monkeypatch.setattr(cloud, "place", Remote(located))
+    cloud.align.info.raw_f()
+    scenes = [row["scene"] for row in cloud.read("data/places.csv")]
+    assert scenes == ["a1", "a2", "c1", "t1", "x1", "x2"]
+    seen = [(row["scene"], row["osm_id"]) for row in cloud.read("data/visible.csv")]
+    assert ("a1", "w1") not in seen and ("a1", "w2") in seen
+    assert not any(scene == "b1" for scene, _ in seen)
+
+
+def test_looking_again_keeps_the_shifts(data, monkeypatch):
+    (data / "label_errors.csv").write_text("scene,osm_id\n")
+    remote = Remote(located)
+    monkeypatch.setattr(cloud, "every_outline", lambda: "")
+    monkeypatch.setattr(cloud, "place", remote)
+    cloud.align.info.raw_f(keep=True)
+    assert [scene["scene"] for scene, _, _ in remote.jobs] == ["a1", "a2", "b1", "t1", "x1"]
+    assert all(spot["strength"] == "0.9" for _, _, spot in remote.jobs)
+
+
+def test_a_failed_image_leaves_the_tables_alone(data, monkeypatch):
+    monkeypatch.setattr(cloud, "every_outline", lambda: "")
+    monkeypatch.setattr(cloud, "place", Remote(lambda *job: RuntimeError("lost")))
+    with pytest.raises(SystemExit):
+        cloud.align.info.raw_f()
+    assert (data / "places.csv").read_text() == PLACES
+
+
+def test_tiles_are_cut_without_label_errors_and_unaligned_images(data, monkeypatch):
+    (data / "label_errors.csv").write_text("scene,osm_id\na1,w1\n")
+    (data / "tanks.csv").write_text("osm_id\nw1\n")
+    remote = Remote(lambda scene, *rest: {"scene": scene["scene"], "tiles": 1})
+    monkeypatch.setattr(cloud, "cut_tiles", remote)
+    monkeypatch.setattr(cloud, "label_commit", lambda: "abc")
+    cloud.tile.info.raw_f(mapped_only=True)
+    cut = {job[0]["scene"]: job[3:] for job in remote.jobs}
+    assert sorted(cut) == ["a1", "a2", "b1", "t1"]
+    assert cut["a1"] == ("tiles_map_v2", {"w1"}, "abc")
+    assert cut["b1"] == ("tiles_map_v2", set(), "abc")

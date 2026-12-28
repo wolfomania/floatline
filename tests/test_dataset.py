@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from tanks import dataset, rings
+from tanks import dataset, rings, score
 from tanks.frame import Frame
 
 VIEW = Frame(lon=4.15, lat=51.95, bearing=20, layover=1.4, size=1200, pixel=0.5)
@@ -193,3 +193,34 @@ def test_finds_are_read_with_their_base_circle(tmp_path):
     path.write_text("scene,left,top,right,bottom,score\na,10,0,30,50,0.9\n")
     find = dataset.read_finds(path).iloc[0]
     assert (find["row"], find["col"], find["radius"]) == (40, 20, 10)
+
+
+def test_only_images_with_a_place_are_usable():
+    scenes = [{"scene": "a"}, {"scene": "b"}]
+    assert dataset.usable(scenes, [{"scene": "b"}]) == [{"scene": "b"}]
+
+
+def test_label_errors_belong_to_one_image():
+    errors = [{"scene": "a", "osm_id": "w1"}, {"scene": "b", "osm_id": "w2"}]
+    assert dataset.rejected(errors, "a") == {"w1"}
+    rows = [{"scene": "a", "osm_id": "w1"}, {"scene": "b", "osm_id": "w1"}]
+    assert dataset.without_errors(rows, errors) == rows[1:]
+
+
+def test_a_box_on_a_label_error_is_wrong():
+    rows = [
+        {"scene": "a", "osm_id": "w1", "row": 100, "col": 100, "radius": 20, "counts": True},
+        {"scene": "a", "osm_id": "w2", "row": 300, "col": 300, "radius": 20, "counts": True},
+    ]
+    kept = pd.DataFrame(dataset.without_errors(rows, [{"scene": "a", "osm_id": "w1"}]))
+    finds = pd.DataFrame({"row": [100, 300], "col": [100, 300], "score": [0.9, 0.8]})
+    hits, wrong = score.match(kept, finds)
+    assert hits.tolist() == [0.8]
+    assert wrong.tolist() == [0.9]
+
+
+def test_every_label_error_is_out_of_the_visible_tanks():
+    errors = pd.read_csv("data/label_errors.csv")
+    seen = pd.read_csv("data/visible.csv")
+    assert len(errors) >= 9
+    assert errors.merge(seen, on=["scene", "osm_id"]).empty

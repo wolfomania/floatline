@@ -1,25 +1,25 @@
 """Split the ICEYE training ports into two halves that take turns being held out."""
 
 from itertools import product
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from tanks import finder
+from tanks import dataset, finder
 
 SPLIT = "ICEYE"
 BALANCED = ["tanks", "ports", "area_km2"]
+FROZEN = ["port", "fold", "tanks"]
 
 
 def ports(scenes: list[dict], visible: pd.DataFrame, places: pd.DataFrame) -> pd.DataFrame:
+    placed = dataset.usable(scenes, places.to_dict("records"))
     chosen = pd.DataFrame(
-        [s for s in scenes if s["role"] == "train" and s["satellite"] == SPLIT],
+        [s for s in placed if s["role"] == "train" and s["satellite"] == SPLIT],
         columns=["scene", "port"],
     )
     area = places.set_index("scene")["area_km2"]
-    missing = sorted(set(chosen["scene"]) - set(area.index))
-    if missing:
-        raise ValueError(f"no area for {', '.join(missing)}")
     counted = visible[visible["counts"].astype(bool)]["scene"].value_counts()
     chosen = chosen.assign(
         tanks=chosen["scene"].map(counted).fillna(0).astype(int),
@@ -62,16 +62,27 @@ def table(scenes: list[dict], visible: pd.DataFrame, places: pd.DataFrame) -> pd
     return found.assign(fold=fold)
 
 
+def freeze(scenes: list[dict], visible: pd.DataFrame, places: pd.DataFrame, path: Path) -> None:
+    table(scenes, visible, places)[FROZEN].to_csv(path, index=False)
+
+
 def fold(
     scenes: list[dict],
     visible: pd.DataFrame,
     places: pd.DataFrame,
     index: int,
     satellites: list[str] | tuple[str, ...] = ("ICEYE", "Umbra"),
+    frozen: pd.DataFrame | None = None,
 ) -> tuple[dict[str, list[str]], list[str]]:
     if index not in (0, 1):
         raise ValueError(f"fold must be 0 or 1, not {index}")
     halves = table(scenes, visible, places)
+    if frozen is not None:
+        missing = sorted(set(halves["port"]) - set(frozen["port"]))
+        if missing:
+            raise ValueError(f"no fold for {', '.join(missing)}")
+        halves = frozen
     held = halves.loc[halves["fold"] == index, "port"].tolist()
-    kept = [s for s in scenes if not (s["role"] == "train" and s["port"] in held)]
+    placed = dataset.usable(scenes, places.to_dict("records"))
+    kept = [s for s in placed if not (s["role"] == "train" and s["port"] in held)]
     return finder.choose(kept, list(satellites)), held

@@ -92,6 +92,19 @@ def aligned(shift: rings.Placement) -> bool:
     return shift.strength >= SURE
 
 
+def usable(scenes: list[dict], places: list[dict]) -> list[dict]:
+    placed = {place["scene"] for place in places}
+    return [scene for scene in scenes if scene["scene"] in placed]
+
+
+def rejected(errors: list[dict], scene: str) -> set[str]:
+    return {error["osm_id"] for error in errors if error["scene"] == scene}
+
+
+def without_errors(rows: list[dict], errors: list[dict]) -> list[dict]:
+    return [row for row in rows if row["osm_id"] not in rejected(errors, row["scene"])]
+
+
 def visible(
     image: np.ndarray, frame: Frame, tanks: pd.DataFrame, shift: rings.Placement
 ) -> pd.DataFrame:
