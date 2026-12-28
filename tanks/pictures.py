@@ -44,6 +44,7 @@ RESERVED = {
     "iceye_stage": "#c400c4",
     "relabel": "#00a6c8",
     "mean_of_three_relabel": "#006d77",
+    "more_ports": "#3d2b8e",
 }
 OUTCOMES = ("seed", "epochs_run", "best_epoch")
 REFERENCE = "base"

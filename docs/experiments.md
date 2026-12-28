@@ -3,7 +3,7 @@
 Detector runs, scored on training ports left out of training and, for the runs trained on all training ports, on Tianjin and Rotterdam. A row is one recipe: the mean over its seeds, with the range in brackets. Single runs are in ../experiments/*.json and are the thin lines and dots in the charts.
 
 ## Held-out training ports
-Held-out numbers are scored with labels version 3 (commit f6cf8a4). Version 3 adds 740 tanks on the ICEYE training images to version 2 and strikes one outline; none of the added tanks is counted, so a box on one of them counts neither as found nor as wrong. They come from boxes of mean_of_three and mean_of_three_ibm that a vision-language model accepts in two separate runs, so a find of another model on a tank that nobody listed still counts as wrong. The models were trained with version 2, except relabel and mean_of_three_relabel, trained with version 3.
+Held-out numbers are scored with labels version 3 (commit f6cf8a4). Version 3 adds 740 tanks on the ICEYE training images to version 2 and strikes one outline; none of the added tanks is counted, so a box on one of them counts neither as found nor as wrong. They come from boxes of mean_of_three and mean_of_three_ibm that a vision-language model accepts in two separate runs, so a find of another model on a tank that nobody listed still counts as wrong. The models were trained with version 2, except relabel, mean_of_three_relabel and more_ports, trained with version 3.
 
 ![held out](images/experiments/held_out.png)
 Share of held-out tanks found against allowed wrong boxes, log scale. Each panel: one recipe in colour against the base in its title; thick line the mean over seeds, thin lines the seeds.
@@ -28,6 +28,7 @@ Held-out: both halves joined, 34 ICEYE training images, 1,082 counted tanks, % f
 | iceye_stage | 3 | 85.1 (84.1-85.8) | 90.0 (89.0-90.7) | 92.6 (92.2-92.9) | 90.2 (89.6-90.9) | 84.1 (76.5-89.0) | 97.4 (97.2-97.5) |
 | relabel | 3 | 87.8 (87.3-88.5) | 91.5 (90.9-91.8) | 93.2 (93.0-93.4) | 91.5 (91.2-91.7) | 92.8 (91.8-93.9) | 97.6 (97.4-97.7) |
 | mean_of_three_relabel | 3 combined | 89.6 | 92.3 | 93.8 | 92.5 | 94.3 | 98.0 |
+| more_ports | 3 | 84.1 (82.3-85.9) | 90.1 (89.6-90.9) | 92.7 (92.3-93.0) | 90.3 (89.7-91.1) | 91.6 (90.3-94.1) | 96.7 (96.2-97.0) |
 
 | run | what it is |
 | --- | --- |
@@ -47,6 +48,7 @@ Held-out: both halves joined, 34 ICEYE training images, 1,082 counted tanks, % f
 | iceye_stage | base_ibm of the same seed and half, trained further on ICEYE tiles only at learning rate 1e-5 |
 | relabel | base_ibm trained with labels version 3 |
 | mean_of_three_relabel | finds of the three relabel seeds averaged, three models search each image |
+| more_ports | relabel with eight more Umbra ports, and the Umbra tiles drawn evenly over all Umbra ports: about 23,000 boxes an epoch instead of about 44,000 |
 
 Each seed trains two models, one per half of the training ports (data/folds.csv), and each model is scored on the ports it did not see. Finds are kept from score 0.05; models are trained on NVIDIA T4 (Kaggle) unless the table of settings says otherwise. The ring search has no training and one run.
 
@@ -88,6 +90,10 @@ Difference to the base named in the row, percentage points, with the bootstrap i
 | relabel | 2 | base_ibm | +2.13 (-0.94 to 5.01) | +1.57 (-1.64 to 4.24) | +0.55 (-1.67 to 2.29) | +1.10 (-1.37 to 3.58) |
 | relabel | mean of 3 seeds | base_ibm | +1.82 (-0.27 to 3.43) | +0.92 (-0.62 to 1.83) | +0.28 (-0.60 to 0.96) | +0.71 (-0.47 to 1.57) |
 | mean_of_three_relabel | average of 0, 1, 2 | relabel | +1.73 (0.26 to 2.58) | +0.86 (0.04 to 2.04) | +0.65 (-0.25 to 1.95) | +0.98 (0.08 to 1.86) |
+| more_ports | 0 | relabel | -6.19 (-8.99 to -2.83) | -2.03 (-3.40 to -0.21) | -0.65 (-2.48 to 0.54) | -1.85 (-3.52 to -0.61) |
+| more_ports | 1 | relabel | -3.42 (-5.69 to -0.96) | -1.94 (-2.95 to -0.13) | -0.65 (-1.71 to 0.48) | -1.58 (-2.62 to -0.39) |
+| more_ports | 2 | relabel | -1.48 (-4.16 to 1.05) | -0.09 (-1.68 to 1.79) | -0.09 (-1.48 to 1.95) | -0.11 (-1.40 to 1.47) |
+| more_ports | mean of 3 seeds | relabel | -3.70 (-5.35 to -1.69) | -1.36 (-2.11 to -0.14) | -0.46 (-1.46 to 0.38) | -1.18 (-2.13 to -0.37) |
 
 Settings per model. flip has no training of its own; the search minutes of base cover both searches. mean_of_three has no training of its own and searches each image with 3 models. mean_of_three_ibm has no training of its own and searches each image with 3 models. mean_of_three_relabel has no training of its own and searches each image with 3 models. Minutes of base_ibm are of 2 of its 6 models. Minutes of speckle are of 1 of its 6 models. Minutes of scale are of 2 of its 6 models. Minutes of empty are of 2 of its 6 models.
 
@@ -110,6 +116,7 @@ Settings per model. flip has no training of its own; the search minutes of base 
 | iceye_stage | plain | 17 | 17 | 1096, 1381 | 2948, 3274 | - | - | NVIDIA L4 (IBM) | bf16 | 16 | 1 |
 | relabel | plain | 46 | 17 | 7787, 8072 | 43702, 43877 | - | - | NVIDIA L4 (IBM) | bf16 | 16 | 1 |
 | mean_of_three_relabel | plain, three models | 46 | 17 | 7787, 8072 | 43702, 43877 | - | - | NVIDIA L4 (IBM) | bf16 | 16 | 1 |
+| more_ports | plain | 53, 54 | 17 | 7787, 8072 (ICEYE 1096, 1381; Umbra 6691) | 23871, 22881, 24051, 23586, 23483, 23539 | - | - | NVIDIA L4 (IBM) | bf16 | 16 | 1 |
 
 ![training held out](images/experiments/training_held_out.png)
 Loss and validation mAP50-95 per epoch of each model; the dot is the best epoch.
@@ -129,6 +136,7 @@ Validation boxes differ between the training labels: map + missing tanks (versio
 | balanced | 9.0 | 6.8 | 1/4, 2/5, 1/4, 1/4, 1/4, 1/4 | 0.41 (0.41-0.42) | 0.39 (0.37-0.41) |
 | iceye_stage | 7.3 | 6.8 | 1/4, 2/5, 2/5, 2/4, 1/4, 3/6 | 0.42 (0.41-0.43) | 0.41 (0.40-0.42) |
 | relabel | 8.8 | 6.2 | 2/5, 2/4, 1/4, 6/9, 3/6, 5/8 | 0.41 (0.40-0.41) | 0.40 (0.39-0.41) |
+| more_ports | 8.5 | 5.8 | 3/4, 3/6, 1/4, 4/7, 1/4, 5/8 | 0.41 (0.40-0.42) | 0.40 (0.39-0.41) |
 
 ## Runs trained on all training ports
 Runs were trained with labels version 1 and are scored with labels version 2 (commit acef542, 28 December 2026). The numbers of these runs cannot be compared with the held-out ones.
