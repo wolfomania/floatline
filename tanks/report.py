@@ -22,6 +22,7 @@ from tanks.scoring import (
     CURVE_BUDGETS,
     FIXED_SCORE,
     LABEL_COMMIT,
+    LABEL_VERSION,
     MIN_SCORE,
     PORTS,
     SIZE_BUDGET,
@@ -41,9 +42,17 @@ PAGE = DOCS / "experiments.md"
 EXAMPLES = RECORDS / "examples.csv"
 ROOF = RECORDS / "roof_type" / "results.json"
 ROOF_RATE = "3%"
-LABEL_VERSION = 2
 OLD_COMMIT = "d4f0ff5"
 OLD_VERSION = 1
+LABEL_NOTES = {
+    3: (
+        "Version 3 adds 740 tanks on the ICEYE training images to version 2 and strikes one "
+        "outline; none of the added tanks is counted, so a box on one of them counts neither as "
+        "found nor as wrong. They come from boxes of mean_of_three and mean_of_three_ibm that "
+        "two readers accept, so a find of another model on a tank that nobody listed still "
+        "counts as wrong. The models were trained with version 2."
+    ),
+}
 WINDOW_M = 1000
 STEP_M = 100
 CROP_PIXELS = 800
@@ -155,11 +164,14 @@ def save(record: dict | None) -> str:
 
 def score_records(scenes: Path):
     places, visible = labelled(LABEL_COMMIT)
+    labels = held.labels_of(read_records())
+    halved = labelled(labels[1])
     old = labelled(OLD_COMMIT)
     example = None
     for record in read_records():
         if record.get("halves"):
-            print(record["run"], save(held.score_record(record, read_records(), places, visible)))
+            scored_halves = held.score_record(record, read_records(), *halved, labels)
+            print(record["run"], save(scored_halves))
             continue
         name = record.get("volume_name", "simple" if not record["satellites"] else record["run"])
         paths = {port: ROOT / "cache" / f"finds_{name}_{role}.csv" for port, role in PORTS.items()}
@@ -561,7 +573,11 @@ def roof_section(roof: dict | None) -> list[str]:
 def held_section(records: list[dict]) -> list[str]:
     if not records:
         return []
-    parts = ["## Held-out training ports", *held.results(records), *held.settings(records)]
+    version, commit = held.labels_of(records)
+    stated = f"Held-out numbers are scored with labels version {version} (commit {commit})."
+    stated = " ".join([stated, LABEL_NOTES.get(version, "")]).strip()
+    parts = ["## Held-out training ports", stated, *held.results(records)]
+    parts += held.settings(records)
     models = held.models(records)
     if models:
         note = "Loss and validation mAP50-95 per epoch of each model; the dot is the best epoch."

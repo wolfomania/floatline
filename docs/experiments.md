@@ -3,6 +3,8 @@
 Detector runs, scored on training ports left out of training and, for the runs trained on all training ports, on Tianjin and Rotterdam. A row is one recipe: the mean over its seeds, with the range in brackets. Single runs are in ../experiments/*.json and are the thin lines and dots in the charts.
 
 ## Held-out training ports
+Held-out numbers are scored with labels version 2 (commit acef542).
+
 ![held out](held_out.png)
 Share of held-out tanks found against allowed wrong boxes, log scale. Each panel: one recipe in colour against the base in its title; thick line the mean over seeds, thin lines the seeds.
 

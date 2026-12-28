@@ -12,6 +12,8 @@ from tanks.scoring import (
     BOXES,
     BUDGETS,
     CURVE_BUDGETS,
+    LABEL_COMMIT,
+    LABEL_VERSION,
     PORTS,
     ROOT,
     development_scores,
@@ -26,7 +28,9 @@ NAMES = {"tianjin": "Tianjin", "rotterdam": "Europoort"}
 def path(record: dict, fold: int, role: str):
     """A run without training has one set of finds on the development images."""
     half = f"_fold{fold}" if record.get("satellites", True) or role == "train" else ""
-    return ROOT / "cache" / f"finds_{record['volume_name']}{half}_{role}.csv"
+    found = ROOT / "cache" / f"finds_{record['volume_name']}{half}_{role}.csv"
+    packed = found.with_name(f"{found.name}.gz")
+    return packed if packed.exists() and not found.exists() else found
 
 
 def complete(record: dict) -> bool:
@@ -142,12 +146,28 @@ def seed_group(record: dict, records: list[dict]) -> list[dict]:
     return [other for other in records if other.get("group") == record["group"]]
 
 
-def score_record(record: dict, records: list[dict], places, visible) -> dict | None:
+def labels_of(records: list[dict]) -> tuple[int, str]:
+    """The label version and commit of the held-out numbers, one for all records."""
+    current = (LABEL_VERSION, LABEL_COMMIT)
+    scored = [record["held_out"] for record in records if record.get("held_out")]
+    stated = {(s["label_version"], s["label_commit"]) for s in scored if "label_commit" in s}
+    if any("label_commit" not in s for s in scored):
+        stated.add(current)
+    if len(stated) > 1:
+        raise ValueError(f"held-out records use two label versions: {sorted(stated)}")
+    return stated.pop() if stated else current
+
+
+def score_record(
+    record: dict, records: list[dict], places, visible, labels=(LABEL_VERSION, LABEL_COMMIT)
+) -> dict | None:
+    """Score on places and visible, which the caller reads at the commit named in labels."""
     if not complete(record):
         return None
     pool = places[(places["role"] == "train") & places["scene"].str.startswith("ICEYE")]
     found = joined(record, pool, visible)
-    record["held_out"] = held_scores(pool, visible, found)
+    record["held_out"] = dict(zip(("label_version", "label_commit"), labels, strict=True))
+    record["held_out"] |= held_scores(pool, visible, found)
     record["held_out"] |= compared(record, records, pool, visible, found)
     record["held_out"] |= seed_mean(seed_group(record, records), records, pool, visible)
     halves = [
@@ -159,7 +179,7 @@ def score_record(record: dict, records: list[dict], places, visible) -> dict | N
         )
         for fold in record["halves"]
     ]
-    record["scores"] = average(halves)
+    record["scores"] = average(halves) | {"label_commit": labels[1]}
     return record
 
 

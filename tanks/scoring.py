@@ -11,6 +11,7 @@ from tanks.render import PIXEL
 
 ROOT = Path(__file__).resolve().parents[1]
 LABEL_COMMIT = "acef542"
+LABEL_VERSION = 2
 BUDGETS = compare.BUDGETS
 SIZE_BUDGET = 100
 FIXED_SCORE = 0.5
