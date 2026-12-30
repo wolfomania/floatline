@@ -99,7 +99,7 @@ ResNet-18, SAR-JEPA and LeJEPA saw crops with the grey values mapped to one dist
 | Tank size alone | planned | 0 | 0 |
 | **Released model, one ResNet-18** | score 0 | 84 (68%) | 6 (3%) |
 
-**What failed.** The planned cut-off did not carry over to new ports: 22% of the closed roofs were called open against a limit of 6%, so the rule was not met. The order of the scores did carry over, with an AUC of 0.96 against 0.65 for the ring rule and 0.76 for the tank size. The released model uses score 0. It was scored on the same labels after the test, so its row is a second use of them.
+**What failed.** The planned cut-off did not carry over to new ports: 22% of the closed roofs were called open against a limit of 6%, so the rule was not met. The ranking of the tanks still worked: the AUC is 0.96, against 0.65 for the ring rule and 0.76 for the tank size. The released model uses score 0. It was scored on the same labels after the test, so its row is a second use of them.
 
 **Limits.** There is one image per port, and Los Angeles holds 95 of the 124 open tanks. While the test was prepared, the labels of Barcelona, Lisbon and a part of Durban were seen. The recipe had been written down before and was not changed.
 
@@ -115,7 +115,7 @@ The true level is the height at which overlapping photos of the roof agree best.
 
 **Rule fixed before the test.** The new reader replaces the earlier one if the share of levels within 1 m rises by at least 5 points or the median absolute error falls by at least 20%, and if at least as many tanks get a level. The test was run once.
 
-**Result.** The rule is met. The 95% intervals come from drawing the tanks again.
+**Result.** The rule is met. A level is given when the ring of the roof leads every other ring by a fixed amount, 0.20 in the new reader and 0.30 in the earlier one. With 0.30 for both, each reader gives 53 levels, and 64% of the new ones are within 1 m. The 95% intervals come from drawing the tanks again.
 
 | | Botlek, earlier reader | Botlek, new reader | Europoort, earlier reader | Europoort, new reader |
 | --- | --- | --- | --- | --- |
@@ -138,7 +138,7 @@ The share within 1 m rises by 10 points on the test, with an interval of -1 to +
 - 20 of the 24 errors over 1 m are too low.
 - Of the levels under 10 m, 28 of 36 are within 1 m, and of the higher ones 9 of 25. This split was made after the test.
 - Of 15 tanks filled to within 2.5 m of the rim, 6 got a level, all too low by 1.4 to 17.5 m.
-- The levels read add up to a mean fill of 41%, and the photos give 51% for all 82 tanks. A port total from readable tanks is therefore too low.
+- The 61 tanks read are 41% full on average by radar and 45% by photo; all 82 are 51% full by photo. The 61 tanks hold 1.88 million m³ by radar and 2.03 by photo, and all 82 hold 3.15, so a port total from the tanks read is too low.
 - Oil pumped in the 2.4 days and reading errors cannot be separated. At least one large error is most likely a false ring: tank `w54173574` stands at 24.4 m in the photos of both dates, and the reader gives 12.9 m.
 
 **A change before the test.** Twelve rim heights of the laser survey in Europoort were 3 to 19 m too low, because the survey had been read beside the wall. They were replaced with rim heights from the photos of April and May 2025 before the new reader was run there. Eight of these tanks are in the test. Without them the share within 1 m rises from 48% to 59%, and the median absolute error falls from 1.27 m to 0.43 m.
@@ -157,7 +157,8 @@ The share within 1 m rises by 10 points on the test, with an interval of -1 to +
 
 - **Map positions.** With centres and radii from the map, the new reader gives 44 levels in the test, with a median absolute error of 0.95 m and 52% within 1 m. This is no better than the earlier reader.
 - **Wall shadow.** The shadow of the wall on the roof was tried as a second sign of the level. It is free of other echoes only for roofs below 3.5 to 7.2 m in the test image, and in 8 of the 12 test errors over 3 m both the reading and the photo level lie above that. In Botlek the height preferred by the shadow was within 2 m of the photo in 44% of the readings, and in 49% when the photos of other tanks were used. The attempt was stopped by the rule written for it, and the test was not scored with it.
-- **Los Angeles.** The ICEYE image was taken in the mode SLEA. Its rings are about 17 dB weaker than in the other four ICEYE images measured. Depending on the shift chosen for the image, the reader gives 6 to 30 levels for the 95 open tanks. Seven Umbra images show clear rings on tanks of the same port, and the ICEYE image of Europoort reduced to the same resolution and number of looks still gives 49 of 82 levels. The likely cause is the short time for which this mode sees each point. `tanks/level.py` gives no level for images in this mode.
-- **Other ports.** In Durban the reader gives 20 of 27 levels with map positions and with wall heights fitted in the radar image. No true levels exist there, so these levels are not checked.
+- **Los Angeles.** The ICEYE image was taken in the mode SLEA (Spot Extended Area, 1 m). Its rings are about 17 dB weaker than in four other ICEYE images. Up to 13 dB of this can come from the coarser pixels (estimate). The pixel values also carry a constant offset: the darkest pixel in the middle of the image has 84% of the median value, against 8% in Europoort. The finder removes this offset and the level reader does not. Without it, 38 instead of 16 of the 95 open tanks get a level, and none of these levels is checked. The small aperture angle (1.8° against 11 to 17°) is a likely further cause. The numbers also depend on the shift chosen for the image, which gives between 6 and 30 levels. Seven Umbra images show clear rings on tanks of the same port, and the ICEYE image of Europoort reduced to the same resolution and number of looks still gives 49 of 82 levels. `tanks/level.py` gives no level for images in this mode.
+- **Other ports.** With map positions and with wall heights fitted in the radar image, the reader gives a level for 20 of 27 open tanks in Durban (Dwell Fine, 0.68 x 0.50 m) and for 8 of 40 in Mailiao (Spot Precise, 0.31 x 0.25 m). Fine resolution is therefore not sufficient. No true levels exist in these ports, so the levels are not checked.
+- **Closed roofs.** In Durban the reader also gives a level for 18 of the 73 closed tanks when it is not told that they are closed. A level is only as good as the roof type in the list.
 
-**From this repository.** `python -m study.level_check` prints the test, the simple answers and the errors from `results/level_check.csv`. The mean fill, the result without the replaced rim heights and the split at 10 m follow from the same table and `data/tank_list_rotterdam.csv`. The levels themselves can be read again from the public images with `python -m study.from_list`, except those in Botlek. The error of the photo levels, the variants and the numbers under "What failed" cannot be computed again.
+**From this repository.** `python -m study.level_check` prints the test, the simple answers and the errors from `results/level_check.csv`. The mean fill, the oil volumes, the result with the cut-off 0.30, the result without the replaced rim heights and the split at 10 m follow from the same table and `data/tank_list_rotterdam.csv`. The levels themselves can be read again from the public images with `python -m study.from_list`, except those in Botlek. The error of the photo levels, the variants and the numbers under "What failed" cannot be computed again.

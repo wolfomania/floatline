@@ -42,7 +42,9 @@ RECORDS = EXPERIMENTS / "runs"
 DOCS = ROOT / "docs"
 PAGE = DOCS / "experiments_v1.md"
 VERSION_NOTE = (
-    "These are the runs of version 1.0. The present tests are in [experiments.md](experiments.md)."
+    "These are the runs of version 1.0. The present tests are in [experiments.md](experiments.md). "
+    "Their roof table was scored with laser labels, and aerial photos later showed that 10 of the "
+    "61 floating roofs in Botlek are closed."
 )
 PICTURES = DOCS / IMAGES
 EXAMPLES = EXPERIMENTS / "examples.csv"

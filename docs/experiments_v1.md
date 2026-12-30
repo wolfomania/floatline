@@ -1,6 +1,6 @@
 # Experiments
 
-These are the runs of version 1.0. The present tests are in [experiments.md](experiments.md).
+These are the runs of version 1.0. The present tests are in [experiments.md](experiments.md). Their roof table was scored with laser labels, and aerial photos later showed that 10 of the 61 floating roofs in Botlek are closed.
 
 Detector runs, scored on training ports left out of training and, for the runs trained on all training ports, on Tianjin and Rotterdam. A row is one recipe: the mean over its seeds, with the range in brackets. Single runs are in ../experiments/runs/*.json and are the thin lines and dots in the charts.
 
