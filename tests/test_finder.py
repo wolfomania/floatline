@@ -433,3 +433,30 @@ def test_umbra_slope_changes_only_the_bright_levels_of_umbra_training_tiles(call
     assert saved("valid", "big") == levels.tolist()
     content = json.loads((tiles / "train" / "_annotations.coco.json").read_text())
     assert [a["bbox"] for a in content["annotations"]] == [[0.0, 0.0, 2.0, 2.0]] * 2
+
+
+@pytest.mark.parametrize(
+    ("schedule", "extra"),
+    [
+        ("constant", {}),
+        ("cosine", {"lr_scheduler": "cosine", "lr_scheduler_kwargs": {"min_factor": 0.05}}),
+    ],
+)
+def test_a_schedule_trains_all_epochs(calls, monkeypatch, tmp_path, schedule, extra):
+    kept = []
+    monkeypatch.setattr(finder, "keep_epochs", kept.append)
+    scene_file(tmp_path)
+    chosen = {"train": ["s"], "valid": []}
+    finder.train(tmp_path, chosen, tmp_path / "work", epochs=3, schedule=schedule)
+    settings = calls[-1][2]
+    assert settings["early_stopping"] is False
+    assert (settings["checkpoint_interval"], settings["eval_interval"]) == (1, 3)
+    assert {k: settings[k] for k in extra} == extra
+    assert "early_stopping_patience" not in settings
+    assert len(list((tmp_path / "work" / "tiles" / "valid").glob("*.png"))) == 8
+    assert kept == [tmp_path / "work" / "output"]
+
+
+def test_an_unknown_schedule_is_refused(tmp_path):
+    with pytest.raises(ValueError):
+        finder.train(tmp_path, {"train": [], "valid": []}, tmp_path, schedule="linear")

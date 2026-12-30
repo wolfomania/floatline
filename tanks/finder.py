@@ -21,6 +21,9 @@ AUGMENTATION = {
 SIZES = {"medium": "RFDETRMedium", "large": "RFDETRLarge"}
 RESOLUTION_STEP = 32
 CUT_EMPTY_SHARE = 0.5
+SCHEDULES = ("constant", "cosine")
+LAST_RATE_SHARE = 0.05
+AVERAGED = "module.model."
 SAME_BOX = 0.5
 FLOOR = 0.1
 KNEE = 80
@@ -198,9 +201,19 @@ def train(
     recipe: Recipe | None = None,
     ports: dict[str, str] | None = None,
     weights: Path | None = None,
+    schedule: str | None = None,
 ) -> Path:
+    """Without a schedule, stop early on the validation images and keep the best epoch.
+
+    With one, train all epochs and keep the averaged weights of each; validation images are
+    then not needed.
+    """
+    if schedule not in (None, *SCHEDULES):
+        raise ValueError(f"schedule must be one of {SCHEDULES}, not {schedule}")
     recipe = recipe or Recipe()
     for part, names in chosen.items():
+        if schedule and not names:
+            continue
         share = recipe.empty_share if part == "train" else None
         if part == "train" and recipe.iceye_only:
             names = [name for name in names if name.startswith("ICEYE_")]
@@ -215,6 +228,8 @@ def train(
             share = recipe.iceye_share
             pairs = balance(pairs, share, ports or read_ports(), seed, even, count)
         dataset.save(pairs, folder / "tiles" / part)
+        if part == "train" and schedule and not chosen["valid"]:
+            dataset.save(pairs[: recipe.batch_size], folder / "tiles" / "valid")
     output = folder / "output"
     settings = {"freeze_encoder": True} if recipe.freeze_encoder else {}
     if weights is not None:
@@ -232,12 +247,50 @@ def train(
         multi_scale=recipe.multi_scale,
         scale_jitter=recipe.scale_jitter,
         aug_config=recipe.augmentation,
-        early_stopping=True,
-        early_stopping_patience=3,
         tensorboard=False,
         progress_bar=None,
+        **stopping(schedule, epochs),
     )
+    if schedule:
+        keep_epochs(output)
     return output
+
+
+def stopping(schedule: str | None, epochs: int) -> dict:
+    """The training settings that say when to stop and how the rate falls."""
+    if schedule is None:
+        return {"early_stopping": True, "early_stopping_patience": 3}
+    settings = {"early_stopping": False, "checkpoint_interval": 1, "eval_interval": epochs}
+    if schedule == "cosine":
+        settings["lr_scheduler"] = "cosine"
+        settings["lr_scheduler_kwargs"] = {"min_factor": LAST_RATE_SHARE}
+    return settings
+
+
+def keep_epochs(output: Path) -> None:
+    """Turn each checkpoint of an epoch into a file of its averaged weights alone."""
+    import torch
+
+    def read(path: Path) -> dict:
+        return torch.load(path, map_location="cpu", weights_only=False)
+
+    last = read(output / "last_ema.pth")
+    names = ("args", "model_name", "model_config", "rfdetr_version")
+    note = {name: last[name] for name in names if name in last}
+    for path in sorted(output.glob("checkpoint_*.ckpt")):
+        states = read(path)["callbacks"].values()
+        (averaged,) = [
+            s["average_model_state_dict"] for s in states if "average_model_state_dict" in s
+        ]
+        model = {
+            key.removeprefix(AVERAGED): value
+            for key, value in averaged.items()
+            if key.startswith(AVERAGED)
+        }
+        torch.save({**note, "model": model}, output / f"epoch_{path.stem.split('_')[1]}.pth")
+        path.unlink()
+    for path in output.glob("checkpoint_best_*.pth"):
+        path.unlink()
 
 
 def open_model(weights: Path, recipe: Recipe | None = None):
