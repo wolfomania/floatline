@@ -4,6 +4,7 @@ One ResNet-18 looks at a crop of each tank. The crop is placed by the ring reade
 tanks/rings.py. The weights are not part of the repository; they belong at weights/roof.pth.
 """
 
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -28,12 +29,25 @@ BATCH = 64
 
 
 def read(scene: dict, tanks: pd.DataFrame, weights: Path = WEIGHTS) -> pd.DataFrame:
-    """Score and roof type of each tank (osm_id, lon, lat, diameter) in one image.
+    """Score and roof type of each tank (osm_id, lon, lat, radius in metres) in one image.
 
-    A score above 0 means an open roof. A tank the image does not show is "unclear".
+    A score above 0 means an open roof. A tank the image does not show is "unclear", and so is
+    every tank when the image shows none that could place the map on it.
     """
+    logits = network(weights)
+    values = np.full(len(tanks), np.nan)
     offset = shift_of(scene, tanks)
-    radius = tanks["diameter"].to_numpy(float) / 2
+    if offset is not None:
+        shown, chips, sizes = _crops(scene, tanks, offset)
+        if shown:
+            values[shown] = logits(np.stack(chips), scalars(*np.array(sizes).T))
+    top = np.where(np.isnan(values), "unclear", np.where(values > 0, "open", "closed"))
+    return pd.DataFrame({"osm_id": tanks["osm_id"].to_numpy(), "score": values, "top": top})
+
+
+def _crops(scene: dict, tanks: pd.DataFrame, offset) -> tuple[list, list, list]:
+    """Rows of the tanks that the image shows, with the crop, radius, wall and layover of each."""
+    radius = tanks["radius"].to_numpy(float)
 
     def width(index: int, layover: float) -> int:
         up = abs(offset[0]) + BASE_REACH + layover * HIGHEST_WALL / 2 + HALF_HEIGHT * radius[index]
@@ -42,34 +56,35 @@ def read(scene: dict, tanks: pd.DataFrame, weights: Path = WEIGHTS) -> pd.DataFr
         return 2 * half + 1
 
     cuts = patches.cut(scene, tanks["lon"].tolist(), tanks["lat"].tolist(), width)
-    chips, shown, sizes = [], [], []
+    shown, chips, sizes = [], [], []
     for index, (amplitude, layover, *_) in enumerate(cuts):
         amplitude = amplitude.astype("float16").astype("float32")
         if (_middle(amplitude) > 0).mean() <= MIN_SEEN:
             continue
         reading = ring_reading(amplitude, radius[index], layover, offset)
-        chips.append(crop(amplitude, reading, layover, offset))
         shown.append(index)
+        chips.append(crop(amplitude, reading, layover, offset))
         sizes.append((reading.radius, reading.wall, layover))
-    values = np.full(len(tanks), np.nan)
-    if shown:
-        values[shown] = score(weights, np.stack(chips), *np.array(sizes).T)
-    top = np.where(np.isnan(values), "unclear", np.where(values > 0, "open", "closed"))
-    return pd.DataFrame({"osm_id": tanks["osm_id"].to_numpy(), "score": values, "top": top})
+    return shown, chips, sizes
 
 
-def shift_of(scene: dict, tanks: pd.DataFrame) -> tuple[float, float]:
-    """The image shift of data/places.csv, or the one that fits the rings of the widest tanks."""
+def shift_of(scene: dict, tanks: pd.DataFrame) -> tuple[float, float] | None:
+    """The image shift of data/places.csv, or the one that fits the rings of the widest tanks.
+
+    None when the image shows none of these tanks.
+    """
     places = pd.read_csv(ROOT / "data" / "places.csv").set_index("scene")
     if scene["scene"] in places.index:
         return float(places["up"][scene["scene"]]), float(places["side"][scene["scene"]])
-    widest = tanks.nlargest(CANDIDATES, "diameter")
+    widest = tanks.nlargest(CANDIDATES, "radius")
     cuts = patches.cut(scene, widest["lon"].tolist(), widest["lat"].tolist())
     guides = [
-        (rings.contrast(amplitude), diameter / 2)
-        for (amplitude, *_), diameter in zip(cuts, widest["diameter"], strict=True)
+        (rings.contrast(amplitude), radius)
+        for (amplitude, *_), radius in zip(cuts, widest["radius"], strict=True)
         if (amplitude > 0).mean() > MIN_SEEN
     ][:GUIDES]
+    if not guides:
+        return None
     place = rings.align(*map(list, zip(*guides, strict=True)))
     return place.up, place.side
 
@@ -121,13 +136,13 @@ def scalars(radius, wall, layover) -> np.ndarray:
     return np.stack(sizes, 1).astype("float32")
 
 
-def score(weights: Path, chips: np.ndarray, radius, wall, layover) -> np.ndarray:
-    """Logit of an open roof for each crop, the mean of the crop and its mirror image."""
+def network(weights: Path) -> Callable[[np.ndarray, np.ndarray], np.ndarray]:
+    """The model as a function of crops and sizes, the mean of each crop and its mirror image."""
+    if not weights.is_file():
+        raise FileNotFoundError(f"the weights of the roof model are missing: {weights}")
     import torch
     import torchvision
 
-    pictures = torch.from_numpy(np.stack([matched(chip) for chip in chips]))
-    sizes = torch.from_numpy(scalars(radius, wall, layover))
     state = torch.load(weights, map_location="cpu", weights_only=True)
     body = torchvision.models.resnet18()
     body.fc = torch.nn.Identity()
@@ -138,15 +153,21 @@ def score(weights: Path, chips: np.ndarray, radius, wall, layover) -> np.ndarray
     body, head = body.to(device).eval(), head.to(device).eval()
     mean = torch.tensor(MEAN, device=device)[:, None, None]
     std = torch.tensor(STD, device=device)[:, None, None]
-    scores = [torch.empty(0)]
-    with torch.no_grad():
-        for start in range(0, len(chips), BATCH):
-            picture = pictures[start : start + BATCH].to(device)
-            picture = (picture[:, None].float() / 255 - mean) / std
-            extra = sizes[start : start + BATCH].to(device)
-            both = [
-                head(torch.cat([body(view), extra], 1))[:, 0]
-                for view in (picture, picture.flip(-1))
-            ]
-            scores.append(((both[0] + both[1]) / 2).cpu())
-    return torch.cat(scores).numpy()
+
+    def logits(chips: np.ndarray, sizes: np.ndarray) -> np.ndarray:
+        pictures = torch.from_numpy(np.stack([matched(chip) for chip in chips]))
+        extras = torch.from_numpy(sizes)
+        scores = []
+        with torch.no_grad():
+            for start in range(0, len(chips), BATCH):
+                picture = pictures[start : start + BATCH].to(device)
+                picture = (picture[:, None].float() / 255 - mean) / std
+                extra = extras[start : start + BATCH].to(device)
+                both = [
+                    head(torch.cat([body(view), extra], 1))[:, 0]
+                    for view in (picture, picture.flip(-1))
+                ]
+                scores.append(((both[0] + both[1]) / 2).cpu())
+        return torch.cat(scores).numpy()
+
+    return logits

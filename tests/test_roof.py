@@ -37,18 +37,50 @@ def test_matched_grey_values_keep_their_order_and_leave_black_black():
     assert out[0, 1] < out[1, 0] < out[1, 1]
 
 
-def test_a_tank_the_image_does_not_show_is_unclear(monkeypatch):
-    shown, hidden = speckle(1001), np.zeros((1001, 1001), "float32")
+def stand_in(seen: list, score: float = 1.0):
+    """A network that keeps the sizes of the crops it was given and gives them one score."""
+
+    def logits(chips, sizes):
+        seen.append((chips.shape, sizes))
+        return np.full(len(chips), score)
+
+    return lambda weights: logits
+
+
+def test_rows_of_the_tank_list_get_a_roof_type(monkeypatch):
+    tanks = pd.read_csv(roof.ROOT / "data" / "tank_list_rotterdam.csv")
+    tanks = tanks[tanks["port"] == "Europoort"].head(2)
+    shown, hidden, seen = speckle(1001), np.zeros((1001, 1001), "float32"), []
     cuts = [(shown, 1.6, 0, 0), (hidden, 1.6, 0, 0)]
     monkeypatch.setattr(patches, "cut", lambda scene, lons, lats, size=None: cuts)
-    monkeypatch.setattr(roof, "shift_of", lambda scene, tanks: (0.0, 0.0))
-    monkeypatch.setattr(roof, "score", lambda weights, chips, *sizes: np.full(len(chips), 1.0))
-    tanks = pd.DataFrame({"osm_id": ["a", "b"], "lon": 4.1, "lat": 51.9, "diameter": 40.0})
+    monkeypatch.setattr(roof, "network", stand_in(seen))
 
     answer = roof.read(SCENE, tanks)
 
+    assert answer["osm_id"].tolist() == tanks["osm_id"].tolist()
     assert answer["top"].tolist() == ["open", "unclear"]
     assert np.isnan(answer["score"][1])
+    [(shape, sizes)] = seen
+    assert shape == (1, roof.CHIP_HEIGHT, roof.CHIP_WIDTH)
+    assert sizes.shape == (1, 5)
+
+
+def test_an_image_without_tanks_leaves_every_roof_unclear(monkeypatch):
+    hidden = [(np.zeros((patches.SIZE, patches.SIZE), "float32"), 1.6, 0, 0)]
+    monkeypatch.setattr(patches, "cut", lambda scene, lons, lats, size=None: hidden)
+    monkeypatch.setattr(roof, "network", stand_in([]))
+    tanks = pd.DataFrame({"osm_id": ["a"], "lon": 4.1, "lat": 51.9, "radius": 20.0})
+
+    answer = roof.read({"scene": "an image without a stored shift"}, tanks)
+
+    assert answer["top"].tolist() == ["unclear"]
+
+
+def test_missing_weights_stop_the_reading_before_the_image_is_opened(monkeypatch, tmp_path):
+    monkeypatch.setattr(patches, "cut", lambda *_: pytest.fail("the image was opened"))
+
+    with pytest.raises(FileNotFoundError, match="roof.pth"):
+        roof.read(SCENE, None, tmp_path / "roof.pth")
 
 
 def test_the_saved_weights_give_one_score_per_crop(tmp_path):
@@ -59,8 +91,9 @@ def test_the_saved_weights_give_one_score_per_crop(tmp_path):
     head = torch.nn.Linear(517, 1)
     torch.save({"body": body.state_dict(), "head": head.state_dict()}, tmp_path / "roof.pth")
     chips = np.stack([(speckle(196)[:, :112] * 50).astype("uint8")] * 2)
+    sizes = roof.scalars([20, 20], [15, 15], [1.6, 1.6])
 
-    scores = roof.score(tmp_path / "roof.pth", chips, [20, 20], [15, 15], [1.6, 1.6])
+    scores = roof.network(tmp_path / "roof.pth")(chips, sizes)
 
     assert scores.shape == (2,)
     assert scores[0] == pytest.approx(scores[1])
