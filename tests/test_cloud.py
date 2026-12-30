@@ -4,7 +4,7 @@ import types
 import numpy as np
 import pytest
 
-from tanks import finder
+from tanks import dataset, finder
 
 pytest.importorskip("modal")
 import cloud
@@ -146,16 +146,17 @@ def test_tiles_are_cut_without_label_errors_and_unaligned_images(data, monkeypat
     cloud.tile.info.raw_f()
     cut = {job[0]["scene"]: job[3:] for job in remote.jobs}
     assert sorted(cut) == ["a1", "a2", "b1", "t1"]
-    assert cut["a1"] == ("tiles_v3", {"w1"}, "abc", 8.0, 0.0)
-    assert cut["b1"] == ("tiles_v3", set(), "abc", 8.0, 0.0)
+    assert cut["a1"] == ("tiles_v5", {"w1"}, "abc", dataset.LEARNED, dataset.FILLED)
+    assert cut["b1"] == ("tiles_v5", set(), "abc", dataset.LEARNED, dataset.FILLED)
     assert len(cloud.read("data/tiles.csv")) == 4
 
 
 def test_one_satellite_can_be_cut_into_a_named_folder(data, monkeypatch):
     remote = cutting(monkeypatch)
-    cloud.tile.info.raw_f(smallest=12, share=0.5, satellite="ICEYE", folder="tiles_new")
+    cloud.tile.info.raw_f(smallest=8, share=0.1, satellite="ICEYE", folder="tiles_new")
     assert sorted(job[0]["scene"] for job in remote.jobs) == ["a1", "b1", "t1"]
-    assert {(job[3], job[6], job[7]) for job in remote.jobs} == {("tiles_new", 12, 0.5)}
+    assert {(job[3], job[6], job[7]) for job in remote.jobs} == {("tiles_new", 8, 0.1)}
+    cloud.tile.info.raw_f(satellite="ICEYE")
     assert not (data / "tiles.csv").exists()
 
 

@@ -24,8 +24,8 @@ heavy = (
 )
 EMPTY_SHARE = 0.5
 GPUS = 3
-LABELS = "v3"
-TILES = f"tiles_{LABELS}"
+SMALLEST_TANK_M, FILLED_SHARE = 12.0, 0.5
+TILES = "tiles_v5"
 LABEL_FILES = [
     f"data/{name}.csv"
     for name in ("tanks", "unmapped", "places", "label_errors", "left_out", "duplicates")
@@ -104,8 +104,8 @@ def cut_tiles(
     folder: str,
     errors: set[str],
     labels: str,
-    smallest: float = 8.0,
-    share: float = 0.0,
+    smallest: float,
+    share: float,
 ) -> dict:
     import io
 
@@ -321,8 +321,13 @@ def align(keep: bool = False):
 
 
 @app.local_entrypoint()
-def tile(smallest: float = 8.0, share: float = 0.0, satellite: str = "", folder: str = ""):
-    """With folder, cut into it and leave data/tiles.csv as it is."""
+def tile(
+    smallest: float = SMALLEST_TANK_M,
+    share: float = FILLED_SHARE,
+    satellite: str = "",
+    folder: str = TILES,
+):
+    """Cut the training tiles; data/tiles.csv is written when all images go to the usual folder."""
     from tanks import dataset
 
     spots = {spot["scene"]: spot for spot in read("data/places.csv")}
@@ -333,7 +338,7 @@ def tile(smallest: float = 8.0, share: float = 0.0, satellite: str = "", folder:
             scene,
             outlines,
             spots[scene["scene"]],
-            folder or TILES,
+            folder,
             dataset.rejected(errors, scene["scene"]) | dataset.duplicates(Path("data")),
             commit,
             smallest,
@@ -343,10 +348,10 @@ def tile(smallest: float = 8.0, share: float = 0.0, satellite: str = "", folder:
         if scene["role"] in ("train", "tune") and satellite in ("", scene["satellite"])
     ]
     rows = sort_out(list(cut_tiles.starmap(jobs, return_exceptions=True)))
-    if not folder:
+    if folder == TILES and not satellite:
         write("data/tiles.csv", sorted(rows, key=lambda row: row["scene"]))
     total = {key: sum(row[key] for row in rows) for key in ("tiles", "boxes")}
-    print(total["tiles"], "tiles", total["boxes"], "boxes in", folder or TILES)
+    print(total["tiles"], "tiles", total["boxes"], "boxes in", folder)
 
 
 @app.local_entrypoint()
