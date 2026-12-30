@@ -3,12 +3,11 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.patches import Circle, Rectangle
+from matplotlib.patches import Circle
 
-from tanks import patches, rings, score
+from tanks import patches, rings
 
 ORANGE, INK, GREY, PALE = "#e8541a", "#1d1f22", "#8b8f94", "#d9dbdd"
-BUDGETS = np.array([5, 10, 20, 50, 100, 200])
 
 
 def style():
@@ -43,14 +42,6 @@ def gallery(pictures: dict[str, np.ndarray]):
     figure.tight_layout()
 
 
-def boxes(picture: np.ndarray, finds: pd.DataFrame, title: str = ""):
-    figure, axis = plt.subplots(figsize=(7, 7))
-    show(axis, picture, title)
-    for find in finds.itertuples():
-        size = (find.right - find.left, find.bottom - find.top)
-        axis.add_patch(Rectangle((find.left, find.top), *size, fill=False, ec=ORANGE, lw=1.2))
-
-
 def three_rings(picture: np.ndarray, reading: pd.Series):
     figure, axes = plt.subplots(1, 2, figsize=(9, 4.6))
     for axis in axes:
@@ -70,19 +61,6 @@ def three_rings(picture: np.ndarray, reading: pd.Series):
         edge = (col + reach * np.cos(tilt * 0.7), row + reach * np.sin(tilt * 0.7))
         axes[1].annotate(name, edge, xytext=(8, -4), textcoords="offset points", color=colour)
     figure.tight_layout()
-
-
-def recall_curves(graded: dict[str, pd.DataFrame]):
-    figure, axis = plt.subplots(figsize=(6, 3.4))
-    colours = dict(zip(graded, [ORANGE, INK, GREY], strict=False))
-    for name, table in graded.items():
-        found = [100 * score.recall(table, budget) for budget in BUDGETS]
-        axis.plot(BUDGETS, found, color=colours[name], lw=2, marker="o", ms=4)
-        axis.annotate(name, (BUDGETS[-1], found[-1]), xytext=(6, -3), textcoords="offset points")
-    axis.set_xscale("log")
-    axis.set_xticks(BUDGETS, BUDGETS)
-    axis.minorticks_off()
-    axis.set(xlabel="wrong boxes per 100 km²", ylabel="tanks found, %", ylim=(0, 100))
 
 
 def against(truth: pd.Series, measured: pd.Series, allowed: float, labels: tuple[str, str]):
