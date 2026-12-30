@@ -57,6 +57,16 @@ def test_the_level_data_of_the_page_is_that_of_the_repository():
     assert {key: story[key] for key in fresh} == fresh
 
 
+def test_the_picture_of_the_readme_shows_the_roof_ring_in_orange():
+    levels = pd.read_csv(build.RESULTS / "levels_from_list.csv")
+
+    picture = np.asarray(build.still(levels)).astype(int)
+
+    assert picture.shape == (675, 1200, 3)
+    orange = np.argwhere(picture[..., 0] - picture[..., 2] > 150)
+    assert np.ptp(orange[:, 1]) == pytest.approx(2 * 39 / 0.25 * 1200 / 1066, abs=8)
+
+
 def test_stamp_puts_one_version_on_every_link():
     html = '<link href="style.css?v=old"><script src="app.js?v=0"></script>'
 

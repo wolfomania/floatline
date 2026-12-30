@@ -1,8 +1,8 @@
 """Prepare the pictures and numbers the page shows.
 
-python -m page.build --levels writes the tanks and their numbers again from
-results/levels_from_list.csv. Without it the pictures and circles are made again too, which needs
-the boxes of the finder in cache/.
+python -m page.build --levels writes the tanks, their numbers and page/tank.jpg again
+from results/levels_from_list.csv. Without it the pictures and circles are made again too, which
+needs the boxes of the finder in cache/.
 """
 
 import argparse
@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import rasterio
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from study import exam, fuse, level_check, scoring
 from tanks import patches, score
@@ -42,6 +42,9 @@ LINKED = ("app.js", "draw.js", "motion.js", "style.css")
 ASSET_NAMES = ["story.json"] + [
     f"{name}-{year}.webp" for name in ("harbour", "tank") for year in ("2024", "2026")
 ]
+STILL = (317, 208, 1383, 808)
+STILL_WIDTH, STILL_FINER = 1200, 3
+ORANGE, BONE = "#ff6b2c", "#ece8e1"
 PICTURE_KEYS = ("size", "bearing", "example", "found", "last")
 EXAMPLE = "w43868301"
 YEARS = {
@@ -234,6 +237,30 @@ def harbour(run: str, frames: pd.DataFrame) -> dict:
     }
 
 
+def still(levels: pd.DataFrame) -> Image.Image:
+    """The close-up of the example tank in 2026 with its three rings, for the README."""
+    tank = levels.set_index(["scene", "osm_id"]).loc[(YEARS["2026"], EXAMPLE)]
+    left, top, right, bottom = STILL
+    image = Image.open(ASSETS / "tank-2026.webp").convert("RGB")
+    middle = image.width / 2, image.height / 2
+    scale = STILL_FINER * STILL_WIDTH / (right - left)
+    image = image.crop(STILL).resize(
+        (STILL_FINER * STILL_WIDTH, round(scale * (bottom - top))), Image.Resampling.LANCZOS
+    )
+    pen = ImageDraw.Draw(image)
+    rings = (
+        (0, tank.radius, BONE, 3),
+        (tank.wall, tank.radius, BONE, 3),
+        (tank.level, tank.radius - ROOF_INSET, ORANGE, 4),
+    )
+    for height, radius, colour, width in rings:
+        x = scale * (middle[0] - left + tank.foot_side / CLOSE_PIXEL)
+        lift = tank.foot_up + tank.layover * height
+        y = scale * (middle[1] - top - lift / CLOSE_PIXEL)
+        pen.circle((x, y), scale * radius / CLOSE_PIXEL, outline=colour, width=STILL_FINER * width)
+    return image.resize((STILL_WIDTH, image.height // STILL_FINER), Image.Resampling.LANCZOS)
+
+
 def version() -> str:
     names = [*LINKED, *(f"assets/{name}" for name in ASSET_NAMES)]
     content = b"".join((PAGE / name).read_bytes() for name in names)
@@ -309,6 +336,7 @@ def main(arguments: list[str] | None = None):
             last_scene(chosen.run, chosen.last, frames, chosen.test_opened)
         story = harbour(chosen.run, frames) | {"last": chosen.show_last}
     target.write_text(json.dumps(story | level_data(frames)))
+    still(pd.read_csv(RESULTS / "levels_from_list.csv")).save(PAGE / "tank.jpg", quality=88)
     index = PAGE / "index.html"
     index.write_text(stamp(index.read_text(), version()))
 
