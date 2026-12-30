@@ -1,5 +1,6 @@
-model,searched images,found at 20 / 50 / 100,mean
-"earlier recipe, two seeds","35 images of 29 ports, each left out of training",FINDER_EARLIER_20 / FINDER_EARLIER_50 / FINDER_EARLIER_100,FINDER_EARLIER_MEAN
-"new recipe, two seeds","35 images of 29 ports, each left out of training",FINDER_NEW_20 / FINDER_NEW_50 / FINDER_NEW_100,FINDER_NEW_MEAN
-released model,18 images of 18 test ports,FINDER_TEST_CURVE,FINDER_TEST_MEAN
-"version 1.0, average of three",18 images of 18 test ports,FINDER_V1_THREE_CURVE,FINDER_V1_THREE_MEAN
+model,searched images,found at 20,found at 50,found at 100,mean
+"earlier recipe, two seeds","35 images of 29 ports, each left out of training",88.5,92.4,93.8,91.5
+"new recipe, two seeds","35 images of 29 ports, each left out of training",87.6,91.4,92.9,90.6
+released model,18 images of 18 test ports,87.4,94.6,94.9,92.3
+"version 1.0, one model",18 images of 18 test ports,86.7,92.9,93.9,91.2
+"version 1.0, average of three",18 images of 18 test ports,89.1,92.5,93.9,91.8

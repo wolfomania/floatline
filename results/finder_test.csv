@@ -1,0 +1,19 @@
+port,images,area_km2,tanks,found,wrong_boxes,version_1_one_found,version_1_one_wrong_boxes,version_1_three_found,version_1_three_wrong_boxes
+Durban,1,25.0,96,91,17,87,31,90,35
+Copenhagen,1,25.09,66,59,44,57,24,56,35
+Callao,1,24.81,23,23,27,23,21,23,23
+Reykjavik,1,25.18,15,14,17,15,21,15,18
+Victoria,1,22.69,15,15,12,15,12,14,10
+Poti,1,24.99,11,11,5,11,10,11,6
+Yokohama,1,25.0,11,11,23,11,30,10,27
+Male,1,25.01,10,10,9,10,10,10,9
+Monrovia,1,24.99,10,10,12,10,17,10,17
+Conakry,1,24.99,9,9,8,9,11,9,9
+Portsmouth,1,25.02,8,8,17,8,16,8,15
+St John's,1,25.42,8,8,18,7,26,7,22
+Chisinau,1,25.49,4,3,25,4,29,3,27
+Dakar,1,260.96,4,4,87,4,88,4,85
+Bujumbura,1,252.89,2,2,82,2,46,2,44
+Venice,1,29.02,2,0,7,0,6,0,9
+Saint-Malo,1,28.91,0,0,6,0,4,0,6
+Seville,1,24.56,0,0,38,0,50,0,56
