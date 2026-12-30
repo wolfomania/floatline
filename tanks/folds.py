@@ -1,4 +1,4 @@
-"""Split the ICEYE training ports into two halves that take turns being held out."""
+"""Split the ICEYE training ports into halves or groups that take turns being held out."""
 
 from itertools import product
 from pathlib import Path
@@ -12,6 +12,7 @@ from tanks.ports import MIN_GAP_KM, distance_km
 SPLIT = "ICEYE"
 BALANCED = ["tanks", "ports", "area_km2"]
 FROZEN = ["port", "fold", "tanks"]
+EVERY = "all"
 
 
 def ports(scenes: list[dict], visible: pd.DataFrame, places: pd.DataFrame) -> pd.DataFrame:
@@ -64,6 +65,8 @@ def table(scenes: list[dict], visible: pd.DataFrame, places: pd.DataFrame) -> pd
 
 
 def freeze(scenes: list[dict], visible: pd.DataFrame, places: pd.DataFrame, path: Path) -> None:
+    if path.exists() and "group" in pd.read_csv(path):
+        raise ValueError(f"{path} holds the groups; it is not written again")
     table(scenes, visible, places)[FROZEN].to_csv(path, index=False)
 
 
@@ -80,19 +83,33 @@ def fold(
     scenes: list[dict],
     visible: pd.DataFrame,
     places: pd.DataFrame,
-    index: int,
+    index: int | str,
     satellites: list[str] | tuple[str, ...] = ("ICEYE", "Umbra"),
     frozen: pd.DataFrame | None = None,
 ) -> tuple[dict[str, list[str]], list[str]]:
-    if index not in (0, 1):
-        raise ValueError(f"fold must be 0 or 1, not {index}")
-    halves = table(scenes, visible, places)
-    if frozen is not None:
-        missing = sorted(set(halves["port"]) - set(frozen["port"]))
-        if missing:
-            raise ValueError(f"no fold for {', '.join(missing)}")
-        halves = frozen
-    held = halves.loc[halves["fold"] == index, "port"].tolist()
+    """A number holds out a half, a letter a group of the written split and "all" no port.
+
+    The groups and "all" also train on the ports that are otherwise used for validation.
+    """
+    if isinstance(index, str):
+        if frozen is None or index not in {EVERY, *frozen["group"]}:
+            raise ValueError(f"no group {index} in the written split")
+        held = frozen.loc[frozen["group"] == index, "port"].tolist()
+        listed = set(frozen["port"])
+        scenes = [
+            {**s, "role": "train"} if s["role"] == "tune" and s["port"] in listed else s
+            for s in scenes
+        ]
+    else:
+        if index not in (0, 1):
+            raise ValueError(f"fold must be 0 or 1, not {index}")
+        halves = table(scenes, visible, places)
+        if frozen is not None:
+            missing = sorted(set(halves["port"]) - set(frozen["port"]))
+            if missing:
+                raise ValueError(f"no fold for {', '.join(missing)}")
+            halves = frozen
+        held = halves.loc[halves["fold"] == index, "port"].tolist()
     placed = dataset.usable(scenes, places.to_dict("records"))
     hidden = [
         centre(s)

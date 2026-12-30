@@ -120,4 +120,39 @@ def test_the_written_split_matches_the_labels():
     scenes = pd.read_csv("data/scenes.csv").to_dict("records")
     visible, places = pd.read_csv("data/visible.csv"), pd.read_csv("data/places.csv")
     now = folds.table(scenes, visible, places)[["port", "fold", "tanks"]]
-    pd.testing.assert_frame_equal(pd.read_csv("data/folds.csv"), now)
+    written = pd.read_csv("data/folds.csv").dropna(subset=["fold"]).reset_index(drop=True)
+    pd.testing.assert_frame_equal(written[now.columns].astype({"fold": int}), now)
+
+
+GROUPS = pd.DataFrame({"port": ["A", "B", "C", "D", "T"], "group": ["A", "B", "B", "C", "C"]})
+
+
+def test_a_group_is_held_out_and_the_validation_port_trains():
+    chosen, held = folds.fold(SCENES, VISIBLE, PLACES, "A", frozen=GROUPS)
+    assert held == ["A"]
+    assert chosen["valid"] == []
+    assert set(chosen["train"]) == {"b1", "c1", "d1", "u1", "t1"}
+
+
+def test_the_validation_port_can_be_held_out():
+    chosen, held = folds.fold(SCENES, VISIBLE, PLACES, "C", frozen=GROUPS)
+    assert held == ["D", "T"]
+    assert not {"d1", "t1"} & set(chosen["train"])
+
+
+def test_no_port_is_held_out_of_all():
+    chosen, held = folds.fold(SCENES, VISIBLE, PLACES, "all", frozen=GROUPS)
+    assert held == []
+    assert set(chosen["train"]) == {"a1", "a2", "b1", "c1", "d1", "u1", "t1"}
+
+
+def test_an_unknown_group_is_an_error():
+    with pytest.raises(ValueError):
+        folds.fold(SCENES, VISIBLE, PLACES, "Z", frozen=GROUPS)
+
+
+def test_a_written_split_with_groups_is_not_overwritten(tmp_path):
+    path = tmp_path / "folds.csv"
+    GROUPS.to_csv(path, index=False)
+    with pytest.raises(ValueError):
+        folds.freeze(SCENES, VISIBLE, PLACES, path)
