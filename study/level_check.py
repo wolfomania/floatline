@@ -105,7 +105,7 @@ def answers(test: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(
         {
             "levels": {name: len(size) for name, size in error.items()},
-            "median error, m": {name: size.median() for name, size in error.items()},
+            "median absolute error, m": {name: size.median() for name, size in error.items()},
             "within 1 m, %": {name: 100 * (size < 1).mean() for name, size in error.items()},
         }
     )
