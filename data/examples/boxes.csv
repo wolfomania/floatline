@@ -1,65 +1,62 @@
 port,row,col,width,height,kind,score
-Rotterdam,512.5,-52.6,61.2,84.4,found,0.888
-Rotterdam,336.8,-6.6,60.7,81.4,found,0.873
-Rotterdam,439.1,19.4,60.7,83.4,found,0.885
-Rotterdam,540.9,37.9,60.3,82.4,found,0.887
-Rotterdam,362.3,83.1,60.8,81.6,found,0.892
-Rotterdam,575.1,142.0,61.2,84.4,found,0.891
-Rotterdam,491.2,167.8,59.4,84.4,found,0.861
-Rotterdam,399.0,195.2,61.2,83.4,found,0.877
-Rotterdam,603.4,229.7,60.3,83.8,found,0.891
-Rotterdam,521.7,254.5,60.8,83.5,found,0.863
-Rotterdam,429.8,283.0,60.4,83.2,found,0.877
-Rotterdam,642.9,379.5,64.4,86.3,found,0.885
-Rotterdam,611.8,617.6,55.8,75.8,found,0.876
-Rotterdam,707.7,447.4,64.3,86.6,found,0.87
-Rotterdam,701.8,555.1,66.0,85.1,found,0.878
-Rotterdam,585.5,689.4,54.8,74.9,found,0.89
-Rotterdam,465.3,750.3,48.3,67.2,found,0.89
-Rotterdam,457.4,571.6,43.6,62.4,found,0.89
-Rotterdam,397.8,589.2,44.8,66.6,found,0.869
-Rotterdam,330.4,749.2,41.5,61.6,found,0.893
-Rotterdam,372.6,517.1,39.7,64.1,found,0.875
-Rotterdam,429.7,499.6,39.8,62.5,found,0.881
-Rotterdam,359.4,468.0,40.1,60.6,found,0.894
-Rotterdam,411.5,450.8,40.4,63.4,found,0.88
-Rotterdam,502.8,423.2,40.4,59.6,found,0.892
-Rotterdam,556.2,404.4,41.5,63.6,found,0.896
-Rotterdam,572.0,453.2,42.3,63.9,found,0.88
-Rotterdam,615.9,536.9,34.8,51.6,found,0.842
-Rotterdam,482.8,688.8,24.9,45.4,found,0.834
-Rotterdam,318.0,685.5,23.9,44.1,found,0.856
-Rotterdam,285.1,696.0,23.4,44.3,found,0.851
-Rotterdam,322.4,596.4,24.7,46.3,found,0.872
-Rotterdam,298.9,540.1,24.7,46.7,found,0.865
-Rotterdam,140.0,544.7,24.2,45.5,found,0.832
-Rotterdam,-28.8,747.8,25.1,49.5,found,0.791
-Rotterdam,-15.6,782.4,25.6,50.6,found,0.806
-Rotterdam,135.9,742.6,21.8,43.2,found,0.782
-Rotterdam,166.2,731.0,24.9,46.8,found,0.676
-Rotterdam,44.6,751.7,18.7,41.4,found,0.812
-Rotterdam,149.4,679.9,17.7,38.2,found,0.705
-Rotterdam,355.0,645.2,18.4,34.2,found,0.814
-Rotterdam,363.6,674.8,18.6,36.9,found,0.797
-Rotterdam,65.4,718.2,15.7,35.5,found,0.768
-Rotterdam,27.0,700.0,18.9,38.4,found,0.823
-Rotterdam,130.9,518.4,19.8,39.4,found,0.822
-Rotterdam,772.8,32.2,54.6,72.8,found,0.898
-Rotterdam,535.4,562.1,35.4,56.2,found,0.844
-Rotterdam,569.8,530.8,35.5,55.5,found,0.797
-Rotterdam,499.9,651.6,25.2,45.9,found,0.829
-Rotterdam,447.1,668.6,25.7,46.5,found,0.848
-Rotterdam,33.8,725.1,18.9,40.8,found,0.826
-Rotterdam,81.2,746.2,12.7,29.2,"found, not counted",0.733
-Rotterdam,210.8,774.5,10.4,25.6,"found, not counted",0.371
-Rotterdam,259.2,609.5,35.4,56.4,"found, not counted",0.89
-Rotterdam,279.6,668.0,20.0,40.4,"found, not counted",0.841
-Rotterdam,311.6,657.2,20.7,40.0,"found, not counted",0.855
-Rotterdam,64.0,696.4,9.1,21.4,"found, not counted",0.705
-Rotterdam,515.6,470.0,43.0,62.1,"found, not counted",0.649
-Rotterdam,53.0,787.4,8.9,22.8,"found, not counted",0.579
+Rotterdam,513.7,-53.0,61.5,82.0,found,0.915
+Rotterdam,338.4,-5.8,59.9,79.7,found,0.87
+Rotterdam,441.0,19.0,61.2,81.4,found,0.909
+Rotterdam,537.4,37.1,61.1,83.5,found,0.894
+Rotterdam,360.3,82.7,61.2,83.0,found,0.905
+Rotterdam,575.2,141.9,61.4,82.8,found,0.9
+Rotterdam,487.7,167.5,60.1,84.3,found,0.856
+Rotterdam,398.2,194.4,62.2,82.5,found,0.887
+Rotterdam,611.4,229.5,60.3,74.4,found,0.913
+Rotterdam,518.9,254.3,61.3,82.0,found,0.887
+Rotterdam,428.1,282.4,61.2,84.0,found,0.893
+Rotterdam,644.6,379.1,65.1,87.8,found,0.915
+Rotterdam,613.5,617.6,55.7,75.2,found,0.91
+Rotterdam,706.9,447.0,65.1,87.4,found,0.908
+Rotterdam,704.4,554.7,66.4,82.8,found,0.905
+Rotterdam,584.8,689.1,55.3,74.2,found,0.908
+Rotterdam,465.6,750.0,49.0,67.7,found,0.904
+Rotterdam,455.4,571.5,44.0,64.4,found,0.917
+Rotterdam,397.1,589.2,44.8,67.3,found,0.899
+Rotterdam,329.2,749.4,41.4,64.6,found,0.9
+Rotterdam,371.2,517.1,39.8,65.1,found,0.898
+Rotterdam,429.1,499.5,40.2,61.7,found,0.894
+Rotterdam,358.3,468.0,40.1,61.8,found,0.906
+Rotterdam,410.8,450.6,40.7,62.0,found,0.91
+Rotterdam,501.4,423.2,40.5,62.0,found,0.91
+Rotterdam,555.4,404.3,41.7,64.9,found,0.916
+Rotterdam,571.3,453.4,42.3,64.9,found,0.901
+Rotterdam,614.9,537.1,35.0,53.3,found,0.877
+Rotterdam,482.7,688.4,25.4,44.8,found,0.876
+Rotterdam,316.7,685.4,24.1,43.6,found,0.903
+Rotterdam,285.6,695.5,24.1,44.4,found,0.887
+Rotterdam,322.0,596.4,24.8,46.8,found,0.912
+Rotterdam,297.9,540.0,24.9,47.9,found,0.915
+Rotterdam,140.0,545.2,24.2,44.5,found,0.871
+Rotterdam,-30.6,748.1,24.9,50.6,found,0.837
+Rotterdam,-17.1,782.4,25.8,52.2,found,0.863
+Rotterdam,135.9,742.7,21.6,43.5,found,0.82
+Rotterdam,163.9,731.1,24.7,49.6,found,0.822
+Rotterdam,45.2,751.9,18.4,40.3,found,0.874
+Rotterdam,148.2,679.8,18.0,39.9,found,0.781
+Rotterdam,355.0,645.2,18.4,36.1,found,0.876
+Rotterdam,364.8,674.9,18.4,35.4,found,0.855
+Rotterdam,66.0,718.2,15.8,35.2,found,0.854
+Rotterdam,27.4,700.2,18.6,36.5,found,0.854
+Rotterdam,129.5,518.0,20.1,39.8,found,0.888
+Rotterdam,772.8,32.2,54.3,68.0,found,0.912
+Rotterdam,535.3,562.0,34.4,57.2,found,0.885
+Rotterdam,570.2,530.5,35.6,54.9,found,0.814
+Rotterdam,500.3,651.4,25.6,45.5,found,0.891
+Rotterdam,445.9,668.5,26.1,47.2,found,0.886
+Rotterdam,34.2,725.3,18.6,40.0,found,0.876
+Rotterdam,81.1,746.2,12.9,29.5,"found, not counted",0.814
+Rotterdam,257.5,609.6,35.3,58.4,"found, not counted",0.919
+Rotterdam,278.4,667.8,20.1,40.5,"found, not counted",0.882
+Rotterdam,311.1,657.4,20.5,40.2,"found, not counted",0.899
+Rotterdam,64.0,696.3,9.8,23.7,"found, not counted",0.519
+Rotterdam,514.6,469.8,42.8,63.5,"found, not counted",0.678
+Rotterdam,158.2,704.8,16.9,36.8,"found, not counted",0.506
 Rotterdam,161.8,647.1,17.7,17.7,missed,
 Rotterdam,136.8,654.4,17.7,17.7,missed,
-Rotterdam,50.7,672.0,13.4,29.3,wrong,0.724
-Rotterdam,174.7,595.0,9.1,23.2,wrong,0.452
-Rotterdam,357.8,468.5,39.8,31.8,wrong,0.368
+Rotterdam,50.4,672.0,13.3,30.2,wrong,0.789

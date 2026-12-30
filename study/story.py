@@ -12,14 +12,14 @@ from PIL import Image
 from rasterio.enums import Resampling
 from rasterio.transform import RPCTransformer
 
-from study import figures, pictures, report, scoring
-from tanks import render, score
+from study import exam, figures, finder_check, pictures, report, scoring
+from tanks import render
 from tanks.frame import Frame
 from tanks.render import PIXEL
+from tanks.search import CUT_OFF
 from tanks.terrain import Ground
 
 EXAMPLES = report.ROOT / "data" / "examples"
-FINAL = "final_mean_of_three"
 SHOWN = "Rotterdam"
 COLUMNS = ["port", "row", "col", "width", "height", "kind", "score"]
 
@@ -102,18 +102,13 @@ def rendered(scene: dict, view: dict, top: int, left: int) -> np.ndarray:
 
 
 def example_windows() -> dict:
-    """The window of Rotterdam with the finds of version 1.0."""
-    record = {r["run"]: r for r in report.read_records()}[FINAL]
-    places, visible = report.labelled(record["scores"]["label_commit"])
-    chosen = places[places["role"] == scoring.PORTS[SHOWN.lower()]]
-    name = f"finds_{record['volume_name']}_{scoring.PORTS[SHOWN.lower()]}.csv"
-    finds = scoring.load_finds(report.ROOT / "cache" / name)
-    limit = score.threshold(score.grade(chosen, visible, finds), report.EXAMPLE_BUDGET)
-    return {SHOWN: (chosen, visible, finds, limit)}
+    """The window of Rotterdam with the boxes of the released model."""
+    places, visible = exam.tables([scoring.PORTS[SHOWN.lower()]])
+    return {SHOWN: (places, visible, finder_check.finds(), CUT_OFF)}
 
 
 def main(arguments: list[str] | None = None):
-    parser = argparse.ArgumentParser(description="Make data/examples again from cache/.")
+    parser = argparse.ArgumentParser(description="Make data/examples again from the public image.")
     parser.parse_args(arguments)
     scenes = pd.read_csv(report.ROOT / "data" / "scenes.csv").set_index("scene", drop=False)
     frames = pd.read_csv(report.ROOT / "data" / "frames.csv").set_index("scene")
