@@ -1,6 +1,6 @@
 # Experiments
 
-Detector runs, scored on training ports left out of training and, for the runs trained on all training ports, on Tianjin and Rotterdam. A row is one recipe: the mean over its seeds, with the range in brackets. Single runs are in ../experiments/*.json and are the thin lines and dots in the charts.
+Detector runs, scored on training ports left out of training and, for the runs trained on all training ports, on Tianjin and Rotterdam. A row is one recipe: the mean over its seeds, with the range in brackets. Single runs are in ../experiments/runs/*.json and are the thin lines and dots in the charts.
 
 ## Held-out training ports
 Held-out numbers are scored with labels version 3 (commit f6cf8a4). Version 3 adds 740 tanks on the ICEYE training images to version 2 and strikes one outline; none of the added tanks is counted, so a box on one of them counts neither as found nor as wrong. They come from boxes of mean_of_three and mean_of_three_ibm that a vision-language model accepts in two separate runs, so a find of another model on a tank that nobody listed still counts as wrong. The models were trained with version 2, except relabel, mean_of_three_relabel and more_ports, trained with version 3.

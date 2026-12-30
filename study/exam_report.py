@@ -12,7 +12,7 @@ from study.scoring import CURVE_BUDGETS
 
 FINDER_NAME = "average of three"
 PICTURE = "test.png"
-RECORDS = exam.ROOT / "experiments"
+RECORDS = exam.ROOT / "experiments" / "runs"
 HELD_FINDER = "mean_of_three"
 PAGE_NUMBERS = exam.ROOT / "page" / "assets" / "last.json"
 HELD_RING = "ring_search_held_out"

@@ -102,7 +102,7 @@ def test_the_committed_log_is_what_the_records_give():
 
 
 def test_records_are_plain_json():
-    for path in sorted((report.ROOT / "experiments").glob("*.json")):
+    for path in sorted(report.RECORDS.glob("*.json")):
         json.loads(path.read_text())
 
 
@@ -552,7 +552,7 @@ def test_iceye_stage_has_a_reserved_colour():
 
 
 def test_the_final_runs_are_the_weights_of_the_choice():
-    choice = json.loads((report.RECORDS / "final" / "choice.json").read_text())
+    choice = json.loads((report.EXPERIMENTS / "final" / "choice.json").read_text())
     records = {record["run"]: record for record in report.read_records()}
 
     members = [records[name] for name in ("final", "final_seed_1", "final_seed_2")]

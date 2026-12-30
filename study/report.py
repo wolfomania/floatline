@@ -37,12 +37,13 @@ from tanks import compare, dataset, score
 from tanks.render import PIXEL
 
 ROOT = Path(__file__).resolve().parents[1]
-RECORDS = ROOT / "experiments"
+EXPERIMENTS = ROOT / "experiments"
+RECORDS = EXPERIMENTS / "runs"
 DOCS = ROOT / "docs"
 PAGE = DOCS / "experiments.md"
 PICTURES = DOCS / IMAGES
-EXAMPLES = RECORDS / "examples.csv"
-ROOF = RECORDS / "roof_type" / "results.json"
+EXAMPLES = EXPERIMENTS / "examples.csv"
+ROOF = EXPERIMENTS / "roof_type" / "results.json"
 ROOF_RATE = "3%"
 OLD_COMMIT = "d4f0ff5"
 OLD_VERSION = 1
@@ -601,7 +602,7 @@ def held_section(records: list[dict]) -> list[str]:
 def opening(records: list[dict], halves: list[dict]) -> list[str]:
     rows = (
         "A row is one recipe: the mean over its seeds, with the range in brackets. Single runs "
-        "are in ../experiments/*.json and are the thin lines and dots in the charts."
+        "are in ../experiments/runs/*.json and are the thin lines and dots in the charts."
     )
     if not halves:
         return [f"{trained_on(records)} {rows}", "## Results"]
