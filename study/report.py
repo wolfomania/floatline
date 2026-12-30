@@ -1,4 +1,4 @@
-"""Score every run on the benchmarks and write EXPERIMENTS.md from the saved records."""
+"""Score the runs of version 1.0 and write docs/experiments_v1.md from the saved records."""
 
 import argparse
 import io
@@ -40,7 +40,10 @@ ROOT = Path(__file__).resolve().parents[1]
 EXPERIMENTS = ROOT / "experiments"
 RECORDS = EXPERIMENTS / "runs"
 DOCS = ROOT / "docs"
-PAGE = DOCS / "experiments.md"
+PAGE = DOCS / "experiments_v1.md"
+VERSION_NOTE = (
+    "These are the runs of version 1.0. The present tests are in [experiments.md](experiments.md)."
+)
 PICTURES = DOCS / IMAGES
 EXAMPLES = EXPERIMENTS / "examples.csv"
 ROOF = EXPERIMENTS / "roof_type" / "results.json"
@@ -623,6 +626,7 @@ def render(records: list[dict]) -> str:
     benchmarks = BENCHMARKS + (HELD_BENCHMARKS if halves else [])
     sections = [
         "# Experiments",
+        VERSION_NOTE,
         *opening(records, halves),
         picture("found", "Share of mapped tanks found against allowed wrong boxes, log scale."),
         *results(records),
