@@ -28,9 +28,9 @@ def read(scene: dict, tanks: pd.DataFrame) -> pd.DataFrame:
     answer = tanks[["osm_id"]].assign(
         level=np.nan, share=np.nan, clearness=np.nan, status="cannot be read"
     )
+    answer.loc[tanks["top"] == "closed", "status"] = "closed roof"
     if scene["mode"] == NO_ROOF_MODE:
         return answer
-    answer.loc[tanks["top"] == "closed", "status"] = "closed roof"
     known = tanks[
         (tanks["centre_source"] == PHOTOS)
         & tanks["map_lon"].between(float(scene["west"]), float(scene["east"]))

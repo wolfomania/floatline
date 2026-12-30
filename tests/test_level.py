@@ -62,8 +62,12 @@ def test_a_tank_without_measured_geometry_cannot_be_read():
     assert set(answer["status"]) == {"cannot be read"}
 
 
-def test_an_slea_image_cannot_be_read():
-    answer = level.read(scene() | {"mode": "SLEA"}, tank_list())
+def test_an_slea_image_gives_no_level_and_still_names_the_closed_roofs():
+    tanks = tank_list()
 
-    assert set(answer["status"]) == {"cannot be read"}
+    answer = level.read(scene() | {"mode": "SLEA"}, tanks)
+
+    closed = tanks["top"] == "closed"
+    assert set(answer.loc[closed, "status"]) == {"closed roof"}
+    assert set(answer.loc[~closed, "status"]) == {"cannot be read"}
     assert answer["level"].isna().all()
