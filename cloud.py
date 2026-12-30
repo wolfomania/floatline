@@ -22,9 +22,6 @@ heavy = (
     .add_local_python_source("tanks")
 )
 EMPTY_SHARE = 0.5
-MIN_SEEN = 0.9
-GUIDES = 40
-SURE_WALL = 0.04
 GPUS = 3
 LABELS = "v3"
 TILES = f"tiles_{LABELS}"
@@ -65,18 +62,6 @@ def redraw(scene: dict) -> dict:
     note.write_text(json.dumps(result))
     volume.commit()
     return result
-
-
-@app.function(image=light, cpu=4, memory=8192, timeout=1800)
-def draw(scene: dict, view: dict) -> bytes:
-    from tanks.frame import Frame
-    from tanks.render import render
-    from tanks.terrain import Ground
-
-    box = tuple(float(scene[side]) for side in ("west", "south", "east", "north"))
-    target = Path("/tmp/picture.tif")
-    render(f"/vsicurl/{scene['url']}", box, Ground(box), target, Frame(**view))
-    return target.read_bytes()
 
 
 @app.function(
@@ -276,81 +261,6 @@ def crop(job: dict) -> list[tuple[dict, bytes]]:
 
     with rasterio.open(ROOT / "scenes" / f"{job['scene']}.tif") as source:
         return exam.crops_of(source.read(1), job)
-
-
-@app.function(image=light, volumes={ROOT: volume}, cpu=4, memory=8192, timeout=1800)
-def close_ups(scene: dict, tanks: list[dict]) -> bytes:
-    import io
-    import threading
-    from concurrent.futures import ThreadPoolExecutor
-
-    import numpy as np
-    import rasterio
-    from rasterio.transform import RPCTransformer
-
-    from tanks import patches
-    from tanks.terrain import Ground
-
-    ground = Ground(tuple(float(scene[side]) for side in ("west", "south", "east", "north")))
-    local = threading.local()
-
-    def one(tank: dict):
-        if not hasattr(local, "source"):
-            local.source = rasterio.open(f"/vsicurl/{scene['url']}")
-            local.transformer = RPCTransformer(local.source.rpcs)
-        lon, lat = float(tank["lon"]), float(tank["lat"])
-        height = float(ground(lon, lat))
-        return patches.patch(local.source, local.transformer, lon, lat, height)
-
-    with ThreadPoolExecutor(8) as pool:
-        answers = list(pool.map(one, tanks))
-    packed = io.BytesIO()
-    np.savez_compressed(
-        packed,
-        osm_id=[tank["osm_id"] for tank in tanks],
-        amplitude=np.array([picture for picture, _ in answers], "float16"),
-        layover=[layover for _, layover in answers],
-    )
-    return packed.getvalue()
-
-
-@app.function(image=light, volumes={ROOT: volume}, cpu=8, memory=16384, timeout=3000)
-def measure(scene: dict, tanks: list[dict]) -> list[dict]:
-    import io
-    from concurrent.futures import ProcessPoolExecutor
-    from dataclasses import asdict
-
-    import numpy as np
-
-    from tanks import rings
-
-    with np.load(io.BytesIO(close_ups.local(scene, tanks))) as saved:
-        amplitude, layover = saved["amplitude"].astype("float32"), saved["layover"]
-    seen = np.flatnonzero((amplitude > 0).mean((1, 2)) > MIN_SEEN)
-    radius = np.array([float(tank["diameter"]) / 2 for tank in tanks])
-    walls = [tank.get("settled_wall") for tank in tanks]
-    reach = rings.FOUND if "score" in tanks[0] else rings.MAPPED
-    with ProcessPoolExecutor(8) as pool:
-        pictures = dict(zip(seen, pool.map(rings.contrast, amplitude[seen]), strict=True))
-        guides = sorted(seen, key=lambda index: -radius[index])[:GUIDES]
-        offset = rings.align([pictures[i] for i in guides], [radius[i] for i in guides])[:2]
-        jobs = [
-            pool.submit(rings.read, pictures[i], radius[i], layover[i], offset, walls[i], reach)
-            for i in seen
-        ]
-        readings = [job.result() for job in jobs]
-    return [
-        {
-            "scene": scene["scene"],
-            "osm_id": tanks[index]["osm_id"],
-            "layover": round(float(layover[index]), 4),
-            "shift_up": offset[0],
-            "shift_side": offset[1],
-            **{key: round(value, 3) for key, value in asdict(reading).items()},
-            "shows_roof": reading.shows_roof,
-        }
-        for index, reading in zip(seen, readings, strict=True)
-    ]
 
 
 def read(path: str) -> list[dict]:
@@ -711,54 +621,3 @@ def relabel_oversized(out: str):
     pooled = pd.read_csv(target / "key" / "pool.csv")
     shutil.rmtree(target / "reader" / "sheets")
     print(exam.lay(made, pooled, target), "in", target)
-
-
-@app.local_entrypoint()
-def picture(
-    only: str, name: str, lon: float, lat: float, size: int = 4096, pixel: float = 1.0, up: str = ""
-):
-    bearings = {row["scene"]: float(row["bearing"]) for row in read("data/frames.csv")}
-    for scene in read("data/scenes.csv"):
-        if re.search(only, scene["scene"]):
-            bearing = bearings[scene["scene"]] if up == "satellite" else 0
-            view = dict(lon=lon, lat=lat, bearing=bearing, layover=0, size=size, pixel=pixel)
-            target = Path("cache/pictures") / f"{name}_{scene['scene']}.tif"
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(draw.remote(scene, view))
-            print(target)
-
-
-@app.local_entrypoint()
-def zoom(only: str, tanks: str, scenes: str = "data/scenes.csv"):
-    chosen = [scene for scene in read(scenes) if re.search(only, scene["scene"])]
-    wanted = read(tanks)
-    for scene, packed in zip(chosen, close_ups.map(chosen, kwargs={"tanks": wanted}), strict=True):
-        target = Path("cache/close_ups") / f"{scene['scene']}.npz"
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(packed)
-        print(target.name, round(len(packed) / 1e6), "MB")
-
-
-def settled(rows: list[dict], tanks: list[dict]) -> list[dict]:
-    from statistics import median
-
-    sizes = []
-    for tank in tanks:
-        sure = [r for r in rows if r["osm_id"] == tank["osm_id"] and r["wall_margin"] >= SURE_WALL]
-        if sure:
-            width, wall = (median(row[key] for row in sure) for key in ("radius", "wall"))
-            sizes.append({**tank, "diameter": 2 * width, "settled_wall": wall})
-    return sizes
-
-
-@app.local_entrypoint()
-def gauge(only: str, tanks: str, output: str, scenes: str = "data/scenes.csv"):
-    chosen = [scene for scene in read(scenes) if re.search(only, scene["scene"])]
-    wanted = read(tanks)
-    for name in ("single", "settled"):
-        answers = list(measure.map(chosen, kwargs={"tanks": wanted}, return_exceptions=True))
-        failed = [repr(answer)[:200] for answer in answers if isinstance(answer, Exception)]
-        rows = [row for answer in answers if not isinstance(answer, Exception) for row in answer]
-        print(name, len(answers) - len(failed), "images,", len(rows), "readings", *failed)
-        write(output.replace(".csv", f"_{name}.csv"), rows)
-        wanted = settled(rows, wanted)
