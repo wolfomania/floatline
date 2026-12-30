@@ -14,7 +14,7 @@ Floatline finds oil tanks in public ICEYE radar images and estimates how full th
 
 **3. Give one answer for each tank:** a level in metres and percent, "closed roof", or "cannot be read".
 
-**The level step needs an aerial photo.** It reads only tanks whose centre and radius were measured in one. Without a photo Floatline gives the position and the roof type of a tank and no level. In Rotterdam 146 of the 636 listed tanks have a centre and radius from photos.
+**The level step needs an aerial photo.** Without one, Floatline gives the position and the roof type of a tank, but no level. In Rotterdam 146 of the 636 listed tanks have a centre and radius measured in a photo.
 
 ## Results
 
@@ -24,15 +24,15 @@ Floatline finds oil tanks in public ICEYE radar images and estimates how full th
 | Open or closed roof, without a photo | 355 tanks in ICEYE images of Los Angeles, Durban, Barcelona and Lisbon, not used in training | 84 of 124 open roofs recognised, 6 of 231 closed roofs called open |
 | Level | 82 open tanks in an ICEYE image of Rotterdam Europoort, compared with aerial photos taken 2.4 days earlier | level given for 61 tanks, median absolute error 0.36 m, 61% within 1 m |
 
-**Finding tanks.** At the same number of wrong boxes, one model of version 1.0, the earlier release, finds 273 of the 294 tanks and the average of its three models finds 272, so no gain in accuracy is shown. The ports were used once before. Every box without a listed or accepted tank counts as wrong, also the 97 of 454 on places that were never judged; in a sample of 60 of the 454, 6 were tanks and 19 were unclear. Of the 1,101 boxes above the cut-off on these images, 647 (59%) stand on a listed tank outline or on a place accepted as a tank in the first test.
+**Finding tanks.** At the same number of wrong boxes, one model of version 1.0, the earlier release, finds 273 of the 294 tanks and the average of its three models finds 272, so no gain in accuracy is shown. The ports were used once before. Of the 1,101 boxes above the cut-off, 647 (59%) stand on a listed tank outline or on a place accepted as a tank in the first test. The other 454 count as wrong; in a sample of 60 of them, 6 were tanks and 19 were unclear.
 
-**Roof type.** The cut-off planned for the roof test called 22% of the closed roofs open, against a limit of 6%; the numbers above use a second cut-off, also written down before the test, and are a second use of the labels.
+**Roof type.** An average of 15 classifiers was tested first. With its planned cut-off it called 22% of the closed roofs open, against a limit of 6%. The table gives the released single classifier with the cut-off 0, scored on the same labels after that test.
 
 **Level.** The level error includes oil pumped in or out during the 2.4 days, which the data cannot separate from reading errors. The reader that Floatline used before, which also fitted the size and the wall of each tank in the radar image, gave 53 levels with a median absolute error of 0.97 m and 51% within 1 m. The difference in the share within 1 m is not certain (-1 to +21 points). Without a radar image, the lowest known height of each roof is within 1 m for 34% of the same 61 tanks.
 
 ## Limits
 
-One level in five is more than 3 m off, and most large errors are too low. Levels under 10 m are more reliable (28 of 36 within 1 m) than higher ones (9 of 25). Tanks filled to within 2.5 m of the rim are not read reliably: 6 of 15 got a level, all too low, by 1.4 to 17.5 m. The level test covers one image of one port.
+One level in five is more than 3 m off, and most large errors are too low. Levels under 10 m are more reliable (28 of 36 within 1 m) than higher ones (9 of 25). Tanks filled to within 2.5 m of the rim are not read reliably: 6 of 15 got a level, all too low, by 1.4 to 17.5 m.
 
 The accuracy depends on the tank list. With centres and radii from the map instead of aerial photos, the same reader gives 44 levels with a median absolute error of 0.95 m.
 
@@ -68,7 +68,7 @@ Read the levels of the listed Europoort tanks from the two public ICEYE images, 
 uv run python -m study.from_list
 ```
 
-The function behind it is `tanks.level.read(scene, tanks)`, which takes one row of `data/scenes.csv` and a tank list. `tanks.roof.read` gives the roof type of tanks without a photo. It takes a table with `osm_id`, `lon`, `lat` and `radius`, and it needs `torch`, `torchvision` and the released file `weights/roof.pth`. The search writes the last three columns.
+The function behind it is `tanks.level.read(scene, tanks)`, which takes one row of `data/scenes.csv` and a tank list. `tanks.roof.read` gives the roof type of tanks without a photo. It takes a table with `osm_id`, `lon`, `lat` and `radius`, and it needs `torch`, `torchvision` and the released file `weights/roof.pth`. The search writes the last three columns; add a column `osm_id` with a unique name for each tank.
 
 Print the numbers of the three tests:
 
