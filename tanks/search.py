@@ -14,7 +14,7 @@ from tanks.render import render
 from tanks.terrain import Ground
 
 SCENES = Path(__file__).resolve().parents[1] / "data/scenes.csv"
-FINDER_CUTOFF = 0.5
+CUT_OFF = 0.4544
 SIDES = ("west", "south", "east", "north")
 COLUMNS = ("scene", "left", "top", "right", "bottom", "score", "lon", "lat", "radius")
 
@@ -25,7 +25,7 @@ def read_arguments(arguments: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--box", type=float, nargs=4, metavar=SIDES, help="area, for a URL")
     parser.add_argument("--weights", type=Path, required=True, help="the .pth file of the model")
     parser.add_argument("--out", type=Path, required=True, help="table of boxes to write")
-    parser.add_argument("--score", type=float, default=FINDER_CUTOFF, help="lowest score written")
+    parser.add_argument("--score", type=float, default=CUT_OFF, help="lowest score written")
     return parser.parse_args(arguments)
 
 
