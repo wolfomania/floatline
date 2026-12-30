@@ -1,4 +1,4 @@
-"""Search one radar image for tanks with the three released models and average their boxes."""
+"""Search one radar image for tanks with the trained model."""
 
 import argparse
 import csv
@@ -8,15 +8,12 @@ from pathlib import Path
 import numpy as np
 import rasterio
 
-from study import fuse
 from tanks import finder
 from tanks.frame import Frame
 from tanks.render import render
 from tanks.terrain import Ground
 
-WEIGHTS = "floatline-final-s{seed}.pth"
-SEEDS = (0, 1, 2)
-FLOOR = 0.05
+SCENES = Path(__file__).resolve().parents[1] / "data/scenes.csv"
 SHOWN = 0.5
 SIDES = ("west", "south", "east", "north")
 COLUMNS = ("scene", "left", "top", "right", "bottom", "score", "lon", "lat")
@@ -26,7 +23,7 @@ def read_arguments(arguments: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="python -m tanks.search", description=__doc__)
     parser.add_argument("scene", help="a scene of data/scenes.csv, or the URL of an ICEYE GRD")
     parser.add_argument("--box", type=float, nargs=4, metavar=SIDES, help="area, for a URL")
-    parser.add_argument("--weights", type=Path, required=True, help="folder of the .pth files")
+    parser.add_argument("--weights", type=Path, required=True, help="the .pth file of the model")
     parser.add_argument("--out", type=Path, required=True, help="table of boxes to write")
     parser.add_argument("--score", type=float, default=SHOWN, help="lowest score written")
     return parser.parse_args(arguments)
@@ -38,19 +35,11 @@ def locate(name: str, box: list[float] | None) -> tuple[str, str, tuple]:
         if not box:
             raise SystemExit("give --box west south east north with a URL")
         return Path(name).stem, name, tuple(box)
-    with finder.SCENES.open(newline="") as source:
+    with SCENES.open(newline="") as source:
         for scene in csv.DictReader(source):
             if scene["scene"] == name:
                 return name, scene["url"], tuple(box or (float(scene[side]) for side in SIDES))
     raise SystemExit(f"{name} is not in data/scenes.csv")
-
-
-def weight_files(folder: Path) -> list[Path]:
-    files = [folder / WEIGHTS.format(seed=seed) for seed in SEEDS]
-    missing = [file.name for file in files if not file.exists()]
-    if missing:
-        raise SystemExit(f"no {', '.join(missing)} in {folder}")
-    return files
 
 
 def redraw(url: str, box: tuple) -> tuple[np.ndarray, Frame]:
@@ -59,14 +48,6 @@ def redraw(url: str, box: tuple) -> tuple[np.ndarray, Frame]:
         frame = render(f"/vsicurl/{url}", box, Ground(box), target)
         with rasterio.open(target) as source:
             return source.read(1), frame
-
-
-def search(image: np.ndarray, weights: list[Path]) -> tuple[np.ndarray, np.ndarray]:
-    found = []
-    for file in weights:
-        model = finder.open_model(file)
-        found.append(np.column_stack(finder.find(model, image, floor=FLOOR)))
-    return fuse.fuse(found)
 
 
 def table(scene: str, frame: Frame, boxes: np.ndarray, scores: np.ndarray) -> list[dict]:
@@ -85,9 +66,10 @@ def table(scene: str, frame: Frame, boxes: np.ndarray, scores: np.ndarray) -> li
 def main(arguments: list[str] | None = None) -> None:
     options = read_arguments(arguments)
     scene, url, box = locate(options.scene, options.box)
-    weights = weight_files(options.weights)
+    if not options.weights.is_file():
+        raise SystemExit(f"no file {options.weights}")
     image, frame = redraw(url, box)
-    boxes, scores = search(image, weights)
+    boxes, scores = finder.find(finder.open_model(options.weights), image)
     kept = scores >= options.score
     rows = table(scene, frame, boxes[kept], scores[kept])
     with options.out.open("w", newline="") as target:

@@ -1,8 +1,8 @@
 import pandas as pd
 
-from tanks import finder
+from tanks import search
 
-DATA = finder.SCENES.parent
+DATA = search.SCENES.parent
 RESULTS = DATA.parent / "results"
 
 

@@ -6,8 +6,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from tanks.finder import SAME_BOX
-
+SAME_BOX = 0.5
 SIDES = ["left", "top", "right", "bottom"]
 ROLES = ("train", "tune", "check")
 CELL = 64.0

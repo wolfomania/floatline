@@ -4,7 +4,6 @@ import numpy as np
 import pytest
 import rasterio
 
-from study import exam
 from tanks import finder, search
 from tanks.frame import Frame
 
@@ -14,7 +13,7 @@ FRAME = Frame(lon=4.1, lat=51.95, bearing=0.0, layover=0.5, size=64, pixel=0.5)
 
 @pytest.fixture
 def stubbed(monkeypatch, tmp_path):
-    asked = {"floors": []}
+    asked = {}
 
     def render(url, box, ground, target):
         asked.update(url=url, box=box)
@@ -24,27 +23,25 @@ def stubbed(monkeypatch, tmp_path):
             output.write(np.zeros((1, 64, 64), "uint8"))
         return FRAME
 
-    def find(model, image, floor):
-        asked["floors"].append(floor)
+    def find(model, image):
         return np.array([[22.0, 2, 42, 42], [0, 0, 4, 4]]), np.array([0.9, 0.3])
 
     monkeypatch.setattr(search, "render", render)
     monkeypatch.setattr(search, "Ground", lambda box: None)
-    monkeypatch.setattr(finder, "open_model", lambda weights: weights)
+    monkeypatch.setattr(finder, "open_model", lambda weights: asked.update(weights=weights))
     monkeypatch.setattr(finder, "find", find)
-    for seed in range(3):
-        (tmp_path / f"floatline-final-s{seed}.pth").write_bytes(b"")
+    (tmp_path / "model.pth").write_bytes(b"")
     return asked
 
 
 def run(tmp_path, *words):
     out = tmp_path / "boxes.csv"
-    search.main([*words, "--weights", str(tmp_path), "--out", str(out)])
+    search.main([*words, "--weights", str(tmp_path / "model.pth"), "--out", str(out)])
     with out.open() as source:
         return list(csv.DictReader(source))
 
 
-def test_the_boxes_of_three_models_are_averaged_and_placed_on_the_map(stubbed, tmp_path):
+def test_the_boxes_of_the_model_are_placed_on_the_map(stubbed, tmp_path):
     rows = run(tmp_path, SCENE)
 
     lon, lat = FRAME.to_world(42 - 10, 32)
@@ -57,7 +54,7 @@ def test_the_boxes_of_three_models_are_averaged_and_placed_on_the_map(stubbed, t
     ]
     assert float(rows[0]["lon"]) == pytest.approx(float(lon), abs=1e-6)
     assert float(rows[0]["lat"]) == pytest.approx(float(lat), abs=1e-6)
-    assert stubbed["floors"] == [exam.FLOOR] * 3
+    assert stubbed["weights"] == tmp_path / "model.pth"
     assert stubbed["box"] == (4.099233, 51.921128, 4.191388, 51.978073)
 
 
@@ -81,6 +78,6 @@ def test_an_address_needs_the_corners_of_the_area(stubbed, tmp_path):
 def test_an_unknown_image_and_missing_weights_stop_the_run(stubbed, tmp_path):
     with pytest.raises(SystemExit, match="scenes.csv"):
         run(tmp_path, "nothing")
-    (tmp_path / "floatline-final-s2.pth").unlink()
-    with pytest.raises(SystemExit, match="floatline-final-s2.pth"):
+    (tmp_path / "model.pth").unlink()
+    with pytest.raises(SystemExit, match="model.pth"):
         run(tmp_path, SCENE)

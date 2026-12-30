@@ -1,5 +1,4 @@
 import importlib.util
-import json
 from pathlib import Path
 
 import pytest
@@ -10,22 +9,16 @@ script = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(script)
 
 
-def test_the_script_trains_on_the_images_of_the_released_weights():
-    choice = json.loads((ROOT / "experiments" / "final" / "choice.json").read_text())
+def test_the_model_is_taken_from_the_run_table_even_when_switched_off():
+    model = script.model_of("FINAL_s0_all")
 
-    chosen = script.training_images(ROOT)
-
-    assert len(chosen["train"]) == choice["training"]["images"]
-    assert chosen["valid"] == choice["training"]["validation"]
-
-
-def test_the_seed_is_an_argument_and_starts_at_zero():
-    assert script.read_arguments([]).seed == 0
-    assert script.read_arguments(["--seed", "2"]).seed == 2
+    assert (model["group"], model["schedule"], model["epochs"]) == ("all", "cosine", 3)
+    with pytest.raises(SystemExit, match="NONE"):
+        script.model_of("NONE")
 
 
 def test_missing_tiles_stop_the_run_before_training(tmp_path):
     (tmp_path / "a.npz").write_bytes(b"")
 
     with pytest.raises(SystemExit, match="b"):
-        script.check_tiles(tmp_path, {"train": ["a"], "valid": ["b"]})
+        script.check_tiles(tmp_path, ["a", "b"])

@@ -1,0 +1,101 @@
+"""Split the ICEYE training ports into two halves that take turns being held out."""
+
+from itertools import product
+
+import numpy as np
+import pandas as pd
+
+from tanks import dataset
+from tanks.folds import SPLIT, apart, centre
+
+BALANCED = ["tanks", "ports", "area_km2"]
+
+
+def choose(scenes: list[dict], satellites: list[str]) -> dict[str, list[str]]:
+    return {
+        "train": [
+            scene["scene"]
+            for scene in scenes
+            if scene["role"] == "train" and scene["satellite"] in satellites
+        ],
+        "valid": [scene["scene"] for scene in scenes if scene["role"] == "tune"],
+    }
+
+
+def ports(scenes: list[dict], visible: pd.DataFrame, places: pd.DataFrame) -> pd.DataFrame:
+    placed = dataset.usable(scenes, places.to_dict("records"))
+    chosen = pd.DataFrame(
+        [s for s in placed if s["role"] == "train" and s["satellite"] == SPLIT],
+        columns=["scene", "port"],
+    )
+    area = places.set_index("scene")["area_km2"]
+    counted = visible[visible["counts"].astype(bool)]["scene"].value_counts()
+    chosen = chosen.assign(
+        tanks=chosen["scene"].map(counted).fillna(0).astype(int),
+        area_km2=chosen["scene"].map(area),
+    )
+    return chosen.groupby("port", as_index=False).agg(
+        images=("scene", "size"), tanks=("tanks", "sum"), area_km2=("area_km2", "sum")
+    )
+
+
+def imbalance(shares: np.ndarray, side: np.ndarray) -> float:
+    return float(((shares[side].sum(axis=0) - 0.5) ** 2).sum())
+
+
+def halve(shares: np.ndarray) -> np.ndarray:
+    side = np.arange(len(shares)) % 2 == 1
+    while True:
+        changes = []
+        for first, second in product(range(len(shares)), repeat=2):
+            if first <= second:
+                changed = side.copy()
+                changed[list({first, second})] ^= True
+                changes.append(changed)
+        best = min(changes, key=lambda changed: imbalance(shares, changed))
+        if imbalance(shares, best) >= imbalance(shares, side) - 1e-12:
+            return side
+        side = best
+
+
+def table(scenes: list[dict], visible: pd.DataFrame, places: pd.DataFrame) -> pd.DataFrame:
+    found = ports(scenes, visible, places)
+    largest = found.sort_values(
+        ["tanks", "area_km2", "port"], ascending=[False, False, True]
+    ).assign(ports=1)
+    totals = largest[BALANCED].sum().replace(0, 1)
+    side = halve((largest[BALANCED] / totals).to_numpy(float))
+    if side[0]:
+        side = ~side
+    fold = pd.Series(side.astype(int), index=largest.index)
+    return found.assign(fold=fold)
+
+
+def fold(
+    scenes: list[dict],
+    visible: pd.DataFrame,
+    places: pd.DataFrame,
+    index: int,
+    satellites: list[str] | tuple[str, ...] = ("ICEYE", "Umbra"),
+    frozen: pd.DataFrame | None = None,
+) -> tuple[dict[str, list[str]], list[str]]:
+    """The training and validation images with one half held out, and the ports of that half."""
+    if index not in (0, 1):
+        raise ValueError(f"fold must be 0 or 1, not {index}")
+    halves = table(scenes, visible, places)
+    if frozen is not None:
+        missing = sorted(set(halves["port"]) - set(frozen["port"]))
+        if missing:
+            raise ValueError(f"no fold for {', '.join(missing)}")
+        halves = frozen
+    held = halves.loc[halves["fold"] == index, "port"].tolist()
+    placed = dataset.usable(scenes, places.to_dict("records"))
+    hidden = [
+        centre(s)
+        for s in scenes
+        if s["role"] == "train" and s["satellite"] == SPLIT and s["port"] in held
+    ]
+    kept = [
+        s for s in placed if s["role"] != "train" or (s["port"] not in held and apart(s, hidden))
+    ]
+    return choose(kept, list(satellites)), held

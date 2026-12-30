@@ -39,6 +39,7 @@ def test_the_rate_per_step_and_the_averaged_weights(tmp_path, monkeypatch, sched
     def record(optimizer, args, kwargs):
         rates.append(max(group["lr"] for group in optimizer.param_groups))
 
+    monkeypatch.setattr(finder, "TRAIN_BATCH", 1)
     keep = finder.keep_epochs
 
     def spy(output):
@@ -55,12 +56,11 @@ def test_the_rate_per_step_and_the_averaged_weights(tmp_path, monkeypatch, sched
     try:
         output = finder.train(
             tmp_path,
-            {"train": ["s"], "valid": []},
+            ["s"],
             tmp_path / "work",
             EPOCHS,
             rate=RATE,
             workers=0,
-            recipe=finder.Recipe(batch_size=1),
             schedule=schedule,
         )
     finally:
@@ -84,5 +84,5 @@ def test_the_rate_per_step_and_the_averaged_weights(tmp_path, monkeypatch, sched
     assert same(saved[-1], ema)
     assert not same(saved[0], saved[-1])
     assert any(not torch.equal(ema[k], live[k]) for k in ema)
-    loaded = finder.build(finder.Recipe(), pretrain_weights=str(output / f"epoch_{EPOCHS - 1}.pth"))
+    loaded = finder.build(pretrain_weights=str(output / f"epoch_{EPOCHS - 1}.pth"))
     assert same(loaded.model.model.state_dict(), ema)

@@ -121,3 +121,8 @@ def test_overlapping_pairs_need_close_centres():
     ).assign(radius=10.0, role="train", rejected=False, diameter=10.0, port="p", satellite="ICEYE")
 
     assert explore.overlapping_pairs(tanks)["pair"].tolist() == ["w1 w2"]
+
+
+def test_flatten_changes_only_the_bright_levels():
+    levels = np.array([[0, 1], [80, 180]], "uint8")
+    assert explore.flatten(levels, 0.6).tolist() == [[0, 1], [80, 140]]

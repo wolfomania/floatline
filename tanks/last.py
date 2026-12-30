@@ -8,10 +8,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from study import held
-from study.scoring import ROOT
-from tanks import compare, folds, score
+from tanks import compare, dataset, folds, score
 
+ROOT = Path(__file__).resolve().parents[1]
 RUNS = ROOT / "experiments" / "last_runs.csv"
 FLOOR = 0.05
 DRAWS = 4000
@@ -41,8 +40,8 @@ class Graded(compare.Port):
     levels: np.ndarray  # every wrong score of all ports, sorted
 
 
-def models(path: Path = RUNS) -> list[Model]:
-    """One model per group of each row that is switched on."""
+def models(path: Path = RUNS, every: bool = False) -> list[Model]:
+    """One model per group of each row that is switched on, or of every row."""
     result = []
     for row in pd.read_csv(path).to_dict("records"):
         groups = [folds.EVERY] if row["groups"] == folds.EVERY else list(row["groups"])
@@ -50,7 +49,7 @@ def models(path: Path = RUNS) -> list[Model]:
         result += [
             Model(f"{row['run']}_s{row['seed']}_{group}", group=group, **fields)
             for group in groups
-            if row["on"]
+            if row["on"] or every
         ]
     return result
 
@@ -166,7 +165,11 @@ def table(runs: dict[str, list[list[Graded]]], draws: int = DRAWS) -> pd.DataFra
 
 
 def joined(paths: list[Path]) -> pd.DataFrame:
-    return pd.concat([held.saved(path, FLOOR) for path in paths], ignore_index=True)
+    """The saved boxes of several models with the base circle of each, from the lowest score."""
+    found = pd.concat([pd.read_csv(path) for path in paths], ignore_index=True)
+    row, col, radius = dataset.base(found[["left", "top", "right", "bottom"]].to_numpy(float))
+    found = found.assign(row=row, col=col, radius=radius)
+    return found[found["score"] >= FLOOR].reset_index(drop=True)
 
 
 def of_runs(folder: Path, path: Path = RUNS) -> dict[str, list[pd.DataFrame]]:

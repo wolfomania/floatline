@@ -13,7 +13,7 @@ from scipy.spatial import cKDTree
 
 from study import figures, held, pictures, scoring
 from study.report import labelled
-from tanks import dataset, finder, score, tiles
+from tanks import dataset, score, tiles
 from tanks.render import PIXEL
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,10 +27,18 @@ PATCH = 16
 FLAT_BAND = (80, 100)
 MIN_PATCHES = 100
 UMBRA_SLOPE = 0.6
+KNEE = 80
 TILES_BYTES = 700_000
 PICTURE_BYTES = 500_000
 QUALITIES = range(85, 25, -5)
 SHRINK = 0.9
+
+
+def flatten(pixels: np.ndarray, slope: float) -> np.ndarray:
+    """Draw the levels above the knee closer to it and keep the others."""
+    levels = np.arange(256.0)
+    levels = np.where(levels > KNEE, KNEE + slope * (levels - KNEE), levels)
+    return levels.round().astype("uint8")[pixels]
 
 
 def allowed(scenes: pd.DataFrame) -> pd.DataFrame:
@@ -263,7 +271,7 @@ def image_table(folder: Path, scenes: pd.DataFrame) -> pd.DataFrame:
         boxes = saved["boxes"]
         toned = {}
         if scene.satellite == "Umbra":
-            flattened = brightness(finder.flatten(sampled(saved["pixels"]), UMBRA_SLOPE))
+            flattened = brightness(flatten(sampled(saved["pixels"]), UMBRA_SLOPE))
             toned = {f"toned_{key}": value for key, value in flattened.items()}
         rows.append(
             {
@@ -449,7 +457,7 @@ def draw_toned(folder: Path, images: pd.DataFrame, path: Path) -> None:
     shown = {
         "ICEYE": (iceye, SATELLITES["ICEYE"]),
         "Umbra": (umbra, BLUE),
-        f"Umbra, umbra_slope {UMBRA_SLOPE}": (finder.flatten(umbra, UMBRA_SLOPE), BLUE),
+        f"Umbra, umbra_slope {UMBRA_SLOPE}": (flatten(umbra, UMBRA_SLOPE), BLUE),
     }
     figures.style()
     figure, axes = plt.subplots(

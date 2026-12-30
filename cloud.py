@@ -3,6 +3,7 @@
 import csv
 import json
 import re
+from dataclasses import asdict
 from pathlib import Path
 
 import modal
@@ -25,7 +26,6 @@ EMPTY_SHARE = 0.5
 GPUS = 3
 LABELS = "v3"
 TILES = f"tiles_{LABELS}"
-MAP_TILES = f"tiles_map_{LABELS}"
 LABEL_FILES = [
     f"data/{name}.csv"
     for name in ("tanks", "unmapped", "places", "label_errors", "left_out", "duplicates")
@@ -104,7 +104,6 @@ def cut_tiles(
     folder: str,
     errors: set[str],
     labels: str,
-    empty_share: float,
     smallest: float = 8.0,
     share: float = 0.0,
 ) -> dict:
@@ -123,7 +122,7 @@ def cut_tiles(
     shift = rings.Placement(*(float(spot[key]) for key in rings.Placement._fields))
     tanks = tanks[(tanks["diameter"] >= smallest) & ~tanks["osm_id"].isin(errors)]
     outlined = dataset.move(dataset.boxes(frame, tanks), shift, frame.pixel)
-    tiles = dataset.cut(image, outlined, empty_share, seed=0, share=share)
+    tiles = dataset.cut(image, outlined, EMPTY_SHARE, seed=0, share=share)
     target = ROOT / folder / f"{scene['scene']}.npz"
     target.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
@@ -153,53 +152,33 @@ def labels_of(folder: Path, scenes: list[str]) -> str:
     return ",".join(sorted(found))
 
 
-def saved_recipe(name: str) -> dict:
-    note = ROOT / "models" / name / "run.json"
-    return json.loads(note.read_text())["recipe"] if note.exists() else {}
-
-
 @app.function(
     image=heavy, volumes={ROOT: volume}, gpu="A10G", cpu=6, memory=24576, timeout=4 * 3600
 )
-def train(
-    name: str,
-    folder: str,
-    chosen: dict[str, list[str]],
-    epochs: int,
-    seed: int,
-    rate: float,
-    recipe: dict,
-    fold: int,
-    held: list[str],
-) -> dict:
+def train(model: dict, images: list[str]) -> str:
     import shutil
-    from dataclasses import asdict
 
     from tanks import finder
 
-    settings = finder.Recipe(**recipe)
     output = finder.train(
-        ROOT / folder, chosen, Path("/tmp/finder"), epochs, seed, rate, recipe=settings
+        ROOT / model["tiles"],
+        images,
+        Path("/tmp/finder"),
+        model["epochs"],
+        model["seed"],
+        model["rate"],
+        schedule=model["schedule"],
     )
-    target = ROOT / "models" / name
+    target = ROOT / "models" / model["name"]
     target.mkdir(parents=True, exist_ok=True)
-    for file in ("checkpoint_best_total.pth", "metrics.csv", "training_config.json"):
+    shutil.copy(output / f"epoch_{model['epochs'] - 1}.pth", target / "model.pth")
+    for file in ("metrics.csv", "training_config.json"):
         if (output / file).exists():
             shutil.copy(output / file, target / file)
-    note = {
-        "recipe": asdict(settings),
-        "seed": seed,
-        "fold": None if fold < 0 else fold,
-        "held_ports": held,
-        "label_commit": labels_of(ROOT / folder, [s for part in chosen.values() for s in part]),
-        "epochs": epochs,
-        "rate": rate,
-        "folder": folder,
-        "images": chosen,
-    }
+    note = model | {"label_commit": labels_of(ROOT / model["tiles"], images), "images": images}
     (target / "run.json").write_text(json.dumps(note, indent=1))
     volume.commit()
-    return {"name": name, "files": sorted(path.name for path in output.iterdir())}
+    return str(target / "model.pth")
 
 
 @app.function(
@@ -211,21 +190,18 @@ def train(
     timeout=3600,
     max_containers=GPUS,
 )
-def find(name: str, scenes: list[str], recipe: dict, flip: bool, floor: float) -> list[dict]:
+def find(name: str, scenes: list[str]) -> list[dict]:
     import rasterio
 
     from tanks import finder
 
-    settings = finder.Recipe(**(recipe or saved_recipe(name)))
-    model = finder.open_model(ROOT / "models" / name / "checkpoint_best_total.pth", settings)
-    lower = "" if floor == finder.FLOOR else f"_{floor}"
-    folder = ROOT / "finds" / ((f"{name}_flip" if flip else name) + lower)
+    model = finder.open_model(ROOT / "models" / name / "model.pth")
     rows = []
     for scene in scenes:
-        saved = folder / f"{scene}.json"
+        saved = ROOT / "finds" / name / f"{scene}.json"
         if not saved.exists():
             with rasterio.open(ROOT / "scenes" / f"{scene}.tif") as source:
-                finds = finder.rows(scene, *finder.find(model, source.read(1), flip, floor))
+                finds = finder.rows(scene, *finder.find(model, source.read(1)))
             saved.parent.mkdir(parents=True, exist_ok=True)
             saved.write_text(json.dumps(finds))
             volume.commit()
@@ -290,46 +266,14 @@ def left_out() -> set[str]:
     return {row["scene"] for row in checked("data/left_out.csv")}
 
 
-def frozen_folds():
-    import pandas as pd
+def model_of(name: str) -> dict:
+    """One model of experiments/last_runs.csv, such as NEW_s0_A or FINAL_s0_all."""
+    from tanks import last
 
-    path = Path("data/folds.csv")
-    return pd.read_csv(path) if path.exists() else None
-
-
-def fold_inputs() -> tuple:
-    import pandas as pd
-
-    tables = (pd.read_csv(f"data/{name}.csv") for name in ("visible", "places"))
-    return (read("data/scenes.csv"), *tables)
-
-
-def training_images(satellites: list[str], fold: int) -> tuple[dict[str, list[str]], list[str]]:
-    from tanks import dataset, finder, folds
-
-    if fold < 0:
-        placed = dataset.usable(read("data/scenes.csv"), read("data/places.csv"))
-        return finder.choose(placed, satellites), []
-    return folds.fold(*fold_inputs(), fold, satellites, frozen_folds())
-
-
-def search_images(role: str, only: str, fold: int) -> list[str]:
-    from tanks import dataset, folds
-
-    placed = dataset.usable(read("data/scenes.csv"), read("data/places.csv"))
-    chosen = [s for s in placed if s["role"] == role and re.search(only, s["scene"])]
-    if fold >= 0:
-        if role != "train":
-            raise ValueError(f"a fold holds out train ports, not {role} ports")
-        _, held = folds.fold(*fold_inputs(), fold, frozen=frozen_folds())
-        chosen = [s for s in chosen if s["port"] in held and s["satellite"] == folds.SPLIT]
-    return [scene["scene"] for scene in chosen]
-
-
-def finds_path(name: str, role: str, flip: bool, fold: int) -> str:
-    held = "" if fold < 0 else f"_fold{fold}"
-    mirrored = "_flip" if flip else ""
-    return f"cache/finds_{name}{held}{mirrored}_{role}.csv"
+    models = {model.name: model for model in last.models(Path(last.RUNS), every=True)}
+    if name not in models:
+        raise SystemExit(f"no model {name} in {last.RUNS.name}; known: {', '.join(models)}")
+    return asdict(models[name])
 
 
 def label_commit() -> str:
@@ -377,33 +321,21 @@ def align(keep: bool = False):
 
 
 @app.local_entrypoint()
-def tile(
-    mapped_only: bool = False,
-    empty_share: float = EMPTY_SHARE,
-    smallest: float = 8.0,
-    share: float = 0.0,
-    satellite: str = "",
-    folder: str = "",
-):
+def tile(smallest: float = 8.0, share: float = 0.0, satellite: str = "", folder: str = ""):
     """With folder, cut into it and leave data/tiles.csv as it is."""
     from tanks import dataset
 
-    outlines = Path("data/tanks.csv").read_text() if mapped_only else every_outline()
-    usual = empty_share == EMPTY_SHARE
-    named = bool(folder)
-    folder = folder or (MAP_TILES if mapped_only else TILES) + ("" if usual else "_empty")
     spots = {spot["scene"]: spot for spot in read("data/places.csv")}
-    errors, commit = label_errors(), label_commit()
+    errors, commit, outlines = label_errors(), label_commit(), every_outline()
     placed = dataset.usable(read("data/scenes.csv"), list(spots.values()))
     jobs = [
         (
             scene,
             outlines,
             spots[scene["scene"]],
-            folder,
+            folder or TILES,
             dataset.rejected(errors, scene["scene"]) | dataset.duplicates(Path("data")),
             commit,
-            empty_share,
             smallest,
             share,
         )
@@ -411,82 +343,51 @@ def tile(
         if scene["role"] in ("train", "tune") and satellite in ("", scene["satellite"])
     ]
     rows = sort_out(list(cut_tiles.starmap(jobs, return_exceptions=True)))
-    if usual and not mapped_only and not named:
+    if not folder:
         write("data/tiles.csv", sorted(rows, key=lambda row: row["scene"]))
     total = {key: sum(row[key] for row in rows) for key in ("tiles", "boxes")}
-    print(total["tiles"], "tiles", total["boxes"], "boxes in", folder)
+    print(total["tiles"], "tiles", total["boxes"], "boxes in", folder or TILES)
 
 
 @app.local_entrypoint()
-def learn(
-    name: str,
-    satellites: str = "ICEYE,Umbra",
-    folder: str = TILES,
-    epochs: int = 10,
-    seed: int = 0,
-    rate: float = 1e-4,
-    recipe: str = "",
-    fold: int = -1,
-):
-    from dataclasses import asdict
+def learn(name: str):
+    """Train one model of experiments/last_runs.csv."""
+    from tanks import folds
 
-    from tanks import finder
-
-    chosen, held = training_images(satellites.split(","), fold)
-    settings = asdict(finder.read_recipe(recipe))
-    print(train.remote(name, folder, chosen, epochs, seed, rate, settings, fold, held))
+    model = model_of(name)
+    training, _ = folds.images(model["group"])
+    print(train.remote(model, training))
 
 
-def save_finds(path: Path, answers, floor: float, whole: bool) -> int:
-    """Write the finds image by image; a whole search is written only when nothing failed."""
-    part, count, failed = path.with_suffix(".part"), 0, []
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with part.open("w", newline="") as table:
-        writer = None
-        for answer in answers:
-            if isinstance(answer, Exception):
-                failed.append(repr(answer)[:300])
-                continue
-            rows = [row for row in answer if row["score"] >= floor]
-            if rows and writer is None:
-                writer = csv.DictWriter(table, rows[0].keys())
-                writer.writeheader()
-            if rows:
-                writer.writerows(rows)
-            count += len(rows)
+def save_finds(path: Path, answers) -> int:
+    """Write the finds of all images, or nothing when a search failed."""
+    answers = list(answers)
+    failed = [repr(answer)[:300] for answer in answers if isinstance(answer, Exception)]
     if failed:
         print("failed", *failed)
-    if failed and whole:
-        part.unlink()
         raise SystemExit("nothing written")
-    part.replace(path)
-    return count
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = [row for answer in answers for row in answer]
+    with path.open("w", newline="") as table:
+        writer = csv.DictWriter(table, ["scene", "left", "top", "right", "bottom", "score"])
+        writer.writeheader()
+        writer.writerows(rows)
+    return len(rows)
 
 
 @app.local_entrypoint()
-def search(
-    name: str,
-    role: str,
-    only: str = "",
-    recipe: str = "",
-    flip: bool = False,
-    fold: int = -1,
-    exam: bool = False,
-):
-    from dataclasses import asdict
+def search(name: str, only: str = ""):
+    """Search whole images: the ports a model did not train on, or with FINAL any image."""
+    from tanks import dataset, folds
 
-    from study import exam as test
-    from tanks import finder
-
-    test.guard([role], exam)
-    sealed = role == test.TEST
-    if sealed and (only or fold >= 0):
-        raise SystemExit("role test is searched whole")
-    chosen = search_images(role, only, fold)
-    floor = test.FLOOR if sealed else finder.FLOOR
-    settings = asdict(finder.read_recipe(recipe)) if recipe else {}
-    jobs = [(name, chosen[s::GPUS], settings, flip, floor) for s in range(min(GPUS, len(chosen)))]
-    answers = find.starmap(jobs, return_exceptions=True)
-    path = Path(finds_path(name, role, flip, fold))
-    count = save_finds(path, answers, floor if sealed else 0, sealed)
+    group = model_of(name)["group"]
+    if group == folds.EVERY:
+        placed = dataset.usable(read("data/scenes.csv"), read("data/places.csv"))
+        chosen = [scene["scene"] for scene in placed]
+    else:
+        chosen = folds.images(group)[1]
+    chosen = [scene for scene in chosen if re.search(only, scene)]
+    jobs = [(name, chosen[start::GPUS]) for start in range(min(GPUS, len(chosen)))]
+    path = Path("cache/finds") / name / "finds.csv"
+    count = save_finds(path, find.starmap(jobs, return_exceptions=True))
     print(count, "boxes in", path)

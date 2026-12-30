@@ -8,7 +8,8 @@ import numpy as np
 import pandas as pd
 
 from study import explore
-from tanks import dataset, finder, folds, score, tiles
+from study.halves import fold as half_fold
+from tanks import dataset, score, tiles
 from tanks.render import PIXEL
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -123,7 +124,7 @@ def flat_with_floor(folder: Path, scenes: pd.DataFrame) -> dict:
         stack = explore.sampled(explore.read_tiles(folder, scene.scene)["pixels"])
         shown = {scene.satellite: stack}
         if scene.satellite == "Umbra":
-            shown["Umbra toned"] = finder.flatten(stack, explore.UMBRA_SLOPE)
+            shown["Umbra toned"] = explore.flatten(stack, explore.UMBRA_SLOPE)
         for name, pixels in shown.items():
             side = pixels.shape[1] // explore.PATCH
             parts = pixels.reshape(len(pixels), side, explore.PATCH, side, explore.PATCH)
@@ -186,7 +187,7 @@ def shares_of_halves(folder: Path, scenes: pd.DataFrame, data: dict) -> dict:
     rows = scenes.to_dict("records")
     result = {}
     for index in (0, 1):
-        chosen, _ = folds.fold(
+        chosen, _ = half_fold(
             rows, data["visible"], data["places"], index, ["ICEYE", "Umbra"], frozen
         )
         table = scenes[scenes["scene"].isin(chosen["train"])][["scene", "port", "satellite"]]
