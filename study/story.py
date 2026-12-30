@@ -21,81 +21,7 @@ from tanks.terrain import Ground
 EXAMPLES = report.ROOT / "data" / "examples"
 FINAL = "final_mean_of_three"
 UNSEEN = "Copenhagen"
-SHADES = [figures.ORANGE, "#f4a57f", "#8f300a"]
-METHODS = {"finder": "average of three", "ring search": "ring search"}
 COLUMNS = ["port", "row", "col", "width", "height", "kind", "score"]
-STAGES = {"before": "before the judgement", "after": "after the judgement"}
-SETS = {"after_label_check": "after the label check", "all_mapped": "all mapped tanks"}
-FOUND = {
-    "found_20": "20, %",
-    "found_50": "50, %",
-    "found_100": "100, %",
-    "found_20_100": "20-100, %",
-}
-
-
-def members(run: str, records: list[dict]) -> list[dict]:
-    named = {record["run"]: record for record in records}
-    chosen = named[run]
-    if "combines" not in chosen:
-        return [chosen]
-    return [
-        record
-        for record in records
-        if record.get("group") == chosen["compare_with"]
-        and record["settings"]["seed"] in chosen["combines"]
-    ]
-
-
-def found_table(scores: dict[str, dict]) -> pd.DataFrame:
-    rows = {name: [values[key] for key in FOUND] for name, values in scores.items()}
-    return pd.DataFrame.from_dict(rows, orient="index", columns=list(FOUND.values()))
-
-
-def label_counts(scenes, places, visible, errors, gone) -> pd.DataFrame:
-    role = scenes.set_index("scene")["role"]
-    columns = {
-        "images": role.value_counts(),
-        "aligned": role[role.index.isin(places["scene"])].value_counts(),
-        "left out": role[role.index.isin(gone["scene"])].value_counts(),
-        "rejected": errors["scene"].map(role).value_counts(),
-        "counted": visible.loc[visible["counts"], "scene"].map(role).value_counts(),
-    }
-    table = pd.DataFrame(columns).reindex(columns["images"].index.sort_values())
-    return table.fillna(0).astype(int)
-
-
-def training_curves(histories: dict[str, pd.DataFrame]):
-    figure, axes = plt.subplots(1, 2, figsize=(9, 3.4))
-    for index, (name, history) in enumerate(histories.items()):
-        halves = history.groupby(history.get("half", pd.Series(0, history.index)))
-        for half, epochs in halves:
-            number = epochs["epoch"] + 1
-            label = f"{name}, half {half}" if "half" in history else name
-            style = {"color": SHADES[index % len(SHADES)], "ls": "--" if half else "-"}
-            axes[0].plot(number, epochs["train_loss"], label=label, **style)
-            axes[1].plot(number, epochs["map_50_95"], **style)
-    axes[0].set(xlabel="epoch", ylabel="training loss")
-    axes[1].set(xlabel="epoch", ylabel="validation mAP50-95")
-    for axis in axes:
-        axis.xaxis.get_major_locator().set_params(integer=True)
-    axes[0].legend(fontsize=8)
-    figure.tight_layout()
-    return figure
-
-
-def found_curves(curves: dict[str, list[float]]):
-    figure, axis = plt.subplots(figsize=(6, 3.6))
-    for name, shares in curves.items():
-        colour = figures.GREY if name == "ring search" else figures.ORANGE
-        axis.plot(scoring.CURVE_BUDGETS, shares, color=colour, lw=2, label=name)
-    ticks = [5, 10, 20, 50, 100, 200]
-    axis.set_xscale("log")
-    axis.set_xticks(ticks, ticks)
-    axis.minorticks_off()
-    axis.set(xlabel="wrong boxes per 100 km²", ylabel="tanks found, %", ylim=(0, 100))
-    axis.legend(loc="center right")
-    return figure
 
 
 def found_and_missed(picture: np.ndarray, boxes: pd.DataFrame, title: str):
@@ -191,19 +117,6 @@ def example_windows() -> dict:
     limit = score.threshold(score.grade(places, visible, finds), report.EXAMPLE_BUDGET)
     windows[UNSEEN] = (places[places["port"] == UNSEEN], visible, finds, limit)
     return windows
-
-
-def exam_table(result: dict) -> pd.DataFrame:
-    rows = []
-    for stage, stage_name in STAGES.items():
-        for labels, labels_name in SETS.items():
-            if stage not in result:
-                continue
-            for method, label in METHODS.items():
-                values = result[stage][labels]["methods"][method]
-                row = {"boxes": stage_name, "labels": labels_name, "method": label}
-                rows.append(row | {name: values[key] for key, name in FOUND.items()})
-    return pd.DataFrame(rows)
 
 
 def main(arguments: list[str] | None = None):

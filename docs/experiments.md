@@ -132,7 +132,7 @@ The share within 1 m rises by 10 points on the test, with an interval of -1 to +
 | New reader | 61% | 0.36 |
 | Level in the photos of April 2025 | 33% | 3.80 |
 | Lowest known position of the roof | 34% | 3.36 |
-| Best fixed level, chosen on the test (3.6 m) | 33% | |
+| Best fixed level, chosen on the test (3.6 m) | 33% | 3.38 |
 
 - For the 41 tanks whose roof stood more than 1 m higher or lower in April 2025, 46% (32 to 61) of the levels are within 1 m and the median absolute error is 1.20 m.
 - 20 of the 24 errors over 1 m are too low.

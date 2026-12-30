@@ -80,17 +80,43 @@ def within(level, rows: pd.DataFrame) -> str:
     )
 
 
-def simple_answers(test: pd.DataFrame):
-    given = test[test["given_new"]]
+def simple(given: pd.DataFrame) -> dict[str, pd.Series]:
+    """Levels that need no radar image."""
     heights = np.arange(0, 25, 0.05)
     shares = [((height - given["level_photo"]).abs() < 1).mean() for height in heights]
-    lowest = np.fmin(given["level_april_2025"], given["level_laser"])
-    moved = given[(given["level_april_2025"] - given["level_photo"]).abs() > MOVED]
+    best = heights[np.argmax(shares)]
+    return {
+        "photo of April 2025": given["level_april_2025"],
+        "laser survey of December 2025": given["level_laser"],
+        "lowest known position": np.fmin(given["level_april_2025"], given["level_laser"]),
+        f"best fixed level, {best:.1f} m": pd.Series(best, given.index),
+    }
+
+
+def answers(test: pd.DataFrame) -> pd.DataFrame:
+    """Both readers and the simple answers, the latter on the tanks of the new reader."""
+    given = {reader: test[test[f"given_{reader}"]] for reader in READERS}
+    levels = {
+        "new reader": given["new"]["level_new"],
+        "earlier reader": given["old"]["level_old"],
+        **simple(given["new"]),
+    }
+    error = {name: (level - test["level_photo"]).abs().dropna() for name, level in levels.items()}
+    return pd.DataFrame(
+        {
+            "levels": {name: len(size) for name, size in error.items()},
+            "median error, m": {name: size.median() for name, size in error.items()},
+            "within 1 m, %": {name: 100 * (size < 1).mean() for name, size in error.items()},
+        }
+    )
+
+
+def simple_answers(test: pd.DataFrame):
+    given = test[test["given_new"]]
     print(f"== simple answers on the {len(given)} tanks of the new reader")
-    print(f"  April 2025 photo: {within(given['level_april_2025'], given)}")
-    print(f"  laser survey: {within(given['level_laser'], given)}")
-    print(f"  lowest known position: {within(lowest, given)}")
-    print(f"  best constant, {heights[np.argmax(shares)]:.1f} m: {100 * max(shares):.0f}%")
+    for name, level in simple(given).items():
+        print(f"  {name}: {within(level, given)}")
+    moved = given[(given["level_april_2025"] - given["level_photo"]).abs() > MOVED]
     print(f"== {len(moved)} tanks with a roof more than {MOVED:g} m away in April 2025")
     print(f"  new reader: {within(moved['level_new'], moved)}")
 
@@ -114,10 +140,14 @@ def errors(test: pd.DataFrame):
     )
 
 
-def main():
+def saved() -> pd.DataFrame:
     table = pd.read_csv(TABLE)
-    for reader in READERS:
-        table[f"given_{reader}"] = table[f"given_{reader}"].eq(True)
+    given = {f"given_{reader}": table[f"given_{reader}"].eq(True) for reader in READERS}
+    return table.assign(**given)
+
+
+def main():
+    table = saved()
     development = table[table["set"] == "development"]
     test = table[table["set"] == "test"]
     show(development, "development (Botlek, Umbra)")
