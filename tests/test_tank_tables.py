@@ -24,3 +24,10 @@ def test_every_value_of_the_tank_list_has_a_source_and_a_date():
     for value in ("radius", "ground", "rim", "top"):
         given = listed[value].notna() & (listed["top_source"] != "not read")
         assert listed.loc[given, [f"{value}_source", f"{value}_date"]].notna().all().all()
+
+
+def test_the_listed_basins_are_water_in_the_table():
+    listed = pd.read_csv(DATA / "water_basins.csv")["osm_id"]
+    mapped = pd.read_csv(DATA / "tanks.csv").set_index("osm_id")
+
+    assert mapped.loc[listed, "is_water"].all()

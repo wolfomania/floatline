@@ -12,7 +12,7 @@ from PIL import Image
 from rasterio.enums import Resampling
 from rasterio.transform import RPCTransformer
 
-from study import exam, figures, pictures, report, scoring
+from study import figures, pictures, report, scoring
 from tanks import render, score
 from tanks.frame import Frame
 from tanks.render import PIXEL
@@ -20,7 +20,7 @@ from tanks.terrain import Ground
 
 EXAMPLES = report.ROOT / "data" / "examples"
 FINAL = "final_mean_of_three"
-UNSEEN = "Copenhagen"
+SHOWN = "Rotterdam"
 COLUMNS = ["port", "row", "col", "width", "height", "kind", "score"]
 
 
@@ -102,21 +102,14 @@ def rendered(scene: dict, view: dict, top: int, left: int) -> np.ndarray:
 
 
 def example_windows() -> dict:
-    """Tianjin and Rotterdam from the development finds, the unseen port from the test finds."""
+    """The window of Rotterdam with the finds of version 1.0."""
     record = {r["run"]: r for r in report.read_records()}[FINAL]
     places, visible = report.labelled(record["scores"]["label_commit"])
-    cache = report.ROOT / "cache"
-    windows = {}
-    for port, role in scoring.PORTS.items():
-        chosen = places[places["role"] == role]
-        finds = scoring.load_finds(cache / f"finds_{record['volume_name']}_{role}.csv")
-        limit = score.threshold(score.grade(chosen, visible, finds), report.EXAMPLE_BUDGET)
-        windows[port.title()] = (chosen, visible, finds, limit)
-    places, visible = exam.tables([exam.TEST])
-    finds = exam.read(cache / "exam" / exam.TEST / f"finds_{exam.FINDER}_{exam.TEST}.csv")
-    limit = score.threshold(score.grade(places, visible, finds), report.EXAMPLE_BUDGET)
-    windows[UNSEEN] = (places[places["port"] == UNSEEN], visible, finds, limit)
-    return windows
+    chosen = places[places["role"] == scoring.PORTS[SHOWN.lower()]]
+    name = f"finds_{record['volume_name']}_{scoring.PORTS[SHOWN.lower()]}.csv"
+    finds = scoring.load_finds(report.ROOT / "cache" / name)
+    limit = score.threshold(score.grade(chosen, visible, finds), report.EXAMPLE_BUDGET)
+    return {SHOWN: (chosen, visible, finds, limit)}
 
 
 def main(arguments: list[str] | None = None):

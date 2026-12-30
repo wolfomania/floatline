@@ -21,7 +21,6 @@ RING = "ring search"
 RING_RUN = "simple"
 FINDER = "finder"
 FLOOR = 0.05
-BUDGET = 100
 SMALL = (20, 30)
 TARGET_SHARE = 80
 TARGET_GAIN = 10

@@ -238,7 +238,3 @@ def settle(readings: list[Reading]) -> tuple[float, float] | None:
         float(np.median([reading.radius for reading in sure])),
         float(np.median([reading.wall for reading in sure])),
     )
-
-
-def volume(radius: float, height: float) -> float:
-    return float(np.pi * (radius - SHELL_INSET) ** 2 * height)

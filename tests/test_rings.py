@@ -104,7 +104,3 @@ def test_a_dark_disk_is_placed():
     surface = rings.darkness(values, values > 0, 15, steps, steps, 0.5)
     up, side = np.unravel_index(surface.argmax(), surface.shape)
     assert (steps[up], steps[side]) == pytest.approx((10, 5), abs=1)
-
-
-def test_volume_is_a_cylinder_without_the_walkway():
-    assert rings.volume(radius=10 + rings.SHELL_INSET, height=2) == pytest.approx(628.3, abs=0.1)
