@@ -1,12 +1,21 @@
-"""The simple rival: look for a bright arc facing the satellite around a dark disc."""
+"""The simple rival: look for a bright arc facing the satellite around a dark disc.
 
+python -m study.baseline FOLDER OUT.csv searches the redrawn images of a folder.
+"""
+
+import argparse
 from itertools import product
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import rasterio
+from rasterio.enums import Resampling
 from scipy.ndimage import maximum_filter
 from scipy.signal import fftconvolve
 from scipy.spatial import cKDTree
+
+from tanks.render import PIXEL
 
 RADII = np.arange(8.0, 46.0, 3.0)
 ARC_HALF_ANGLE = 60
@@ -96,3 +105,26 @@ def keep_strongest(table: pd.DataFrame) -> pd.DataFrame:
             gap = np.hypot(*(places[near] - places[index]).T)
             alive[near[gap <= np.maximum(radius[near], radius[index])]] = False
     return ordered[alive].reset_index(drop=True)
+
+
+def of_image(path: Path, pixel: float = PIXEL) -> pd.DataFrame:
+    """Search at half the resolution and give the circles in pixels of the whole image."""
+    with rasterio.open(path) as source:
+        half = (source.height // 2, source.width // 2)
+        image = source.read(1, out_shape=half, resampling=Resampling.average)
+    finds = search(image, 2 * pixel)
+    finds[["row", "col", "radius"]] *= 2
+    return finds.round(3).assign(scene=path.stem)[["scene", "row", "col", "radius", "score"]]
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("images", type=Path, help="folder of redrawn images")
+    parser.add_argument("out", type=Path)
+    options = parser.parse_args()
+    found = [of_image(path) for path in sorted(options.images.glob("*.tif"))]
+    pd.concat(found, ignore_index=True).to_csv(options.out, index=False)
+
+
+if __name__ == "__main__":
+    main()

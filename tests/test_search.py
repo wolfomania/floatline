@@ -4,7 +4,8 @@ import numpy as np
 import pytest
 import rasterio
 
-from tanks import exam, finder, search
+from study import exam
+from tanks import finder, search
 from tanks.frame import Frame
 
 SCENE = "ICEYE_U14ZW3_20240904T003536Z_4228243_X38_SLEDP"

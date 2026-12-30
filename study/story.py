@@ -12,7 +12,8 @@ from PIL import Image
 from rasterio.enums import Resampling
 from rasterio.transform import RPCTransformer
 
-from tanks import exam, figures, pictures, render, report, score, scoring
+from study import exam, figures, pictures, report, scoring
+from tanks import render, score
 from tanks.frame import Frame
 from tanks.render import PIXEL
 from tanks.terrain import Ground

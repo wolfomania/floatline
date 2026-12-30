@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from tanks import outlines
+from study import outlines
 
 
 def polygon(lon, lat, diameter, stretch=1.0, points=36):

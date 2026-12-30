@@ -2,7 +2,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from tanks import compare, exam
+from study import exam
+from tanks import compare
 
 SCENES = """scene,port,satellite,role
 a,A,ICEYE,test
@@ -147,3 +148,31 @@ def test_a_box_both_readers_call_a_tank_is_real():
     real, summary = exam.judge(table, ["a", "b"])
     assert real == {4}
     assert summary["agreement"] == 75
+
+
+def test_finds_are_read_with_their_base_circle(tmp_path):
+    path = tmp_path / "finds.csv"
+    path.write_text("scene,left,top,right,bottom,score\na,10,0,30,50,0.9\n")
+    find = exam.read_finds(path).iloc[0]
+    assert (find["row"], find["col"], find["radius"]) == (40, 20, 10)
+
+
+def test_the_rejected_tanks_can_be_counted_again():
+    visible = pd.DataFrame(
+        {
+            "scene": ["a", "a", "a", "a", "b"],
+            "osm_id": ["w1", "small", "basin", "new", "w1"],
+            "counts": [False, False, False, False, False],
+        }
+    )
+    mapped = pd.DataFrame(
+        {
+            "osm_id": ["w1", "small", "basin"],
+            "diameter": [30.0, 15.0, 45.0],
+            "is_water": [False, False, True],
+        }
+    )
+    errors = pd.DataFrame({"scene": ["a"] * 4, "osm_id": ["w1", "small", "basin", "new"]})
+    again = exam.with_rejected(visible, mapped, errors)
+    assert again["counts"].tolist() == [True, False, False, False, False]
+    assert not visible["counts"].any()

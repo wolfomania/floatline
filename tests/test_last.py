@@ -2,8 +2,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from study.scoring import average_precision
 from tanks import compare, last
-from tanks.scoring import average_precision
 
 RUNS = """run,tiles,rate,schedule,epochs,seed,groups,on
 OLD,t,0.0001,constant,2,0,AB,1

@@ -1,6 +1,6 @@
 import pytest
 
-from tanks import held, report
+from study import held, report
 
 
 def scored_with(version, commit) -> dict:

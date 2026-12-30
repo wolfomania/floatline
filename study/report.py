@@ -13,10 +13,9 @@ import rasterio
 from PIL import Image
 from rasterio.windows import Window
 
-from tanks import compare, dataset, exam_report, held, pictures, score
-from tanks.markdown import IMAGES, mean, picture, spread, table
-from tanks.render import PIXEL
-from tanks.scoring import (
+from study import exam_report, held, pictures
+from study.markdown import IMAGES, mean, picture, spread, table
+from study.scoring import (
     BOXES,
     BUDGETS,
     CURVE_BUDGETS,
@@ -34,6 +33,8 @@ from tanks.scoring import (
     pool,
     training_scores,
 )
+from tanks import compare, dataset, score
+from tanks.render import PIXEL
 
 ROOT = Path(__file__).resolve().parents[1]
 RECORDS = ROOT / "experiments"

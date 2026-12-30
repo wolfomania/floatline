@@ -8,8 +8,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from tanks import compare, folds, held, score
-from tanks.scoring import ROOT
+from study import held
+from study.scoring import ROOT
+from tanks import compare, folds, score
 
 RUNS = ROOT / "experiments" / "last_runs.csv"
 FLOOR = 0.05

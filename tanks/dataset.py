@@ -120,15 +120,6 @@ def countable(tanks: pd.DataFrame) -> pd.Series:
     return (tanks["diameter"] >= COUNTED) & ~tanks["is_water"]
 
 
-def with_rejected(
-    visible: pd.DataFrame, mapped: pd.DataFrame, errors: pd.DataFrame
-) -> pd.DataFrame:
-    keys = ["scene", "osm_id"]
-    listed = pd.MultiIndex.from_frame(visible[keys]).isin(pd.MultiIndex.from_frame(errors[keys]))
-    would = visible["osm_id"].isin(mapped.loc[countable(mapped), "osm_id"])
-    return visible.assign(counts=visible["counts"] | (listed & would))
-
-
 def visible(
     image: np.ndarray, frame: Frame, tanks: pd.DataFrame, shift: rings.Placement
 ) -> pd.DataFrame:
@@ -157,12 +148,6 @@ def move(boxes: np.ndarray, shift: rings.Placement, pixel: float) -> np.ndarray:
 def base(found: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     radius = (found[:, 2] - found[:, 0]) / 2
     return found[:, 3] - radius, (found[:, 0] + found[:, 2]) / 2, radius
-
-
-def read_finds(path: str | Path) -> pd.DataFrame:
-    finds = pd.read_csv(path)
-    row, col, radius = base(finds[["left", "top", "right", "bottom"]].to_numpy(float))
-    return finds.assign(row=row, col=col, radius=radius)
 
 
 def stand_apart(found: np.ndarray, scores: np.ndarray) -> np.ndarray:

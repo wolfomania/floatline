@@ -6,9 +6,9 @@ from pathlib import Path
 
 import numpy as np
 
-from tanks import exam, figures, pictures
-from tanks.markdown import IMAGES, table
-from tanks.scoring import CURVE_BUDGETS
+from study import exam, figures, pictures
+from study.markdown import IMAGES, table
+from study.scoring import CURVE_BUDGETS
 
 FINDER_NAME = "average of three"
 PICTURE = "test.png"
@@ -308,7 +308,7 @@ def readme(result: dict, finder: str = HELD_FINDER) -> str:
 
 def main(arguments: list[str] | None = None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--result", type=Path, help="result of tanks.exam, the test by default")
+    parser.add_argument("--result", type=Path, help="result of study.exam, the test by default")
     parser.add_argument("--out", type=Path, help="folder for a preview of section and picture")
     parser.add_argument("--readme", action="store_true", help="print the README block")
     parser.add_argument("--finder", default=HELD_FINDER, help="held-out record of the finder")

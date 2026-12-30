@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from tanks import fuse as fusion
-from tanks.fuse import fuse
+from study import fuse as fusion
+from study.fuse import fuse
 
 
 def only(*boxes):

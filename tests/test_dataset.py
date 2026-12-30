@@ -175,13 +175,6 @@ def test_two_finds_cannot_stand_on_the_same_ground():
     assert keep.tolist() == [0, 2]
 
 
-def test_finds_are_read_with_their_base_circle(tmp_path):
-    path = tmp_path / "finds.csv"
-    path.write_text("scene,left,top,right,bottom,score\na,10,0,30,50,0.9\n")
-    find = dataset.read_finds(path).iloc[0]
-    assert (find["row"], find["col"], find["radius"]) == (40, 20, 10)
-
-
 def test_only_images_with_a_place_are_usable():
     scenes = [{"scene": "a"}, {"scene": "b"}]
     assert dataset.usable(scenes, [{"scene": "b"}]) == [{"scene": "b"}]
@@ -205,27 +198,6 @@ def test_a_box_on_a_rejected_place_is_neither_found_nor_wrong():
     hits, wrong = score.match(struck, finds)
     assert hits.tolist() == [0.8]
     assert wrong.tolist() == []
-
-
-def test_the_rejected_tanks_can_be_counted_again():
-    visible = pd.DataFrame(
-        {
-            "scene": ["a", "a", "a", "a", "b"],
-            "osm_id": ["w1", "small", "basin", "new", "w1"],
-            "counts": [False, False, False, False, False],
-        }
-    )
-    mapped = pd.DataFrame(
-        {
-            "osm_id": ["w1", "small", "basin"],
-            "diameter": [30.0, 15.0, 45.0],
-            "is_water": [False, False, True],
-        }
-    )
-    errors = pd.DataFrame({"scene": ["a"] * 4, "osm_id": ["w1", "small", "basin", "new"]})
-    again = dataset.with_rejected(visible, mapped, errors)
-    assert again["counts"].tolist() == [True, False, False, False, False]
-    assert not visible["counts"].any()
 
 
 def test_no_label_error_counts():

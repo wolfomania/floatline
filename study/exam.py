@@ -6,8 +6,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from tanks import compare, dataset, fuse, scoring
-from tanks.held import average, reachable
+from study import fuse, paired, scoring
+from study.held import average, reachable
+from tanks import compare, dataset
 from tanks.render import PIXEL
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +29,21 @@ KEYS = [*map(str, compare.BUDGETS), f"{compare.RANGE[0]}-{compare.RANGE[-1]}"]
 FOUND = [*[f"found_{budget}" for budget in compare.BUDGETS], "found_20_100"]
 MAX_EMPTY_ACCEPTED = 0.1
 ANSWERS = ("yes", "no", "unsure")
+
+
+def with_rejected(
+    visible: pd.DataFrame, mapped: pd.DataFrame, errors: pd.DataFrame
+) -> pd.DataFrame:
+    keys = ["scene", "osm_id"]
+    listed = pd.MultiIndex.from_frame(visible[keys]).isin(pd.MultiIndex.from_frame(errors[keys]))
+    would = visible["osm_id"].isin(mapped.loc[dataset.countable(mapped), "osm_id"])
+    return visible.assign(counts=visible["counts"] | (listed & would))
+
+
+def read_finds(path: str | Path) -> pd.DataFrame:
+    finds = pd.read_csv(path)
+    row, col, radius = dataset.base(finds[["left", "top", "right", "bottom"]].to_numpy(float))
+    return finds.assign(row=row, col=col, radius=radius)
 
 
 def guard(roles: list[str], allowed: bool) -> None:
@@ -68,7 +84,7 @@ def source(cache: Path, run: str, role: str, fold: int | None) -> Path:
 
 def read(path: Path) -> pd.DataFrame:
     finds = pd.read_csv(path)
-    return dataset.read_finds(path) if "left" in finds else finds
+    return read_finds(path) if "left" in finds else finds
 
 
 def methods(
@@ -124,9 +140,9 @@ def measures(places: pd.DataFrame, visible: pd.DataFrame, finds: pd.DataFrame) -
     return result | scoring.curves(port)
 
 
-def paired(places, visible, ring: pd.DataFrame, finder: pd.DataFrame) -> dict:
+def paired_shares(places, visible, ring: pd.DataFrame, finder: pd.DataFrame) -> dict:
     ring, finder = (reachable(places, visible, finds) for finds in (ring, finder))
-    values = 100 * compare.compare(places, visible, ring, finder)
+    values = 100 * paired.compare(places, visible, ring, finder)
     columns = {"ring search": "first", "finder": "second"}
     columns |= {name: name for name in ("difference", "low", "high")}
     return {
@@ -147,7 +163,7 @@ def targets(difference: dict) -> dict:
 
 
 def block(places: pd.DataFrame, visible: pd.DataFrame, found: dict[str, pd.DataFrame]) -> dict:
-    difference = paired(places, visible, found[RING], found[FINDER])
+    difference = paired_shares(places, visible, found[RING], found[FINDER])
     return {
         "methods": {name: measures(places, visible, finds) for name, finds in found.items()},
         "finder_minus_ring_search": difference,
@@ -160,7 +176,7 @@ def both_sets(places, visible, found: dict[str, pd.DataFrame]) -> dict:
     mapped = pd.read_csv(DATA / "tanks.csv")
     return {
         "after_label_check": block(places, visible, found),
-        "all_mapped": block(places, dataset.with_rejected(visible, mapped, errors), found),
+        "all_mapped": block(places, with_rejected(visible, mapped, errors), found),
     }
 
 

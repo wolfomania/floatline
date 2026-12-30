@@ -6,7 +6,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from tanks import compare, dataset, exam_report, held, pictures, report, score, scoring
+from study import exam_report, held, pictures, report, scoring
+from tanks import compare, dataset, score
 
 
 def scene(rows):

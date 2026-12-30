@@ -5,7 +5,8 @@ import pandas as pd
 import pytest
 
 from page import build
-from tanks import score, scoring
+from study import scoring
+from tanks import score
 from tanks.frame import Frame
 
 INSET = 1.5

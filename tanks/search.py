@@ -8,7 +8,8 @@ from pathlib import Path
 import numpy as np
 import rasterio
 
-from tanks import finder, fuse
+from study import fuse
+from tanks import finder
 from tanks.frame import Frame
 from tanks.render import render
 from tanks.terrain import Ground

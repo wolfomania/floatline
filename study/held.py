@@ -6,9 +6,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from tanks import compare, dataset, score
-from tanks.markdown import picture, spread, table
-from tanks.scoring import (
+from study import paired
+from study.markdown import picture, spread, table
+from study.scoring import (
     BOXES,
     BUDGETS,
     CURVE_BUDGETS,
@@ -19,6 +19,7 @@ from tanks.scoring import (
     development_scores,
     percent,
 )
+from tanks import compare, dataset, score
 
 KEYS = [*[str(budget) for budget in BUDGETS], f"{compare.RANGE[0]}-{compare.RANGE[-1]}"]
 FOUND = [*[f"found_{budget}" for budget in BUDGETS], "found_20_100"]
@@ -92,7 +93,7 @@ def held_scores(places: pd.DataFrame, visible: pd.DataFrame, found: pd.DataFrame
 
 
 def differences(places, visible, first: list[pd.DataFrame], second) -> dict:
-    gains = 100 * compare.compare(places, visible, first, second)
+    gains = 100 * paired.compare(places, visible, first, second)
     columns = ["difference", "low", "high"]
     return {key: {c: round(float(gains.loc[key, c]), 2) for c in columns} for key in KEYS}
 

@@ -12,7 +12,8 @@ import pandas as pd
 import rasterio
 from PIL import Image
 
-from tanks import exam, fuse, patches, rings, score, scoring
+from study import exam, fuse, scoring
+from tanks import patches, rings, score
 from tanks.frame import Frame
 from tanks.render import render
 from tanks.terrain import Ground

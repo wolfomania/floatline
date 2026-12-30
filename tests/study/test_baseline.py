@@ -1,6 +1,6 @@
 import numpy as np
 
-from tanks import baseline
+from study import baseline
 
 
 def scene():

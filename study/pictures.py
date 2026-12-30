@@ -12,7 +12,7 @@ from matplotlib.patches import Rectangle
 from matplotlib.ticker import MaxNLocator
 from PIL import Image
 
-from tanks import figures
+from study import figures
 
 DPI = 160
 WIDTH = 5.0

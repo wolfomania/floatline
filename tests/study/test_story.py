@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 
-from tanks import story
+from study import story
 
 
 def record(run, group=None, seed=0, **extra):

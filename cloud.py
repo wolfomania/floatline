@@ -233,24 +233,6 @@ def find(name: str, scenes: list[str], recipe: dict, flip: bool, floor: float) -
     return rows
 
 
-@app.function(image=light, volumes={ROOT: volume}, cpu=1, memory=8192, timeout=1800)
-def find_simply(scene: str, most: int = 0) -> list[dict]:
-    import rasterio
-    from rasterio.enums import Resampling
-
-    from tanks import baseline
-
-    frame = load_frame(scene)
-    with rasterio.open(ROOT / "scenes" / f"{scene}.tif") as source:
-        half = (frame.size // 2, frame.size // 2)
-        image = source.read(1, out_shape=half, resampling=Resampling.average)
-    finds = baseline.search(image, 2 * frame.pixel)
-    if most:
-        finds = finds.head(most)
-    finds[["row", "col", "radius"]] *= 2
-    return [{"scene": scene, **row} for row in finds.round(3).to_dict("records")]
-
-
 def read(path: str) -> list[dict]:
     with open(path, newline="") as table:
         return list(csv.DictReader(table))
@@ -490,27 +472,21 @@ def search(
     flip: bool = False,
     fold: int = -1,
     exam: bool = False,
-    most: int = 0,
 ):
     from dataclasses import asdict
 
-    from tanks import exam as test
+    from study import exam as test
     from tanks import finder
 
     test.guard([role], exam)
     sealed = role == test.TEST
-    if sealed and (only or fold >= 0 or most):
+    if sealed and (only or fold >= 0):
         raise SystemExit("role test is searched whole")
     chosen = search_images(role, only, fold)
     floor = test.FLOOR if sealed else finder.FLOOR
-    if name == "simple":
-        answers = find_simply.map(chosen, kwargs={"most": most}, return_exceptions=True)
-    else:
-        settings = asdict(finder.read_recipe(recipe)) if recipe else {}
-        jobs = [
-            (name, chosen[s::GPUS], settings, flip, floor) for s in range(min(GPUS, len(chosen)))
-        ]
-        answers = find.starmap(jobs, return_exceptions=True)
+    settings = asdict(finder.read_recipe(recipe)) if recipe else {}
+    jobs = [(name, chosen[s::GPUS], settings, flip, floor) for s in range(min(GPUS, len(chosen)))]
+    answers = find.starmap(jobs, return_exceptions=True)
     path = Path(finds_path(name, role, flip, fold))
-    count = save_finds(path, answers, floor if sealed and name != "simple" else 0, sealed)
+    count = save_finds(path, answers, floor if sealed else 0, sealed)
     print(count, "boxes in", path)

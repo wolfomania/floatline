@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from tanks import exam, exam_report, report
-from tanks.scoring import CURVE_BUDGETS
+from study import exam, exam_report, report
+from study.scoring import CURVE_BUDGETS
 
 SEEDS = ["s0", "s1", "s2"]
 METHODS = ["finder", *SEEDS, "ring search"]

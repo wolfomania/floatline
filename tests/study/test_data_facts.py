@@ -1,6 +1,6 @@
 import pandas as pd
 
-from tanks import data_facts
+from study import data_facts
 
 
 def tanks(found, inside, port):

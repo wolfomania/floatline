@@ -7,7 +7,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from tanks import dataset, explore, finder, folds, score, tiles
+from study import explore
+from tanks import dataset, finder, folds, score, tiles
 from tanks.render import PIXEL
 
 ROOT = Path(__file__).resolve().parents[1]

@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 
-from tanks import explore
+from study import explore
 
 
 def test_load_keeps_only_images_that_may_be_looked_at():

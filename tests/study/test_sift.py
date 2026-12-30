@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from tanks import sift
+from study import sift
 
 BOXES = np.array([[10.0, 10, 30, 30], [100, 100, 140, 140], [200, 10, 240, 50]])
 SIZES = np.array([10.0, 20.0, 20.0])

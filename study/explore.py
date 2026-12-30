@@ -11,9 +11,10 @@ from matplotlib.patches import Patch
 from PIL import Image, ImageDraw
 from scipy.spatial import cKDTree
 
-from tanks import dataset, figures, finder, held, pictures, score, scoring, tiles
+from study import figures, held, pictures, scoring
+from study.report import labelled
+from tanks import dataset, finder, score, tiles
 from tanks.render import PIXEL
-from tanks.report import labelled
 
 ROOT = Path(__file__).resolve().parents[1]
 ROLES = ("train", "tune", "check")
