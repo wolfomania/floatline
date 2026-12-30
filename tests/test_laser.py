@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from tanks import laser
+from study import laser
 
 
 def tank(ground=2.0, rim=20.0, roof=9.0, radius=20.0, cone=0.0):

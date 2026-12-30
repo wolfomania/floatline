@@ -1,6 +1,6 @@
 import pandas as pd
 
-from tanks import checks
+from study import checks
 
 
 def levels(*rows):
