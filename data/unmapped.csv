@@ -281,7 +281,6 @@ new0280,Jebel Ali,55.0532287,24.9986407,29.3,13.2,,False,False
 new0281,Mailiao,120.2061849,23.7934901,34.9,16.1,,False,False
 new0282,Jebel Ali,55.0583399,25.0014086,22.0,12.0,,False,False
 new0283,Ras Laffan,51.5627798,25.8795181,30.6,14.0,,False,False
-new0284,Sydney,151.0723892,-33.8377464,77.5,13.0,,False,False
 new0285,Jamnagar,69.8911175,22.3422334,45.5,17.0,,False,False
 new0286,Jamnagar,69.850705,22.3520051,53.5,21.1,,False,False
 new0287,Ras Laffan,51.5834609,25.925445,87.8,16.8,,False,False
@@ -321,7 +320,6 @@ new0321,Antwerp,4.3431713,51.2380894,19.6,16.4,,False,False
 new0322,Jamnagar,69.8623473,22.3242095,26.8,14.8,,False,False
 new0323,Antwerp,4.3419873,51.2618472,38.1,19.8,,False,False
 new0324,Berlin,13.1991711,52.5353376,35.2,9.1,,False,False
-new0325,Norman Wells,-126.6091824,65.2806999,65.2,18.4,,False,False
 new0326,Berlin,13.2480312,52.5300628,54.4,10.7,,False,False
 new0327,Chittagong,91.8031589,22.2719132,24.6,14.4,,False,False
 new0329,Semarang,110.4361745,-6.9601163,23.2,12.1,,False,False
@@ -347,7 +345,6 @@ new0350,Jamnagar,69.8623414,22.3245327,26.4,14.0,,False,False
 new0351,Mailiao,120.1996108,23.7907011,32.5,14.7,,False,False
 new0352,Mailiao,120.2114429,23.7993467,37.1,15.6,,False,False
 new0353,Jamnagar,69.8896681,22.3554829,67.1,23.2,,False,False
-new0354,Norman Wells,-126.5523726,65.2524237,52.2,15.2,,False,False
 new0355,Mailiao,120.1913666,23.7959267,32.6,14.8,,False,False
 new0356,Berlin,13.4301584,52.5778895,67.4,6.7,,False,False
 new0357,Mailiao,120.2100442,23.7922558,43.5,17.3,,False,False
@@ -358,9 +355,7 @@ new0361,Jamnagar,69.8796203,22.3592764,36.8,19.4,,False,False
 new0362,Chittagong,91.8100139,22.2771182,17.8,12.0,,False,False
 new0363,Mailiao,120.1993183,23.797562,32.3,13.5,,False,False
 new0364,Chittagong,91.80951,22.2793562,21.8,12.9,,False,False
-new0365,Berlin,13.2501053,52.5583621,86.2,8.7,,False,False
 new0366,Semarang,110.4217054,-6.9916798,39.7,18.7,,False,False
-new0367,Norman Wells,-126.564836,65.2552788,57.4,15.5,,False,False
 new0369,Ras Laffan,51.5423441,25.9155839,40.2,13.7,,False,False
 new0370,Berlin,13.3114981,52.4609337,34.0,13.5,,False,False
 new0371,Antwerp,4.3628811,51.2562388,18.2,15.1,,False,False
@@ -390,7 +385,6 @@ new0397,Mailiao,120.1958364,23.7995888,58.4,15.6,,False,False
 new0398,Jebel Ali,55.0568914,25.0118235,22.3,12.0,,False,False
 new0399,Suva,178.4264563,-18.1340075,20.2,13.6,,False,False
 new0400,Mailiao,120.1818166,23.801452,37.5,11.2,,False,False
-new0401,Norman Wells,-126.6144629,65.2818218,100.6,3.0,,False,False
 new0402,Antwerp,4.3524729,51.2492217,34.2,16.7,,False,False
 new0403,Antwerp,4.3420219,51.2378844,22.1,17.5,,False,False
 new0404,Mailiao,120.2093955,23.7913499,30.4,15.9,,False,False
@@ -403,16 +397,13 @@ new0410,Antwerp,4.3448708,51.2600974,45.1,29.5,,False,False
 new0411,Mailiao,120.177774,23.8003207,47.6,17.3,,False,False
 new0412,Antwerp,4.3148773,51.2625321,42.7,11.5,,False,False
 new0414,Chittagong,91.8091718,22.2782548,17.8,10.8,,False,False
-new0415,Norman Wells,-126.5829353,65.261261,94.3,3.0,,False,False
 new0416,Mailiao,120.1787558,23.8000837,50.7,16.4,,False,False
 new0417,Jamnagar,69.8766637,22.3522398,37.7,16.2,,False,False
-new0419,Norman Wells,-126.8075922,65.3104039,45.9,16.3,,False,False
 new0420,Vancouver,-123.1282131,49.3160873,68.3,14.7,,False,False
 new0421,Jamnagar,69.8644484,22.3181366,28.3,20.0,,False,False
 new0422,Mailiao,120.1902657,23.7958489,32.4,15.2,,False,False
 new0424,Mailiao,120.2079999,23.7938483,25.8,15.6,,False,False
 new0425,Mailiao,120.2107349,23.7991699,26.0,14.8,,False,False
-new0426,Dublin,-6.2360584,53.3527831,58.4,15.6,,False,False
 new0427,Mailiao,120.1911041,23.7954541,31.6,14.4,,False,False
 new0428,Jamnagar,69.8774288,22.3536665,31.2,18.4,,False,False
 new0429,Mailiao,120.1760955,23.8009267,24.5,12.2,,False,False
@@ -421,8 +412,6 @@ new0431,Semarang,110.433618,-6.9598092,24.7,11.2,,False,False
 new0432,Mailiao,120.2083834,23.7939929,26.8,16.7,,False,False
 new0433,Hamburg,9.9578287,53.482334,28.0,13.9,,False,False
 new0434,Jamnagar,69.8614541,22.3360511,29.8,17.3,,False,False
-new0435,Norman Wells,-126.52968,65.2679111,89.2,18.0,,False,False
-new0436,Norman Wells,-126.8030392,65.2019695,75.0,12.2,,False,False
 new0437,Mailiao,120.1991004,23.7959665,23.8,10.5,,False,False
 new0438,Chittagong,91.8089743,22.2775256,18.0,10.8,,False,False
 new0439,Mailiao,120.2085615,23.7948675,32.4,14.5,,False,False
@@ -487,7 +476,6 @@ new0505,Semarang,110.4358468,-6.9602354,23.8,11.9,,False,False
 new0506,Jebel Ali,55.05267,24.999566,22.7,12.0,,False,False
 new0507,Jamnagar,69.870539,22.3434309,24.5,16.2,,False,False
 new0508,Antwerp,4.3565276,51.250459,12.6,12.3,,False,False
-new0509,Norman Wells,-126.8651594,65.1951772,65.3,16.2,,False,False
 new0510,Jebel Ali,55.054127,24.9962457,44.5,17.1,,False,False
 new0511,Indianapolis,-86.2273178,39.7822769,28.3,17.5,,False,False
 new0512,Indianapolis,-86.2264873,39.7833048,19.7,11.3,,False,False
@@ -509,7 +497,6 @@ new0527,Jamnagar,69.8504887,22.3541759,27.0,17.9,,False,False
 new0528,Semarang,110.4605801,-7.0220171,39.0,16.8,,False,False
 new0529,Antwerp,4.330559,51.2417155,18.1,16.8,,False,False
 new0530,Ras Laffan,51.5522536,25.9133875,15.9,13.3,,False,False
-new0531,Norman Wells,-126.746082,65.222921,70.9,8.0,,False,False
 new0532,Ljubljana,14.4889997,46.0688123,36.4,23.2,,False,False
 new0533,Chittagong,91.8083121,22.2783215,29.9,20.9,,False,False
 new0534,Mailiao,120.2000867,23.7989039,23.5,12.6,,False,False
