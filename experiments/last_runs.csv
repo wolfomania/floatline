@@ -4,4 +4,4 @@ NEW,tiles_v5,0.0001,cosine,3,0,ABCDE,1
 OLD,tiles_v3,0.0001,constant,2,1,ABCDE,1
 NEW,tiles_v5,0.0001,cosine,3,1,ABCDE,1
 MIDDLE,tiles_v5,0.0001,constant,2,0,ABCDE,0
-FINAL,tiles_v5,0.0001,cosine,3,0,all,0
+FINAL,tiles_v5,0.0001,cosine,3,0,all,1
