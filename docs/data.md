@@ -1,91 +1,137 @@
-# Training data and missed tanks
+# Data
 
-This page shows the training data and the tanks the finder misses. Most training boxes come from repeated Umbra views of three ports. Most missed tanks sit in three ICEYE images. The numbers cover the roles train, tune and check. The test ports are not part of this page.
+This page describes the images and labels: the port groups that train and test the tank finder, the training tiles, the roof types read from aerial photos, and the tank list of Rotterdam. The last sections describe the data as version 1.0 used it and the tanks that its finder missed.
 
-The numbers use labels version 3 (commit f6cf8a4). The finds come from runs trained with labels version 2, with three Umbra ports. Eight more Umbra ports were added later (commit cc64e83). The overview shows both states. All other sections leave the eight new ports out.
+## Images and port groups
 
-The released weights used 63 training images and labels version 2 (commit acef542). `cloud.py::learn` now trains on 71 images with labels version 3.
+The finder trains on 35 ICEYE images of 29 ports and on 29 Umbra images of Antwerp, Hamburg and Jebel Ali. All images are redrawn to 0.5 m pixels, with the satellite at the top. The model reads tiles of 576 px, so 1 m is 2 px.
 
-The pictures come from `python -m study.explore <tiles folder>`. The numbers are in [`experiments/data_page/results.json`](../experiments/data_page/results.json), written by `python -m study.data_facts <tiles folder> <new port tiles folder>`, unless another file is named.
+A counted tank is at least 20 m wide, on the map, not for water, and not rejected by a label check. Only counted tanks enter the scores. The ICEYE ports are split into five groups with about the same number of counted tanks. A model trains on four groups and the Umbra images, and it is scored on the fifth group.
 
-## What the data has
+| Group | Ports, with counted tanks | Images | Tanks | km² |
+| --- | --- | --- | --- | --- |
+| A | Mailiao 238, Semarang 12, Suva 3, Iwo Jima 0, Starbase 0, Tuktoyaktuk 0 | 7 | 253 | 646 |
+| B | Ras Laffan 153, Dublin 63, McMurdo 13, Doha 11, Panama 10, Santorini 0 | 8 | 250 | 672 |
+| C | Los Angeles 216, Rio de Janeiro 11, Saint John 8, Sydney 6, Houston 5, Ljubljana 4 | 6 | 250 | 850 |
+| D | Chittagong 127, Jamnagar 63, Djibouti 23, Norman Wells 21, Indianapolis 15 | 7 | 249 | 876 |
+| E | Tianjin 168, Hong Kong 26, Vancouver 21, Berlin 20, Albuquerque 7, Bluff 6 | 7 | 248 | 654 |
+| Total | 29 ports | 35 | 1,250 | 3,698 |
 
-| | ICEYE | Umbra, 3 ports | Umbra, 11 ports |
+The groups are the column `group` of `data/folds.csv`. The column `fold` holds the two halves of version 1.0. Doha is in one group with Ras Laffan because the two ports are 66 km apart. An Umbra image within 50 km of a port in the group left out would be left out as well, but none of the three Umbra ports is that close.
+
+The test ports and Rotterdam are in no group. Training and test ports are at least 50 km apart, and the closest pair is 158 km apart, measured between image centres in `data/scenes.csv`.
+
+| ICEYE mode | SLEA | SLH | SLEDP | SLED | SLP3L | SLEDF | SLF | SLF3L |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| images | 12 | 6 | 4 | 4 | 4 | 3 | 1 | 1 |
+| counted tanks | 304 | 300 | 71 | 257 | 270 | 34 | 6 | 8 |
+| native pixel, m | 0.5 | 0.5 | 0.125 | 0.5 | 0.125 | 0.25 | 0.25 | 0.25 |
+
+Los Angeles holds 216 of the 304 tanks in SLEA images, so no split spreads this mode evenly.
+
+## Tank labels
+
+Tank positions come from OpenStreetMap, read through Overture Maps (`data/tanks.csv`). `data/unmapped.csv` lists tanks that the images show and the map lacks. They appear as 1,254 tank views in the 35 ICEYE images and as 1,035 in the Umbra images. They are training boxes and are never counted, so a box on one of them counts neither as found nor as wrong.
+
+- **Removed for this version.** Ten lakes and river islands at Norman Wells had been listed as tanks of 46 to 101 m. They are removed, together with a lake in Berlin, a ring around a square structure in Dublin and a pond in Sydney. In the images these 13 places were 30 tank views.
+- **Added after version 1.0.** 740 tanks were added on the ICEYE training images, 313 of them in Los Angeles, 168 in Jamnagar and 85 in Mailiao. They appear as 776 tank views.
+- **How they were added.** The finder of version 1.0 drew boxes on 2,154 places without a listed tank, in ports each model had not seen. A vision-language model judged a crop of each place in two separate runs, mixed with crops of 340 known tanks and 340 empty places. Both runs accepted 789 of the 2,154 places, and the 740 tanks are these places without repeats. The runs agreed on 89% of the crops (kappa 0.82). Neither run accepted an empty place, and they accepted 74% and 75% of the known tanks, so tanks that show poorly are probably still missing. The counts are in [`experiments/label_check/results.json`](../experiments/label_check/results.json).
+- **Rejected outlines.** Label checks rejected 96 tank views on the ICEYE training images, 25 of them in Los Angeles, 18 in Chittagong and 17 in Mailiao (`data/label_errors.csv`). `data/duplicates.csv` lists 18 outlines that repeat another outline. They are left out of the training boxes and still enter the scores, so some counted tanks may be listed twice.
+
+## Training tiles
+
+The tiles were cut again for this version. In version 1.0 the tiles had been chosen before the last tanks were added, and only 332 of the 776 added tank views lay inside a tile. Now 774 of them do.
+
+Boxes of tanks under 12 m are dropped, and so are boxes in which less than half of the pixels hold picture. The Umbra tiles are the same as before, with these boxes taken out. A third of the tiles hold no tank.
+
+| | Tiles before | Boxes before | Tiles now | Boxes now |
+| --- | --- | --- | --- | --- |
+| ICEYE, group A | 477 | 1,496 | 602 | 1,352 |
+| ICEYE, group B | 579 | 1,084 | 604 | 1,008 |
+| ICEYE, group C | 482 | 1,447 | 692 | 1,589 |
+| ICEYE, group D | 558 | 1,701 | 569 | 1,561 |
+| ICEYE, group E | 564 | 1,940 | 624 | 1,728 |
+| ICEYE, all | 2,660 | 7,668 | 3,091 | 7,238 |
+| Antwerp | 3,924 | 26,583 | 3,924 | 19,870 |
+| Hamburg | 1,321 | 8,948 | 1,321 | 7,475 |
+| Jebel Ali | 1,446 | 4,875 | 1,446 | 4,841 |
+| All | 9,351 | 48,074 | 9,782 | 39,424 |
+
+`data/tiles.csv` lists the tiles before this change, one row for each image. The new tiles are cut with `cloud.py::tile --smallest 12 --share 0.5` and are not stored in the repository.
+
+Umbra gives 68% of the tiles and 82% of the boxes, and Antwerp alone gives 40% of the tiles and half of the boxes. An Umbra tank is in 20 tiles on average and an ICEYE tank in about 2, because the Umbra ports have 9 or 10 images each. More even shares brought no gain in version 1.0 (run `balanced` in [experiments_v1.md](experiments_v1.md)).
+
+## Roof types from aerial photos
+
+The roof type of a tank is read from an aerial photo by a vision-language model. Two separate runs were made for the tanks of every test and for most of Botlek. A roof is open when the photo shows the floating roof inside the wall, and closed when a fixed roof, a dome or a cover hides it. Spheres, silos and gas tanks count as closed. Tanks that a photo shows empty, under construction or as another structure are left out.
+
+| Port | Photos | Tanks read | Open | Closed | Runs | Labels |
+| --- | --- | --- | --- | --- | --- | --- |
+| Rotterdam Botlek | PDOK, early 2025 | 428 | 52 | 362 | 2 for 414 tanks, 1 for 14 | `data/tank_list_rotterdam.csv` |
+| Rotterdam Europoort | PDOK, early 2024 | 204 | 83 | 111 | 2 for 113 tanks, 1 for 91 | `data/tank_list_rotterdam.csv` |
+| Rotterdam Europoort | PDOK, early 2026 | 204 | 87 | 109 | 2 for 109 tanks, 1 for 95 | the same, column `later_top` |
+| Los Angeles | NAIP, May 2024 | 248 | 95 | 147 | 2 | `results/roof_check.csv` |
+| Barcelona | ICGC, date not known | 20 | 4 | 12 | 2 | `results/roof_check.csv` |
+| Lisbon | DGT, 2018 | 16 | 0 | 16 | 2 | `results/roof_check.csv` |
+| Durban | eThekwini, 2022 | 112 | 27 | 73 | 2 | not published |
+| Antwerp | Flanders, date not known | 371 | 71 | 270 | 1 | not in the repository |
+| Mailiao | NLSC, 2025 | 255 | 40 | 212 | 1 | not published |
+
+The two runs agree on every tank that both called open or closed: 408 in Botlek, 106 in the first photos of Europoort and 371 in Los Angeles, Durban, Barcelona and Lisbon. Both runs use the same kind of model, so a shared mistake would not show. `results/roof_check.csv` holds only the tanks that have a complete close-up in the radar image. The terms of the photos of Durban and Mailiao do not state that labels may be published, so the page gives counts only.
+
+These labels replace the laser survey as the source of roof types. The survey had counted 10 closed roofs in Botlek as floating, as described in [experiments.md](experiments.md).
+
+## Tank list of Rotterdam
+
+`data/tank_list_rotterdam.csv` holds 428 tanks of Botlek and 208 of Europoort. Every value has a source and a date in the columns beside it.
+
+| Value | Source | Date | Tanks |
 | --- | --- | --- | --- |
-| training images / ports | 34 / 28 | 29 / 3 | 37 / 11 |
-| area, km² | 3,673 | 718 | 919 |
-| counted tanks (distinct) | 1,082 (1,015) | 6,385 (698) | 7,306 (1,619) |
-| training tiles | 2,477 | 6,691 | 7,392 |
-| labelled boxes on tiles | 6,767 | 40,406 | 41,763 |
-| median diameter of counted tanks | 36 m, 72 px | 31 m, 61 px | 32 m, 64 px |
-| incidence angle | 20-40° | 21-44° | 21-45° |
-| native ground pixel | 0.125-0.5 m | 0.22 m | 0.16-0.31 m |
+| Centre and radius | aerial photos (Beeldmateriaal) | 3 April and 12 May 2025 | 146 |
+| Centre and radius | OpenStreetMap through Overture Maps | release not recorded | 490 |
+| Ground height | AHN6 laser survey | 13 to 19 December 2025 | 635 |
+| Height of the rim | AHN6 laser survey | 13 to 19 December 2025 | 623 |
+| Height of the rim | aerial photos (Beeldmateriaal) | 3 April and 12 May 2025 | 12 |
+| Roof type, column `top` | aerial photos (PDOK) | January to June, 2025 in Botlek and 2024 in Europoort | 632 |
+| Roof type, column `later_top` | aerial photos (PDOK) | January to June 2026, Europoort only | 204 |
 
-The pixel sizes of the Umbra images come from the headers of the files named in `data/scenes.csv`.
+One tank in Botlek has no laser heights, and four tanks in Europoort have no photo reading. The photo service gives no flight date for a single place, so the roof types carry the period of the yearly flight. The centre was measured for 132 of the 135 tanks with an open roof, and for 14 others. `tanks/level.py` gives a level only for tanks with a measured centre and without a closed roof.
 
-The eight new ports are Freeport Bahamas, Houston, Jubail, Kaohsiung, Ras Tanura, Singapore Jurong, St Croix and Visakhapatnam. They add 921 counted tanks, one image each. A finder drew 835 boxes on no listed outline, and every tile that holds the centre of one is left out. 701 of 1,042 tiles and 1,357 of 3,450 boxes are kept ([`experiments/new_ports/results.json`](../experiments/new_ports/results.json)).
+The 12 rim heights from photos replace laser heights that had been read beside the wall. The column `changed` marks tanks whose roof type differs between the photos, and `note` marks tanks that are nearly full, rebuilt or missing.
 
-A counted tank is at least 20 m wide, on the map, not for water and not rejected by a label check. Every mapped or added tank from 8 m is a training box. All images are redrawn to 0.5 m pixels and the model reads 576 px tiles without resizing, so 1 m is 2 px.
+## Differences between the satellites
 
-## Tanks added to the labels
-
-Labels version 3 adds 740 tanks on the ICEYE training images that the map and the earlier labels did not have. Los Angeles gets 313, Jamnagar 168 and Mailiao 85. The 740 tanks appear as 776 tank views in the images.
-
-The runs `mean_of_three` and `mean_of_three_ibm` drew held-out boxes with no listed tank. Up to 50 wrong boxes per 100 km², these boxes mark 2,154 places. A vision-language model judged each crop in two separate runs, without the source of the box. Crops of 340 known tanks and 340 empty places were mixed in. Both readings accepted 789 of the 2,154 boxes. The 740 added tanks are those boxes without repeats. Another 120 boxes were accepted in one reading only and stay out. The readings agreed on 89% of the crops (kappa 0.82).
-
-Neither reading accepted any of the 340 empty places. The readings accepted only 74% and 75% of the known tanks, so tanks that show poorly are probably still missing from the list. The counts are in [`experiments/label_check/results.json`](../experiments/label_check/results.json).
-
-None of the added tanks is counted. A box on one of them counts neither as found nor as wrong. The 1,082 counted ICEYE tanks did not change.
-
-`data/duplicates.csv` lists 18 outlines that repeat another outline. They are left out of the training boxes and the score still uses them as before, so some counted tanks may be listed twice. One Antwerp outline, `w458106118`, was rejected in all three views that were checked. It is struck in its 10 images.
+The numbers in this section and in the following ones were computed for version 1.0, from its tiles and labels. `python -m study.data_facts` wrote them to [`experiments/data_page/results.json`](../experiments/data_page/results.json), and `python -m study.explore` drew the pictures. Tianjin is not part of them.
 
 ![tanks, boxes and repeats by port](images/data/balance.png)
 
-Antwerp holds 3,678 counted tanks, 49% of the training total, and 26,583 boxes. Hamburg has 8,948 boxes and Jebel Ali 4,875. Four ICEYE ports have no counted tank.
-
 ![diameters](images/data/sizes.png)
 
-Of the labelled boxes, 45% (ICEYE) and 61% (Umbra) are under 20 m, so they train the model but are not counted. Of the counted tanks, 36% (ICEYE) and 45% (Umbra) are under 30 m. The narrowest 1% of boxes are 16 px wide or less.
+The median diameter of the counted tanks is 36 m for ICEYE and 31 m for Umbra. Tanks under 30 m are 36% of the counted ICEYE tanks and 45% of the Umbra ones.
 
-| ICEYE mode | SLEA | SLH | SLEDP | SLP3L | SLED | SLEDF | SLF | SLF3L |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| training images | 12 | 6 | 4 | 4 | 3 | 3 | 1 | 1 |
-| counted tanks | 304 | 300 | 71 | 270 | 89 | 34 | 6 | 8 |
-| native pixel, m | 0.5 | 0.5 | 0.125 | 0.125 | 0.5 | 0.25 | 0.25 | 0.25 |
-
-The incidence angle follows from the ground shift per metre of height in `data/frames.csv`. It sets how far the top of a tank leans towards the satellite, which is always at the top of the image. Only 28 counted ICEYE tanks are above 35°, against 3,364 Umbra ones.
+The incidence angle follows from the ground shift per metre of height in `data/frames.csv`. It sets how far the top of a tank leans towards the satellite. It lies between 20 and 40° for ICEYE and between 21 and 44° for Umbra. Only 28 counted ICEYE tanks are above 35°, against 3,364 Umbra ones.
 
 ![incidence and grey levels](images/data/imaging.png)
 
-Umbra images have more contrast and more grain than ICEYE images. The pixels are log amplitude in one byte, where one grey level is about 0.21 dB. Each value below is taken per training image from about 60 evenly spaced tiles, without the pixels that hold no data, and is the median over images.
+Umbra images have more contrast and more grain than ICEYE images. The pixels are log amplitude in one byte, where one grey level is about 0.21 dB. Each value below is taken per training image from about 60 evenly spaced tiles, without the pixels that hold no data, and is the median over images. The last column shows Umbra tiles with their contrast lowered, which was tried in version 1.0 and brought no gain (run `toned`).
 
-| grey levels | ICEYE | Umbra |
-| --- | --- | --- |
-| median level | 83 | 85 |
-| 75th percentile | 99.5 | 122 |
-| 95th percentile | 131 | 170 |
-| standard deviation within a tile | 31.2 | 48.9 |
-| spread in flat 16 px patches of mean level 80-100 | 9.5 | 19.8 |
-| pixels at the lowest level | 6% | 19% |
+| grey levels | ICEYE | Umbra | Umbra, less contrast |
+| --- | --- | --- | --- |
+| median level | 83 | 85 | 83 |
+| 75th percentile | 99.5 | 122 | 105 |
+| 95th percentile | 131 | 170 | 134 |
+| standard deviation within a tile | 31.2 | 48.9 | 40.1 |
+| patch spread, mean level 80-100 | 9.5 | 19.8 | 12.6 |
 
-The patch spread is the 10th percentile of the standard deviation and measures grain. It uses only patches without a pixel at the lowest level, which 29 ICEYE and 5 Umbra images have enough of. With those pixels allowed, all images count and the values are 12.0 and 30.7. Across ICEYE images the median level runs from 74 to 107.
+![an ICEYE tile, an Umbra tile and the Umbra tile with less contrast](images/data/toned.webp)
+
+The patch spread is the 10th percentile of the standard deviation in flat 16 px patches and measures grain. It uses only patches without a pixel at the lowest level, which 29 ICEYE images have enough of, 5 Umbra images, and 16 Umbra images after the change. The last two values therefore come from different images. With all pixels allowed the spread is 12.0 for ICEYE, 30.7 for Umbra and 21.0 after the change.
 
 ![one tile per satellite and mode](images/data/tiles.webp)
 
-A third of the tiles hold no tank. A tile holds 2.7 boxes on average for ICEYE and 6.0 for Umbra, at most 84. A tile edge cuts 20% and 16% of the boxes. Seven counted tanks are in no tile.
+An augmentation must keep the satellite at the top, because the tops of tanks lean up and shadows fall down. Training uses a horizontal mirror, brightness and contrast changes and blur.
 
-The right panel of the port picture shows how often one epoch shows a tank. A distinct Umbra tank is in 20 tiles on average and an ICEYE tank in 2.2, because the Umbra ports have 9 or 10 images each and tiles overlap.
-
-## What the data lacks or has too much of
-
-- **Ports.** Each half model trains on all Umbra tiles and half the ICEYE ports. Umbra is 83-86% of its tiles and 92-93% of its boxes, and Antwerp alone is about half of the tiles.
-- **Variety.** The 6,385 counted Umbra boxes of the three ports are 698 distinct tanks. Two ICEYE modes have a single image.
-- **Tanks missing from the map.** `data/unmapped.csv` adds 1,088 ICEYE and 1,035 Umbra training tank views to the outlines of the map. Some are probably still missing.
-- **Label problems.** Label checks rejected 96 ICEYE rows, 25 in Los Angeles, 18 in Chittagong and 17 in Mailiao (`data/label_errors.csv`). Some outlines overlap or nest. A vision-language model, in one reading that was not blind, saw that some 120 m circles in Mailiao do not look like one tank. Post-processing drops the weaker of two boxes closer than 0.7 of their summed radii, which affects 16 counted ICEYE and 48 Umbra tank views.
-- **Validation.** Early stopping uses Tianjin alone, one SLED image with 168 counted tanks. Its tanks are smaller (54% under 30 m) and brighter against their surroundings (15 grey levels, against about 0 and 2 in the two halves of the ICEYE ports) than the training tanks. Its patch spread (8.0) is below the value of ICEYE (9.5) and far below that of Umbra (19.8). It says nothing about SLEA, the mode with the most ICEYE tanks.
-- **Halves.** The two halves of the ICEYE ports differ: median diameter 44 and 32 m, median gap between tanks 26 and 13 m.
-
-## What the model misses
+## Missed tanks of version 1.0
 
 The finds are the average of three base seeds on the ICEYE ports each model did not train on. At 20, 50 and 100 wrong boxes per 100 km² it finds 89.3%, 92.8% and 93.9% of 1,082 tanks.
 
@@ -115,45 +161,3 @@ The outliers are listed by tank size, outline overlap, image statistics and coun
 - **Overlapping outlines.** Two training boxes have centres closer than half their summed radii in 12 ICEYE cases (Los Angeles 8, Starbase 2, Albuquerque 1, Chittagong 1) and 64 Umbra cases. The Umbra cases are 7 pairs of outlines, all in Antwerp.
 - **Images.** An image counts as far from the others when it lies more than 1.5 interquartile ranges outside the quartiles of its satellite. No Umbra image does. Djibouti, Santorini and one Vancouver image are bright, with median levels of 104 to 107 against 83. No image stands out in grain or in deviation within a tile.
 - **Tanks and wrong boxes per image.** Six of 34 ICEYE images have far more counted tanks than the middle one with 10: Mailiao 238, Los Angeles 216, Chittagong 127, one Ras Laffan image 72, Dublin and Jamnagar 63. At 50 wrong boxes per 100 km² over all images, Jamnagar has 351 per 100 km², one Ras Laffan image 240, Mailiao 220, Chittagong 176 and one Sydney image 149, against 62 for the middle image. Wrong boxes were counted for ICEYE only.
-
-## Repeats and overfitting
-
-Over the six base models the training loss falls from about 8.8 to between 6.2 and 6.8. The validation score (mAP50-95 on Tianjin) is best in epoch 1 to 3 and ends 0.004 to 0.028 below its best. The panel `base` shows both.
-
-![loss and validation score per epoch](images/experiments/training_held_out.png)
-
-Training stops after 3 epochs without a better validation score, and the best epoch is kept. The ICEYE ports are split into two halves by port, and each model is scored on the ports it did not train on. No tank outline is shared between the images a half model trains on and the held-out, tune or check images it is scored on. Training and test ports are at least 50 km apart. The closest pair is 158 km apart, measured between image centres in `data/scenes.csv`.
-
-Repeated views of the same tanks are not removed.
-
-## What was tried
-
-Each item names the run. The results are in the [experiment log](experiments.md).
-
-- Labels from the map only, without the added tanks (`map_only`).
-- More training tiles without a tank (`empty`).
-- Half of the training tiles from each satellite, the Umbra ones spread evenly over its ports (`balanced`).
-- A second stage that shows only ICEYE tiles (`iceye_stage`).
-- Multi-scale training and scale jitter (`scale`).
-- Speckle noise on training tiles (`speckle`).
-- Frozen encoder weights (`frozen`) and RF-DETR Large with 704 px tiles instead of Medium with 576 px (`large`).
-- A mirrored second search (`flip`) and the average of three seeds (`mean_of_three`).
-- Labels version 3 on the training tiles (`relabel`) and the average of its three seeds (`mean_of_three_relabel`).
-- Eight more Umbra ports, with the Umbra tiles drawn evenly over all Umbra ports (`more_ports`).
-- Umbra training tiles with less contrast (`toned`).
-
-An augmentation must keep the satellite at the top: tops of tanks lean up and shadows fall down. The base run uses a horizontal mirror, brightness and contrast changes and blur. It uses no vertical flip, quarter turn, small rotation, mosaic or copy-paste.
-
-The option `umbra_slope` changes grey levels only. With the value 0.6 it brings Umbra training tiles closer to ICEYE in contrast. The run `toned` uses it.
-
-| grey levels | ICEYE | Umbra | Umbra with 0.6 |
-| --- | --- | --- | --- |
-| median level | 83 | 85 | 83 |
-| 75th percentile | 99.5 | 122 | 105 |
-| 95th percentile | 131 | 170 | 134 |
-| standard deviation within a tile | 31.2 | 48.9 | 40.1 |
-| patch spread, mean level 80-100 | 9.5 | 19.8 | 12.6 |
-
-The patch spread after the change comes from 16 Umbra images, so it does not compare the same images as before. With all images it goes from 30.7 to 21.0. The share of pixels at the lowest level stays at 19%.
-
-![an ICEYE tile, an Umbra tile and the Umbra tile with umbra_slope 0.6](images/data/toned.webp)
