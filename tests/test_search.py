@@ -54,6 +54,7 @@ def test_the_boxes_of_the_model_are_placed_on_the_map(stubbed, tmp_path):
     ]
     assert float(rows[0]["lon"]) == pytest.approx(float(lon), abs=1e-6)
     assert float(rows[0]["lat"]) == pytest.approx(float(lat), abs=1e-6)
+    assert float(rows[0]["radius"]) == 10 * FRAME.pixel
     assert stubbed["weights"] == tmp_path / "model.pth"
     assert stubbed["box"] == (4.099233, 51.921128, 4.191388, 51.978073)
 

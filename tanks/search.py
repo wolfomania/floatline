@@ -14,9 +14,9 @@ from tanks.render import render
 from tanks.terrain import Ground
 
 SCENES = Path(__file__).resolve().parents[1] / "data/scenes.csv"
-SHOWN = 0.5
+FINDER_CUTOFF = 0.5
 SIDES = ("west", "south", "east", "north")
-COLUMNS = ("scene", "left", "top", "right", "bottom", "score", "lon", "lat")
+COLUMNS = ("scene", "left", "top", "right", "bottom", "score", "lon", "lat", "radius")
 
 
 def read_arguments(arguments: list[str] | None = None) -> argparse.Namespace:
@@ -25,7 +25,7 @@ def read_arguments(arguments: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--box", type=float, nargs=4, metavar=SIDES, help="area, for a URL")
     parser.add_argument("--weights", type=Path, required=True, help="the .pth file of the model")
     parser.add_argument("--out", type=Path, required=True, help="table of boxes to write")
-    parser.add_argument("--score", type=float, default=SHOWN, help="lowest score written")
+    parser.add_argument("--score", type=float, default=FINDER_CUTOFF, help="lowest score written")
     return parser.parse_args(arguments)
 
 
@@ -51,15 +51,19 @@ def redraw(url: str, box: tuple) -> tuple[np.ndarray, Frame]:
 
 
 def table(scene: str, frame: Frame, boxes: np.ndarray, scores: np.ndarray) -> list[dict]:
-    """One row per box, best first, with the place of the lower circle of the tank."""
+    """One row per box, best first, with place and radius in metres of the foot of the tank."""
     order = np.argsort(-scores, kind="stable")
     boxes, scores = boxes[order], scores[order]
     col = (boxes[:, 0] + boxes[:, 2]) / 2
-    row = boxes[:, 3] - (boxes[:, 2] - boxes[:, 0]) / 2
+    radius = (boxes[:, 2] - boxes[:, 0]) / 2
+    row = boxes[:, 3] - radius
     lon, lat = frame.to_world(row, col)
+    metres = (radius * frame.pixel).round(1).tolist()
     return [
-        {**line, "lon": round(float(east), 6), "lat": round(float(north), 6)}
-        for line, east, north in zip(finder.rows(scene, boxes, scores), lon, lat, strict=True)
+        {**line, "lon": round(float(east), 6), "lat": round(float(north), 6), "radius": size}
+        for line, east, north, size in zip(
+            finder.rows(scene, boxes, scores), lon, lat, metres, strict=True
+        )
     ]
 
 
