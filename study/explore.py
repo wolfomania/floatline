@@ -1,7 +1,7 @@
 """Describe the training data and the tanks the held-out models miss."""
 
+import argparse
 import io
-import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -639,5 +639,11 @@ def print_radiometry(images: pd.DataFrame) -> None:
     print(train.groupby("satellite")["median"].agg(["min", "max"]))
 
 
+def main(arguments: list[str] | None = None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("tiles", type=Path, help="tiles of version 1.0, which are not public")
+    draw(parser.parse_args(arguments).tiles)
+
+
 if __name__ == "__main__":
-    draw(Path(sys.argv[1]))
+    main()
