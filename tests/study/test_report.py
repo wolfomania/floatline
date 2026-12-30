@@ -88,14 +88,6 @@ def test_the_results_table_holds_the_mean_of_each_recipe():
                 assert abs(np.mean(shares) - table.loc[name, f"{port}_{budget}"]) <= 0.5
 
 
-def test_the_readme_table_holds_the_scores_of_the_records():
-    text = (report.ROOT / "README.md").read_text()
-    rows = [line for line in text.splitlines() if re.match(r"\| (Ports left|Unseen ports)", line)]
-    block = exam_report.readme(exam_report.read())
-    assert len(rows) == 4
-    assert not [row for row in rows if row not in block.splitlines()]
-
-
 def test_the_committed_log_is_what_the_records_give():
     log = report.PAGE.read_text()
     assert report.render(report.read_records()) == log

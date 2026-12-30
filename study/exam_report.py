@@ -1,4 +1,4 @@
-"""Write the section, the picture and the README block of the test on unseen ports."""
+"""Write the section and the picture of the test of version 1.0 on unseen ports."""
 
 import argparse
 import json
@@ -12,10 +12,8 @@ from study.scoring import CURVE_BUDGETS
 
 FINDER_NAME = "average of three"
 PICTURE = "test.png"
-RECORDS = exam.ROOT / "experiments" / "runs"
 HELD_FINDER = "mean_of_three"
 PAGE_NUMBERS = exam.ROOT / "page" / "assets" / "last.json"
-HELD_RING = "ring_search_held_out"
 SETS = ("after_label_check", "all_mapped")
 STAGES = {"before": "before the judgement", "after": "after the judgement"}
 BUDGETS = ("20", "50", "100")
@@ -262,62 +260,14 @@ def draw(folder: Path, path: Path | None = None) -> None:
         picture(result, folder / PICTURE)
 
 
-def held_out(run: str) -> dict:
-    return json.loads((RECORDS / f"{run}.json").read_text())["held_out"]
-
-
-def readme(result: dict, finder: str = HELD_FINDER) -> str:
-    """The proposed results block of the README."""
-    held = [held_out(finder), held_out(HELD_RING)]
-    rows = [
-        [
-            "Ports left out of training, in turn",
-            f"{held[0]['tanks']:,}",
-            *[pair([one[f"found_{budget}"] for budget in BUDGETS]) for one in held],
-        ]
-    ]
-    wanted = [("before", part) for part in SETS]
-    wanted += [("after", SETS[0])] if "after" in result else []
-    labels = {
-        ("before", SETS[0]): "Unseen ports",
-        ("before", SETS[1]): "Unseen ports, all mapped tanks",
-        ("after", SETS[0]): "Unseen ports, boxes judged",
-    }
-    for stage, part in wanted:
-        scores = result[stage][part]["methods"]
-        rows.append(
-            [
-                labels[stage, part],
-                f"{scores[exam.FINDER]['tanks']:,}",
-                *[
-                    pair([scores[name][f"found_{budget}"] for budget in BUDGETS])
-                    for name in (exam.FINDER, exam.RING)
-                ],
-            ]
-        )
-    lead = (
-        "The finder is the average of three trained models and is compared with a ring search "
-        "that needs no training. The table gives the share in % of tanks at least 20 m wide that "
-        "each finds at 20 / 50 / 100 wrong boxes per 100 km². The test on "
-        f"{result['images']['used']} images of unseen ports was run once; all numbers are in "
-        "[docs/experiments.md](docs/experiments.md)."
-    )
-    header = ["Ports", "Tanks", "Finder, 20 / 50 / 100", "Ring search, 20 / 50 / 100"]
-    return f"{lead}\n\n{table(header, rows)}"
-
-
 def main(arguments: list[str] | None = None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--result", type=Path, help="result of study.exam, the test by default")
     parser.add_argument("--out", type=Path, help="folder for a preview of section and picture")
-    parser.add_argument("--readme", action="store_true", help="print the README block")
-    parser.add_argument("--finder", default=HELD_FINDER, help="held-out record of the finder")
     options = parser.parse_args(arguments)
     result = read(options.result)
     if result is None:
         raise SystemExit("there is no result")
-    if options.readme:
-        print(readme(result, options.finder))
     if options.out:
         options.out.mkdir(parents=True, exist_ok=True)
         draw(options.out, options.result)

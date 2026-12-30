@@ -117,13 +117,3 @@ def test_a_result_without_readers_has_no_judgement(result):
 def test_the_picture_is_drawn_and_small(result, tmp_path):
     exam_report.draw(tmp_path)
     assert 0 < (tmp_path / "test.png").stat().st_size < 500_000
-
-
-def test_the_readme_block_takes_held_out_and_test_numbers(result):
-    block = exam_report.readme(made_up())
-    held = exam_report.held_out("mean_of_three")
-    assert f"| {held['found_20']:.1f} / {held['found_50']:.1f} / " in block
-    assert (
-        "| Unseen ports, all mapped tanks | 338 | 79.0 / 79.0 / 79.0 | 6.0 / 6.0 / 6.0 |" in block
-    )
-    assert block.count("\n| ") == 6
