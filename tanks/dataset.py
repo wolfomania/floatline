@@ -14,6 +14,8 @@ from tanks.render import BYTES_PER_DOUBLING
 from tanks.tiles import TILE, area, clip, corners, keep_in_order, typical_height
 
 SMALLEST = 8.0
+LEARNED = 12.0
+FILLED = 0.5
 COUNTED = 20.0
 MIN_PICTURE = 0.5
 GUIDE_DIAMETER = 10.0
@@ -189,8 +191,26 @@ def stand_apart(found: np.ndarray, scores: np.ndarray) -> np.ndarray:
     return keep_in_order(np.column_stack([col, row]), cell, scores, clashes)
 
 
+def filled(pixels: np.ndarray, boxes: np.ndarray, share: float = FILLED) -> np.ndarray:
+    """Which boxes of a tile hold picture in at least the share of their pixels."""
+    low = np.floor(boxes[:, :2]).astype(int)
+    high = np.ceil(boxes[:, 2:]).astype(int)
+    return np.array(
+        [
+            (pixels[top:bottom, left:right] > 0).mean() >= share
+            for (left, top), (right, bottom) in zip(low, high, strict=True)
+        ],
+        bool,
+    )
+
+
 def cut(
-    image: np.ndarray, labels: np.ndarray, empty_share: float, seed: int, everything: bool = False
+    image: np.ndarray,
+    labels: np.ndarray,
+    empty_share: float,
+    seed: int,
+    everything: bool = False,
+    share: float = 0.0,
 ) -> list[Tile]:
     full, empty = [], []
     for row in corners(image.shape[0]):
@@ -199,7 +219,10 @@ def cut(
             if (pixels > 0).mean() < MIN_PICTURE:
                 continue
             inside, _ = clip(labels - [col, row, col, row])
-            tile = Tile(row, col, pixels, inside[area(inside) > 0])
+            inside = inside[area(inside) > 0]
+            if share:
+                inside = inside[filled(pixels, inside, share)]
+            tile = Tile(row, col, pixels, inside)
             (full if len(tile.boxes) else empty).append(tile)
     if everything:
         return full + empty

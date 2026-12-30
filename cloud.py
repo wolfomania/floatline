@@ -120,6 +120,8 @@ def cut_tiles(
     errors: set[str],
     labels: str,
     empty_share: float,
+    smallest: float = 8.0,
+    share: float = 0.0,
 ) -> dict:
     import io
 
@@ -134,9 +136,9 @@ def cut_tiles(
     with rasterio.open(ROOT / "scenes" / f"{scene['scene']}.tif") as source:
         image = source.read(1)
     shift = rings.Placement(*(float(spot[key]) for key in rings.Placement._fields))
-    tanks = tanks[(tanks["diameter"] >= dataset.SMALLEST) & ~tanks["osm_id"].isin(errors)]
-    outlined = dataset.boxes(frame, tanks)
-    tiles = dataset.cut(image, dataset.move(outlined, shift, frame.pixel), empty_share, seed=0)
+    tanks = tanks[(tanks["diameter"] >= smallest) & ~tanks["osm_id"].isin(errors)]
+    outlined = dataset.move(dataset.boxes(frame, tanks), shift, frame.pixel)
+    tiles = dataset.cut(image, outlined, empty_share, seed=0, share=share)
     target = ROOT / folder / f"{scene['scene']}.npz"
     target.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
@@ -522,12 +524,21 @@ def freeze():
 
 
 @app.local_entrypoint()
-def tile(mapped_only: bool = False, empty_share: float = EMPTY_SHARE):
+def tile(
+    mapped_only: bool = False,
+    empty_share: float = EMPTY_SHARE,
+    smallest: float = 8.0,
+    share: float = 0.0,
+    satellite: str = "",
+    folder: str = "",
+):
+    """With folder, cut into it and leave data/tiles.csv as it is."""
     from tanks import dataset, relabel
 
     outlines = Path("data/tanks.csv").read_text() if mapped_only else every_outline()
     usual = empty_share == EMPTY_SHARE
-    folder = (MAP_TILES if mapped_only else TILES) + ("" if usual else "_empty")
+    named = bool(folder)
+    folder = folder or (MAP_TILES if mapped_only else TILES) + ("" if usual else "_empty")
     spots = {spot["scene"]: spot for spot in read("data/places.csv")}
     errors, commit = label_errors(), label_commit()
     placed = dataset.usable(read("data/scenes.csv"), list(spots.values()))
@@ -540,12 +551,14 @@ def tile(mapped_only: bool = False, empty_share: float = EMPTY_SHARE):
             dataset.rejected(errors, scene["scene"]) | relabel.duplicates(Path("data")),
             commit,
             empty_share,
+            smallest,
+            share,
         )
         for scene in placed
-        if scene["role"] in ("train", "tune")
+        if scene["role"] in ("train", "tune") and satellite in ("", scene["satellite"])
     ]
     rows = sort_out(list(cut_tiles.starmap(jobs, return_exceptions=True)))
-    if usual and not mapped_only:
+    if usual and not mapped_only and not named:
         write("data/tiles.csv", sorted(rows, key=lambda row: row["scene"]))
     total = {key: sum(row[key] for row in rows) for key in ("tiles", "boxes")}
     print(total["tiles"], "tiles", total["boxes"], "boxes in", folder)

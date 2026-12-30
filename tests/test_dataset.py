@@ -270,3 +270,11 @@ def test_standing_apart_by_cells_keeps_what_comparing_every_pair_keeps():
         if (gap >= dataset.CLOSEST * (radius[kept] + radius[index])).all():
             kept.append(index)
     assert dataset.stand_apart(found, scores).tolist() == kept
+
+
+def test_boxes_mostly_without_picture_are_dropped():
+    image = np.full((576, 576), 90, "uint8")
+    image[:, 300:] = 0
+    labels = np.array([[10, 10, 30, 30], [290, 10, 330, 30], [280, 40, 310, 60]], float)
+    (tile,) = dataset.cut(image, labels, 0, 0, share=0.5)
+    assert tile.boxes.tolist() == [[10, 10, 30, 30], [280, 40, 310, 60]]
