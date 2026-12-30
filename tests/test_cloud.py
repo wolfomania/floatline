@@ -4,8 +4,10 @@ import types
 import numpy as np
 import pytest
 
-import cloud
 from tanks import finder
+
+pytest.importorskip("modal")
+import cloud
 
 SCENES = """scene,port,satellite,role,west,south,east,north
 a1,A,ICEYE,train,65,0,65,0
