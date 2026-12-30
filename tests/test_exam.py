@@ -1,9 +1,6 @@
-import io
-
 import numpy as np
 import pandas as pd
 import pytest
-from PIL import Image
 
 from tanks import compare, exam
 
@@ -94,12 +91,12 @@ def test_role_test_is_refused_once_a_result_exists(project):
         exam.guard(["test"], True)
 
 
-def test_the_command_needs_the_flag_and_two_readers(project):
+def test_the_command_needs_the_flag_and_takes_no_fold_for_the_test(project):
     seeds = ["--seeds", "s0", "s1", "s2"]
     with pytest.raises(SystemExit, match="--exam"):
         exam.main(seeds)
     with pytest.raises(SystemExit):
-        exam.main([*seeds, "--exam"])
+        exam.main([*seeds, "--exam", "--fold", "0"])
     assert not exam.RESULT.exists()
 
 
@@ -132,87 +129,21 @@ def test_a_rejected_tank_is_neutral_first_and_counted_second(project):
     )
 
 
-def test_the_boxes_to_judge_are_those_on_no_listed_tank(project):
-    places, visible, found = found_in(project)
-    boxes = exam.unmatched(places, visible, found["s0"])
-    assert boxes[["scene", "row", "col"]].to_numpy().tolist() == [["a", 1500, 1500]]
-
-
-def test_overlapping_boxes_of_all_methods_share_one_crop(project):
-    places, visible, found = found_in(project)
-    pooled = exam.pool(places, visible, found)
-    assert set(pooled["method"]) == {"finder", "s0", "s1", "s2", "ring search"}
-    assert pooled.groupby("group").size().sort_values().tolist() == [1, 5]
-    jobs = exam.plan(places, visible, pooled)
-    kinds = [item["kind"] for job in jobs for item in job["items"]]
-    assert (kinds.count("box"), kinds.count("tank")) == (2, 3)
-    assert sum(job["empties"] for job in jobs) == exam.FEWEST_CONTROLS
-
-
-def crops_for(project, places, visible, found):
-    pooled = exam.pool(places, visible, found)
-    image = np.full((4000, 4000), 90, "uint8")
-    made = [
-        pair for job in exam.plan(places, visible, pooled) for pair in exam.crops_of(image, job)
-    ]
-    exam.lay(made, pooled, project / "crops")
-    return pd.read_csv(project / "crops" / "key" / "key.csv")
-
-
-def answers_for(key, project, say):
-    paths = {}
-    for name in ("a", "b"):
-        paths[name] = project / f"answers_{name}.csv"
-        given = pd.DataFrame({"number": key["number"], "answer": key.apply(say, axis=1)})
-        given.to_csv(paths[name], index=False)
-    return paths
-
-
-def test_boxes_both_readers_call_a_tank_are_no_longer_wrong(project):
-    places, visible, found = found_in(project)
-    key = crops_for(project, places, visible, found)
-    assert Image.open(project / "crops" / "reader" / "sheets" / "sheet_000.png").width > 1000
-    far = key[(key["kind"] == "box") & (key["row"] == 1500)]["group"].iloc[0]
-
-    def say(row):
-        return "yes" if row["kind"] == "tank" or row["group"] == far else "no"
-
-    paths = answers_for(key, project, say)
-    record = exam.result(
-        ["test"], ["s0", "s1", "s2"], [None], project / "work", paths, project / "crops"
-    )
-    assert record["readers"]["boxes"]["s0"] == {"judged": 1, "tanks": 1}
-    assert record["readers"]["readers"]["a"]["empty_places_yes"] == 0
-    before = record["before"]["after_label_check"]["methods"]["s0"]
-    after = record["after"]["after_label_check"]["methods"]["s0"]
-    assert after["average_precision"] > before["average_precision"]
-    assert after["tanks"] == before["tanks"]
-
-
-def test_a_reader_who_accepts_empty_places_is_refused(project):
-    places, visible, found = found_in(project)
-    key = crops_for(project, places, visible, found)
-    paths = answers_for(key, project, lambda row: "yes")
-    with pytest.raises(SystemExit, match="empty places"):
-        exam.judgement(places, visible, found, project / "crops", paths)
-
-
-def test_crops_of_other_finds_are_refused(project):
-    places, visible, found = found_in(project)
-    key = crops_for(project, places, visible, found)
-    paths = answers_for(key, project, lambda row: "no")
-    found["s0"] = found["s0"].assign(score=found["s0"]["score"] * 0.5)
-    with pytest.raises(SystemExit, match="differ"):
-        exam.judgement(places, visible, found, project / "crops", paths)
-
-
-def test_a_crop_beyond_the_edge_is_filled_with_black():
-    image = np.full((300, 300), 200, "uint8")
-    packed = io.BytesIO()
-    exam.picture(image, 10, 10, 20).save(packed, "PNG")
-    assert np.asarray(Image.open(packed))[0, 0].tolist() == [0, 0, 0]
-
-
 def test_a_port_without_counted_tanks_has_no_share():
     empty = compare.Port(np.empty(0), np.empty(0), 25.0)
     assert exam.shares(empty) == {"tanks": 0} | dict.fromkeys(exam.FOUND)
+
+
+def test_a_reader_who_accepts_empty_places_is_refused():
+    table = pd.DataFrame({"kind": ["tank", "empty"], "a": ["yes", "yes"], "b": ["yes", "no"]})
+    with pytest.raises(SystemExit, match="empty places"):
+        exam.judge(table.assign(group=-1), ["a", "b"])
+
+
+def test_a_box_both_readers_call_a_tank_is_real():
+    rows = [("tank", -1, "yes", "yes"), ("empty", -1, "no", "no"), ("box", 4, "yes", "yes")]
+    rows.append(("box", 5, "yes", "no"))
+    table = pd.DataFrame(rows, columns=["kind", "group", "a", "b"])
+    real, summary = exam.judge(table, ["a", "b"])
+    assert real == {4}
+    assert summary["agreement"] == 75

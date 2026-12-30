@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from tanks import dataset, relabel
+from tanks import dataset
 from tanks.frame import Frame
 from tanks.rings import Placement
 from tanks.tiles import area, clip
@@ -27,7 +27,7 @@ def labelled(data: Path, scene: str, tanks: pd.DataFrame) -> tuple[np.ndarray, n
     spot = pd.read_csv(data / "places.csv").set_index("scene").loc[scene]
     shift = Placement(*(float(spot[name]) for name in Placement._fields))
     errors = pd.read_csv(data / "label_errors.csv").to_dict("records")
-    gone = dataset.rejected(errors, scene) | relabel.duplicates(data)
+    gone = dataset.rejected(errors, scene) | dataset.duplicates(data)
     tanks = tanks[(tanks["diameter"] >= dataset.SMALLEST) & ~tanks["osm_id"].isin(gone)]
     boxes = dataset.move(dataset.boxes(frame, tanks), shift, frame.pixel)
     return boxes, tanks["diameter"].to_numpy()

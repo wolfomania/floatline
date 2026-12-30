@@ -251,18 +251,6 @@ def find_simply(scene: str, most: int = 0) -> list[dict]:
     return [{"scene": scene, **row} for row in finds.round(3).to_dict("records")]
 
 
-@app.function(
-    image=light, volumes={ROOT: volume}, cpu=1, memory=8192, timeout=900, max_containers=10
-)
-def crop(job: dict) -> list[tuple[dict, bytes]]:
-    import rasterio
-
-    from tanks import exam
-
-    with rasterio.open(ROOT / "scenes" / f"{job['scene']}.tif") as source:
-        return exam.crops_of(source.read(1), job)
-
-
 def read(path: str) -> list[dict]:
     with open(path, newline="") as table:
         return list(csv.DictReader(table))
@@ -373,12 +361,9 @@ def label_commit() -> str:
 
 
 @app.local_entrypoint()
-def align(keep: bool = False, training: bool = False):
-    """Rebuild the tables; with training, only the rows of the ICEYE training images."""
+def align(keep: bool = False):
+    """Rebuild the tables; with keep, from the shifts already found."""
     from tanks import dataset, rings
-
-    if training and not keep:
-        raise SystemExit("--training needs --keep")
 
     outlines = every_outline()
     errors, gone = label_errors(), left_out()
@@ -387,8 +372,6 @@ def align(keep: bool = False, training: bool = False):
         for scene in read("data/scenes.csv")
         if scene["role"] != "measure" and scene["scene"] not in gone
     ]
-    if training:
-        chosen = [s for s in chosen if s["role"] == "train" and s["satellite"] == "ICEYE"]
     spots = {}
     if keep:
         spots = {spot["scene"]: spot for spot in read("data/places.csv")}
@@ -404,33 +387,11 @@ def align(keep: bool = False, training: bool = False):
         if dataset.aligned(rings.Placement(*(float(spot[k]) for k in rings.Placement._fields)))
     ]
     seen = dataset.strike([tank for _, tanks in kept for tank in tanks], errors)
-    if training:
-        seen = dataset.replaced(read("data/visible.csv"), seen)
-    else:
-        write("data/places.csv", [spot for spot, _ in kept])
+    write("data/places.csv", [spot for spot, _ in kept])
     write("data/visible.csv", seen)
     for role in sorted({scene["role"] for scene in chosen}):
         done = sum(spot["role"] == role for spot, _ in kept)
         print(role, done, "of", sum(s["role"] == role for s in chosen), "images aligned")
-
-
-@app.local_entrypoint()
-def strike():
-    from tanks import dataset
-
-    errors, gone = label_errors(), left_out()
-    for path, rows in (
-        ("data/places.csv", read("data/places.csv")),
-        ("data/visible.csv", dataset.strike(read("data/visible.csv"), errors)),
-    ):
-        write(path, [row for row in rows if row["scene"] not in gone])
-
-
-@app.local_entrypoint()
-def freeze():
-    from tanks import folds
-
-    folds.freeze(*fold_inputs(), Path("data/folds.csv"))
 
 
 @app.local_entrypoint()
@@ -443,7 +404,7 @@ def tile(
     folder: str = "",
 ):
     """With folder, cut into it and leave data/tiles.csv as it is."""
-    from tanks import dataset, relabel
+    from tanks import dataset
 
     outlines = Path("data/tanks.csv").read_text() if mapped_only else every_outline()
     usual = empty_share == EMPTY_SHARE
@@ -458,7 +419,7 @@ def tile(
             outlines,
             spots[scene["scene"]],
             folder,
-            dataset.rejected(errors, scene["scene"]) | relabel.duplicates(Path("data")),
+            dataset.rejected(errors, scene["scene"]) | dataset.duplicates(Path("data")),
             commit,
             empty_share,
             smallest,
@@ -553,71 +514,3 @@ def search(
     path = Path(finds_path(name, role, flip, fold))
     count = save_finds(path, answers, floor if sealed and name != "simple" else 0, sealed)
     print(count, "boxes in", path)
-
-
-@app.local_entrypoint()
-def crops(seeds: str, role: str = "test", exam: bool = False, fold: int = -1, out: str = ""):
-    from tanks import exam as test
-
-    roles = role.split(",")
-    test.guard(roles, exam)
-    sealed = test.TEST in roles
-    if sealed and (fold >= 0 or out):
-        raise SystemExit("role test takes no --fold and no --out")
-    work = Path(out) if out else test.CACHE / "exam" / (test.TEST if sealed else "dry")
-    target = work / "crops"
-    if (target / "reader" / "sheets").exists():
-        raise SystemExit(f"{target} holds crops already")
-    places, visible = test.tables(roles)
-    half = None if fold < 0 else fold
-    found = test.methods(places, seeds.split(","), half, work / "pool")
-    pooled = test.pool(places, visible, found)
-    jobs = test.plan(places, visible, pooled)
-    made = [pair for part in crop.map(jobs) for pair in part]
-    print(test.lay(made, pooled, target), "in", target)
-
-
-@app.local_entrypoint()
-def relabel_crops(out: str):
-    """Cut and lay out the crops of the check of unmatched boxes on the training images."""
-    from tanks import exam, relabel
-
-    target = Path(out)
-    if (target / "reader" / "sheets").exists():
-        raise SystemExit(f"{target} holds crops already")
-    places, visible = relabel.tables()
-    found = relabel.proposals(exam.CACHE)
-    pooled = relabel.pool(places, visible, found)
-    jobs = relabel.plan(places, visible, pooled, found)
-    made = [pair for part in crop.map(jobs) for pair in part]
-    print(exam.lay(made, pooled, target), "in", target)
-
-
-@app.local_entrypoint()
-def relabel_oversized(out: str):
-    """Mix views of the widest Umbra tanks into crops that no reader has seen yet."""
-    import shutil
-
-    import pandas as pd
-
-    from tanks import exam, relabel
-
-    target = Path(out)
-    if list((target / "reader").glob("answers*")):
-        raise SystemExit(f"{target} has answers already")
-    visible = pd.read_csv("data/visible.csv")
-    views = relabel.oversized()
-    jobs = [
-        {
-            "scene": scene,
-            "items": rows.to_dict("records"),
-            "known": visible[visible["scene"] == scene].to_dict("records"),
-            "empties": 0,
-            "seed": 0,
-        }
-        for scene, rows in views.groupby("scene")
-    ]
-    made = relabel.cells(target) + [pair for part in crop.map(jobs) for pair in part]
-    pooled = pd.read_csv(target / "key" / "pool.csv")
-    shutil.rmtree(target / "reader" / "sheets")
-    print(exam.lay(made, pooled, target), "in", target)

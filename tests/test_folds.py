@@ -90,14 +90,6 @@ def test_an_image_that_was_not_aligned_is_left_out():
     assert "d1" not in chosen["train"] and "D" not in held
 
 
-def test_the_written_split_holds_port_fold_and_tanks(tmp_path):
-    path = tmp_path / "folds.csv"
-    folds.freeze(SCENES, VISIBLE, PLACES, path)
-    written = pd.read_csv(path)
-    assert written.columns.tolist() == ["port", "fold", "tanks"]
-    pd.testing.assert_frame_equal(written, folds.table(SCENES, VISIBLE, PLACES)[written.columns])
-
-
 def test_a_written_split_wins_over_a_new_one():
     frozen = pd.DataFrame({"port": ["A", "B", "C", "D"], "fold": [0, 0, 0, 1]})
     chosen, held = folds.fold(SCENES, VISIBLE, PLACES, 1, frozen=frozen)
@@ -149,10 +141,3 @@ def test_no_port_is_held_out_of_all():
 def test_an_unknown_group_is_an_error():
     with pytest.raises(ValueError):
         folds.fold(SCENES, VISIBLE, PLACES, "Z", frozen=GROUPS)
-
-
-def test_a_written_split_with_groups_is_not_overwritten(tmp_path):
-    path = tmp_path / "folds.csv"
-    GROUPS.to_csv(path, index=False)
-    with pytest.raises(ValueError):
-        folds.freeze(SCENES, VISIBLE, PLACES, path)

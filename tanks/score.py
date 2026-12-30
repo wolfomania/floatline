@@ -49,10 +49,6 @@ def curve(hits: np.ndarray, wrong: np.ndarray, area_km2: float, budgets) -> np.n
     return above / len(ordered)
 
 
-def found_at(hits: np.ndarray, wrong: np.ndarray, area_km2: float, budget: float) -> float:
-    return float(curve(hits, wrong, area_km2, budget))
-
-
 def grade(places: pd.DataFrame, visible: pd.DataFrame, finds: pd.DataFrame) -> pd.DataFrame:
     rows = []
     for place in places.itertuples():
@@ -61,11 +57,6 @@ def grade(places: pd.DataFrame, visible: pd.DataFrame, finds: pd.DataFrame) -> p
         hits, wrong = match(tanks, found)
         rows.append({"scene": place.scene, "port": place.port, "hits": hits, "wrong": wrong})
     return pd.DataFrame(rows).assign(area_km2=places["area_km2"].to_numpy())
-
-
-def recall(graded: pd.DataFrame, budget: float) -> float:
-    hits, wrong = (np.concatenate(graded[name].tolist()) for name in ("hits", "wrong"))
-    return found_at(hits, wrong, graded["area_km2"].sum(), budget)
 
 
 def threshold(graded: pd.DataFrame, budget: float) -> float:

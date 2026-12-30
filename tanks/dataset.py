@@ -110,11 +110,10 @@ def strike(rows: list[dict], errors: list[dict]) -> list[dict]:
     ]
 
 
-def replaced(rows: list[dict], new: list[dict]) -> list[dict]:
-    """The rows with those of the images in new swapped out, images in order of name."""
-    scenes = {row["scene"] for row in new}
-    kept = [row for row in rows if row["scene"] not in scenes]
-    return sorted(kept + new, key=lambda row: row["scene"])
+def duplicates(data: Path) -> set[str]:
+    """Outlines that repeat another one and are left out of the training boxes."""
+    path = data / "duplicates.csv"
+    return set(pd.read_csv(path)["osm_id"]) if path.exists() else set()
 
 
 def countable(tanks: pd.DataFrame) -> pd.Series:
@@ -164,20 +163,6 @@ def read_finds(path: str | Path) -> pd.DataFrame:
     finds = pd.read_csv(path)
     row, col, radius = base(finds[["left", "top", "right", "bottom"]].to_numpy(float))
     return finds.assign(row=row, col=col, radius=radius)
-
-
-def outline(frame: Frame, shift: rings.Placement, found: np.ndarray) -> pd.DataFrame:
-    row, col, radius = base(found)
-    lon, lat = frame.to_world(row + shift.up / frame.pixel, col - shift.side / frame.pixel)
-    lift = found[:, 3] - found[:, 1] - 2 * radius
-    return pd.DataFrame(
-        {
-            "lon": lon,
-            "lat": lat,
-            "diameter": 2 * radius * frame.pixel,
-            "height": lift * frame.pixel / frame.layover,
-        }
-    )
 
 
 def stand_apart(found: np.ndarray, scores: np.ndarray) -> np.ndarray:

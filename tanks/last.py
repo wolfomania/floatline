@@ -54,10 +54,10 @@ def models(path: Path = RUNS) -> list[Model]:
     return result
 
 
-def labels(path: Path, tune: bool = True) -> tuple[pd.DataFrame, pd.DataFrame]:
+def labels(path: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
     """The ICEYE images that are scored and the tanks on them."""
     places = pd.read_csv(ROOT / "data" / "places.csv")
-    roles = ["train", "tune"] if tune else ["train"]
+    roles = ["train", "tune"]
     chosen = places["role"].isin(roles) & places["scene"].str.startswith(folds.SPLIT)
     places = places[chosen].reset_index(drop=True)
     visible = pd.read_csv(path)
@@ -187,37 +187,17 @@ def of_runs(folder: Path, path: Path = RUNS) -> dict[str, list[pd.DataFrame]]:
     return result
 
 
-def of_halves(name: str, cache: Path = ROOT / "cache") -> list[pd.DataFrame]:
-    """The saved finds of an earlier run of two halves, one table per seed."""
-    result = []
-    for suffix in ("_s0", "_s1", "_s2"):
-        files = [cache / f"finds_{name}{suffix}_fold{half}_train.csv" for half in (0, 1)]
-        packed = [file.with_name(f"{file.name}.gz") for file in files]
-        files = [f if f.exists() else p for f, p in zip(files, packed, strict=True)]
-        if all(file.exists() for file in files):
-            result.append(joined(files))
-    if not result:
-        raise FileNotFoundError(f"no finds of {name} in {cache}")
-    return result
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--finds", type=Path, help="folder with one folder per model")
+    parser.add_argument("--finds", type=Path, required=True, help="folder, one per model")
     parser.add_argument("--runs", type=Path, default=RUNS)
-    parser.add_argument("--halves", nargs="+", help="score saved runs of two halves instead")
     parser.add_argument("--labels", type=Path, default=ROOT / "data" / "visible.csv")
     parser.add_argument("--draws", type=int, default=DRAWS)
     parser.add_argument("--out", type=Path, help="write the table as CSV")
     options = parser.parse_args()
-    if bool(options.finds) == bool(options.halves):
-        parser.error("give --finds or --halves")
-    places, visible = labels(options.labels, tune=not options.halves)
+    places, visible = labels(options.labels)
     groups = pd.read_csv(ROOT / "data" / "folds.csv").set_index("port")["group"].to_dict()
-    if options.halves:
-        found = {name: of_halves(name) for name in options.halves}
-    else:
-        found = of_runs(options.finds, options.runs)
+    found = of_runs(options.finds, options.runs)
     runs = {
         name: [grade(places, visible, finds, groups) for finds in seeds]
         for name, seeds in found.items()

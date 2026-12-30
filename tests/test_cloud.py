@@ -70,14 +70,6 @@ def test_finds_of_different_searches_do_not_share_a_file():
     assert cloud.finds_path("m", "train", True, 1) == "cache/finds_m_fold1_flip_train.csv"
 
 
-def test_striking_stops_errors_counting_and_drops_left_out_images(data):
-    (data / "label_errors.csv").write_text("scene,osm_id\na1,w1\n")
-    (data / "left_out.csv").write_text("scene,reason\nb1,bad\n")
-    cloud.strike.info.raw_f()
-    assert (data / "visible.csv").read_text().splitlines()[1:] == ["a1,w1,1,1,20,False"]
-    assert [row["scene"] for row in cloud.read("data/places.csv")] == ["a1", "a2", "t1", "x1"]
-
-
 def test_a_left_out_row_for_an_unknown_image_is_refused(data):
     (data / "left_out.csv").write_text("scene,reason\nzz,bad\n")
     with pytest.raises(ValueError, match="zz"):
@@ -218,36 +210,3 @@ def test_a_whole_search_with_a_failed_image_writes_nothing(tmp_path):
     assert not list(tmp_path.iterdir())
     assert cloud.save_finds(path, [rows], 0.05, whole=True) == 1
     assert path.read_text().splitlines() == ["scene,score", "x1,0.9"]
-
-
-def test_aligning_the_training_images_keeps_every_other_row(data, monkeypatch):
-    (data / "tanks.csv").write_text("osm_id\nw1\n")
-    (data / "unmapped.csv").write_text("osm_id\n")
-    (data / "places.csv").write_text(
-        "scene,port,role,area_km2,up,side,strength\na1,A,train,25,0,0,0.9\nx1,X,test,25,0,0,0.9\n"
-    )
-    (data / "visible.csv").write_text(
-        "scene,osm_id,row,col,radius,counts\na1,w1,1,1,20,True\nx1,w5,1,1,20,True\n"
-    )
-    before = (data / "places.csv").read_text()
-    asked = []
-
-    def starmap(jobs, **options):
-        asked.extend(scene["scene"] for scene, *_ in jobs)
-        for scene, _, spot in jobs:
-            rows = [
-                {"scene": scene["scene"], "osm_id": name, "row": 1, "col": 1, "radius": 20}
-                | {"counts": False}
-                for name in ("w1", "new0000")
-            ]
-            yield spot, rows
-
-    monkeypatch.setattr(cloud.place, "starmap", starmap)
-    cloud.align.info.raw_f(keep=True, training=True)
-    assert asked == ["a1"]
-    assert (data / "places.csv").read_text() == before
-    assert (data / "visible.csv").read_text().split()[1:] == [
-        "a1,w1,1,1,20,False",
-        "a1,new0000,1,1,20,False",
-        "x1,w5,1,1,20,True",
-    ]

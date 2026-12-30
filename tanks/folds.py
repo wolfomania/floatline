@@ -1,7 +1,6 @@
 """Split the ICEYE training ports into halves or groups that take turns being held out."""
 
 from itertools import product
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -11,7 +10,6 @@ from tanks.ports import MIN_GAP_KM, distance_km
 
 SPLIT = "ICEYE"
 BALANCED = ["tanks", "ports", "area_km2"]
-FROZEN = ["port", "fold", "tanks"]
 EVERY = "all"
 
 
@@ -62,12 +60,6 @@ def table(scenes: list[dict], visible: pd.DataFrame, places: pd.DataFrame) -> pd
         side = ~side
     fold = pd.Series(side.astype(int), index=largest.index)
     return found.assign(fold=fold)
-
-
-def freeze(scenes: list[dict], visible: pd.DataFrame, places: pd.DataFrame, path: Path) -> None:
-    if path.exists() and "group" in pd.read_csv(path):
-        raise ValueError(f"{path} holds the groups; it is not written again")
-    table(scenes, visible, places)[FROZEN].to_csv(path, index=False)
 
 
 def centre(scene: dict) -> tuple[float, float]:

@@ -134,19 +134,6 @@ def test_a_tank_missing_from_the_map_is_seen_but_does_not_count():
     assert seen["counts"].tolist() == [False]
 
 
-def test_a_found_box_becomes_the_same_outline_again():
-    table = tanks((600, 700, 40, 12, False), (300, 900, 25, 18, False))
-    shift = rings.Placement(5, -2, 1)
-    drawn = dataset.move(dataset.boxes(VIEW, table), shift, VIEW.pixel)
-    again = dataset.outline(VIEW, shift, drawn)
-    assert again[["diameter", "height"]].to_numpy() == pytest.approx(
-        table[["diameter", "height"]].to_numpy(), abs=0.01
-    )
-    assert again[["lon", "lat"]].to_numpy() == pytest.approx(
-        table[["lon", "lat"]].to_numpy(), abs=1e-6
-    )
-
-
 def test_boxes_move_with_the_picture():
     moved = dataset.move(np.array([[10, 10, 20, 20]], float), rings.Placement(5, -2, 1), pixel=0.5)
     assert moved.tolist() == [[6, 0, 16, 10]]
