@@ -9,6 +9,7 @@ def test_the_saved_tables_give_the_counts_of_the_test():
 
     assert pooled.sum().loc["mean_of_15_cut_0"].tolist() == [124, 91, 231, 7]
     assert pooled.sum().loc["released_cut_0"].tolist() == [124, 84, 231, 6]
+    assert pooled.sum().loc["botlek_only_cut_0"].tolist() == [124, 71, 231, 8]
 
 
 def test_auc_is_one_for_a_perfect_order():
