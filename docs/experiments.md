@@ -48,7 +48,7 @@ A box on a tank that the map lacks does not count as wrong when it was accepted 
 - **Small boxes.** A vision-language model looked at 26 training boxes of 8 to 12 m in one reading and saw a tank in 5 or 6 of them.
 - **Labels.** Ten lakes and river islands at Norman Wells and three other places were listed as tanks. They are removed.
 
-**From this repository.** The counts of images, ports and tanks follow from `data/places.csv`, `data/visible.csv` and `data/folds.csv`, and the runs are listed in `experiments/last_runs.csv`. The boxes of the models are not stored here, so the shares of tanks found cannot be computed again. `python -m tanks.last --finds FOLDER` prints the comparison from the boxes. The numbers under "What failed" cannot be computed again either.
+**From this repository.** The counts of images, ports and tanks follow from `data/places.csv`, `data/visible.csv` and `data/folds.csv`, and the runs are listed in `experiments/last_runs.csv`. The boxes of the models are not stored here, so the shares of tanks found cannot be computed again. `python -m tanks.last --finds FOLDER` prints the comparison from the boxes. The notebook reads the shares from `results/finder_check.csv`, which was filled in by hand. The numbers under "What failed" cannot be computed again either.
 
 ## 2. Open or closed roof
 
