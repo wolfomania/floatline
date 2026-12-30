@@ -6,7 +6,7 @@ The numbers use labels version 3 (commit f6cf8a4). The finds come from runs trai
 
 The released weights used 63 training images and labels version 2 (commit acef542). `cloud.py::learn` now trains on 71 images with labels version 3.
 
-The pictures come from `python -m tanks.explore <tiles folder>`. The numbers are in [`experiments/data_page/results.json`](../experiments/data_page/results.json), written by `python -m tanks.data_facts <tiles folder> <new port tiles folder>`, unless another file is named.
+The pictures come from `python -m study.explore <tiles folder>`. The numbers are in [`experiments/data_page/results.json`](../experiments/data_page/results.json), written by `python -m study.data_facts <tiles folder> <new port tiles folder>`, unless another file is named.
 
 ## What the data has
 

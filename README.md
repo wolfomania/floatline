@@ -40,13 +40,13 @@ Search an ICEYE image of `data/scenes.csv` with the [released weights](https://g
 
 ```bash
 gh release download v1.0 --repo wolfomania/floatline --pattern "*.pth" --dir weights
-uv run --with "rfdetr==1.14.1" python -m tanks.search ICEYE_U14ZW3_20240904T003536Z_4228243_X38_SLEDP --weights weights --out boxes.csv
+uv run --with "rfdetr==1.14.1" python -m tanks.search ICEYE_U14ZW3_20240904T003536Z_4228243_X38_SLEDP --weights weights/floatline-final-s0.pth --out boxes.csv
 ```
 
 Read the floating-roof levels of the two Europoort images on [Modal](https://modal.com) (needs `uv sync --group remote`; `levels_settled.csv` repeats `results/levels_europoort.csv`):
 
 ```bash
-uv run modal run cloud.py::gauge --only U14ZW3 --tanks data/europoort_tanks.csv --output levels.csv
+uv run python -m study.gauge U14ZW3 data/europoort_tanks.csv levels.csv
 ```
 
 Train one model on Modal:
@@ -55,8 +55,8 @@ Train one model on Modal:
 uv sync --group remote
 uv run modal run cloud.py::prepare
 uv run modal run cloud.py::align
-uv run modal run cloud.py::tile
-uv run modal run cloud.py::learn --name finder
+uv run modal run cloud.py::tile --smallest 12 --share 0.5 --folder tiles_v5
+uv run modal run cloud.py::learn --name FINAL_s0_all
 ```
 
 [kaggle/train.py](kaggle/train.py) trains the released recipe on Kaggle or on your own GPU.
