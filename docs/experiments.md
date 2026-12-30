@@ -6,7 +6,7 @@ The runs of version 1.0 are in [experiments_v1.md](experiments_v1.md). The image
 
 ## 1. Find tanks
 
-**Question.** Does a recipe with corrected training tiles find as many tanks as the earlier recipe in ports that the model has not seen, and is one model enough where version 1.0 averaged three?
+**Question.** Does a recipe with corrected training tiles find as many tanks as the earlier recipe in ports that the model has not seen, and is one model enough where version 1.0 averaged the boxes of three?
 
 **Data.** The test uses 35 ICEYE images of 29 ports with 1,250 counted tanks. A counted tank is on the map, at least 20 m wide and visible in the image. The ports form five groups of about 250 tanks each. A model trains on four groups and on the Umbra images of Antwerp, Hamburg and Jebel Ali, and it is searched on the fifth group.
 
@@ -17,29 +17,52 @@ The runs of version 1.0 are in [experiments_v1.md](experiments_v1.md). The image
 | Epochs | 2 | 3 |
 | Models | 5 groups, 2 seeds | 5 groups, 2 seeds |
 
-Both recipes use RF-DETR Medium at 576 px and keep the averaged weights of the last epoch. Neither uses a validation image.
+Both recipes use RF-DETR Medium at 576 px and keep the averaged weights of the last epoch. Neither uses a validation image. The two seeds are two training runs with different random starts.
 
-**Rule fixed before the runs.** The deciding number is the share of tanks found, averaged over 20, 50 and 100 wrong boxes per 100 km². The new recipe replaces the earlier one unless it is more than 1 point worse. A second seed is trained for both if the difference lies between -1.5 and -0.5 points. Differences under 1 point are called no difference. The release is one model.
+**Rule fixed before the runs.** The deciding number is the share of tanks found, averaged over 20, 50 and 100 wrong boxes per 100 km². The new recipe replaces the earlier one unless it is more than 1 point worse. A second seed is trained for both if the difference lies between -1.5 and -0.5 points. The release is one model.
 
 **Result.** The first seed gave a difference inside that range, so a second seed was trained.
 
 | Recipe | 20, % | 50, % | 100, % | Mean, % | Average precision, % |
 | --- | --- | --- | --- | --- | --- |
-| Earlier | FINDER_EARLIER_20 | FINDER_EARLIER_50 | FINDER_EARLIER_100 | FINDER_EARLIER_MEAN | FINDER_EARLIER_AP |
-| New | FINDER_NEW_20 | FINDER_NEW_50 | FINDER_NEW_100 | FINDER_NEW_MEAN | FINDER_NEW_AP |
-| New minus earlier | FINDER_DIFFERENCE_20 | FINDER_DIFFERENCE_50 | FINDER_DIFFERENCE_100 | FINDER_DIFFERENCE_MEAN | FINDER_DIFFERENCE_AP |
+| Earlier | 88.52 | 92.36 | 93.76 | 91.55 | 86.60 |
+| New | 87.60 | 91.44 | 92.88 | 90.64 | 85.82 |
+| New minus earlier | -0.92 (-2.07 to 0.18) | -0.92 (-1.70 to -0.03) | -0.88 (-1.67 to 0.12) | -0.91 (-1.66 to -0.09) | -0.78 (-1.57 to 0.03) |
 
-The values are means over the two seeds. The intervals in the last row are 95% intervals from drawing the ports again. FINDER_DECISION
+The values are means over the two seeds. The intervals in the last row are 95% intervals from drawing the ports again. The new recipe finds 0.9 points fewer tanks (interval 0.1 to 1.7 fewer). The rule allowed 1 point, so the new recipe is used.
 
 **Test of the released model.** The model trains on all 35 ICEYE images. It was searched on 18 images of ports that are in no training set, with 294 counted tanks. Version 1.0 was tested on the same images, so this is their second use. The score cut-off was fixed before the search at 50 wrong boxes per 100 km² in the groups left out. The model becomes the release if it finds at most 2 points fewer tanks than one model of version 1.0 at the same number of wrong boxes.
 
-| Model | Found at its cut-off | Wrong boxes per 100 km² | Found at 20 / 50 / 100, % |
-| --- | --- | --- | --- |
-| Released model | FINDER_TEST_FOUND | FINDER_TEST_WRONG | FINDER_TEST_CURVE |
-| Version 1.0, one model | FINDER_V1_ONE_FOUND | FINDER_V1_ONE_WRONG | FINDER_V1_ONE_CURVE |
-| Version 1.0, average of three | FINDER_V1_THREE_FOUND | FINDER_V1_THREE_WRONG | FINDER_V1_THREE_CURVE |
+| Model | Cut-off | Found of 294 | Wrong boxes per 100 km² | Found at 20 / 50 / 100, % |
+| --- | --- | --- | --- | --- |
+| **Released model** | 0.4544, fixed before | 278 (94.6%, 91.5 to 98.5) | 49.3 | 87.4 / 94.6 / 94.9 |
+| Version 1.0, one model | 0.4434, for as many wrong boxes | 273 (92.9%, 89.6 to 99.0) | 49.1 | 86.7 / 92.9 / 93.9 |
+| Version 1.0, average of three | 0.4239, for as many wrong boxes | 272 (92.5%, 88.2 to 97.2) | 49.2 | 89.1 / 92.5 / 93.9 |
+| Version 1.0, one model | 0.579, its own | 243 (82.7%, 76.8 to 95.1) | 11.6 | as above |
+| Version 1.0, average of three | 0.579, its own | 246 (83.7%, 77.3 to 94.3) | 10.3 | as above |
 
-A box on a tank that the map lacks does not count as wrong when it was accepted in the first use of these images. New boxes were never judged and count as wrong. In the two images of Rotterdam Europoort, which is in no training set, the released model finds FINDER_ROTTERDAM_FOUND. The other 15 images of test ports have no usable labels, 12 because the map could not be aligned with certainty and 3 because most mapped tanks were not visible. A sample of the boxes on them was judged by eye, with the result FINDER_LEFT_OUT_RESULT.
+The rule is met: the released model finds 1.7 points more than one model of version 1.0. The interval of this difference is -1.7 to +4.6 points, so no gain is shown. At 20 wrong boxes the average of three finds more. Copenhagen (59 of 66), Durban (91 of 96) and Venice (0 of 2) hold 14 of the 16 missed tanks.
+
+**What the boxes stand on.** The released model draws 1,101 boxes above its cut-off on the 18 images.
+
+| Boxes | Stand on | Counted as |
+| --- | --- | --- |
+| 278 | counted tanks | found |
+| 183 | other listed outlines: 173 under 20 m, 9 rejected by a label check, 1 water basin | neither |
+| 186 | places without a listed tank that were accepted as tanks when version 1.0 was tested | neither |
+| 454 | anything else | wrong |
+
+Of the 454 wrong boxes, 357 stand on places that were judged in the first test and not called a tank by both runs, and 97 on places that were never judged. A vision-language model looked at a random sample of 60 of the 454 and called 6 a tank, 19 unclear and 35 no tank. The version 1.0 page gives 245 tanks and 21.5 wrong boxes for the average of three, because it counts the accepted places as wrong and leaves out overlapping boxes.
+
+**Rotterdam.** The two images of Europoort are in no training set. The released model finds 143 of 146 counted tanks in the image of 2024 and 135 of 139 in the image of 2026. It finds every open tank of the level test that the images show (82 and 79). It draws 76 and 48 wrong boxes per 100 km², and the average of three of version 1.0 draws 8 and 4 at its own cut-off, with 141 and 133 tanks found.
+
+**Images without usable labels.** For 15 other images of test ports no share can be given. In 12 the map could not be aligned with certainty, and in 3 most mapped tanks were not visible. A vision-language model judged 286 of the 1,303 boxes on them, at most 20 per image.
+
+| Images | Tank, % | Unclear, % | No tank, % |
+| --- | --- | --- | --- |
+| All 15 | 16.8 (7.8 to 27.6) | 12.2 | 71.0 |
+| 9 of the mode SLEA | 5.6 (1.7 to 10.6) | 11.7 | 82.8 |
+| 6 of other modes | 35.8 (20.0 to 52.5) | 13.2 | 50.9 |
 
 **What failed or was wrong in version 1.0**
 
@@ -48,7 +71,7 @@ A box on a tank that the map lacks does not count as wrong when it was accepted 
 - **Small boxes.** A vision-language model looked at 26 training boxes of 8 to 12 m in one reading and saw a tank in 5 or 6 of them.
 - **Labels.** Ten lakes and river islands at Norman Wells and three other places were listed as tanks. They are removed.
 
-**From this repository.** The counts of images, ports and tanks follow from `data/places.csv`, `data/visible.csv` and `data/folds.csv`, and the runs are listed in `experiments/last_runs.csv`. The boxes of the models are not stored here, so the shares of tanks found cannot be computed again. `python -m tanks.last --finds FOLDER` prints the comparison from the boxes. The notebook reads the shares from `results/finder_check.csv`, which was filled in by hand. The numbers under "What failed" cannot be computed again either.
+**From this repository.** The counts of images, ports and tanks follow from `data/places.csv`, `data/visible.csv` and `data/folds.csv`, and the runs are listed in `experiments/last_runs.csv`. `python -m study.finder_check` prints the test of the released model, the kinds of boxes, the counts per port and Rotterdam from the stored boxes in `results/finder_finds.csv.gz`. The boxes of version 1.0 and of the two recipes are not stored, so their numbers cannot be computed again. `results/finder_test.csv` holds the counts of version 1.0 per port, `results/finder_check.csv` holds the shares, and `python -m tanks.last --finds FOLDER` prints the comparison of the recipes from the boxes of new runs. The two samples of judged boxes, the split of the wrong boxes into judged and never judged places, and the numbers under "What failed" cannot be computed again either.
 
 ## 2. Open or closed roof
 
@@ -58,7 +81,7 @@ A box on a tank that the map lacks does not count as wrong when it was accepted 
 
 All roof types now come from aerial photos, read by a vision-language model in two separate runs. The runs agree on every tank that both called open or closed: 408 in Botlek, 106 in Europoort and 371 in the four test ports. Both runs use the same kind of model and can share a mistake.
 
-**Comparison of pretrained models.** Each model was trained on 19 Umbra images of Botlek and tested on two ICEYE images of Europoort, with one mean score per tank. Botlek is cross-validated. The training still used the laser labels, and the table is scored with the photo labels.
+**Comparison of pretrained models.** The ring rule of version 1.0 calls a roof open when the image shows a clear ring below the top edge of the tank. Each model was trained on 19 Umbra images of Botlek and tested on two ICEYE images of Europoort, with one mean score per tank. Botlek is cross-validated. The AUC is the chance that an open tank gets a higher score than a closed one. The training still used the laser labels, and the table is scored with the photo labels.
 
 | Model | Pretrained on | Botlek, AUC | Europoort, AUC | Europoort, open tanks recognised with 1 of 30 closed tanks wrong |
 | --- | --- | --- | --- | --- |
@@ -115,7 +138,7 @@ The true level is the height at which overlapping photos of the roof agree best.
 
 **Rule fixed before the test.** The new reader replaces the earlier one if the share of levels within 1 m rises by at least 5 points or the median absolute error falls by at least 20%, and if at least as many tanks get a level. The test was run once.
 
-**Result.** The rule is met. A level is given when the ring of the roof leads every other ring by a fixed amount, 0.20 in the new reader and 0.30 in the earlier one. With 0.30 for both, each reader gives 53 levels, and 64% of the new ones are within 1 m. The 95% intervals come from drawing the tanks again.
+**Result.** The rule is met. The 95% intervals come from drawing the tanks again.
 
 | | Botlek, earlier reader | Botlek, new reader | Europoort, earlier reader | Europoort, new reader |
 | --- | --- | --- | --- | --- |
@@ -126,6 +149,8 @@ The true level is the height at which overlapping photos of the roof agree best.
 | More than 3 m off | 17% | 9% | 32% | 20% |
 
 The share within 1 m rises by 10 points on the test, with an interval of -1 to +21, so this gain is not certain. The median absolute error falls by 0.61 m, with an interval of 0.12 to 1.86 m. Five more tanks have a photo level and no reading of the earlier reader. With them the new reader gives 63 of 87 levels, with 0.38 m and 59%.
+
+A level is given when the ring of the roof is clearer than every other ring by a fixed amount, 0.20 in the new reader and 0.30 in the earlier one. With 0.30 for both, each reader gives 53 levels, and 64% of the new ones are within 1 m.
 
 | Answer for the 61 tanks read in the test | Within 1 m | Median absolute error, m |
 | --- | --- | --- |
@@ -157,7 +182,7 @@ The share within 1 m rises by 10 points on the test, with an interval of -1 to +
 
 - **Map positions.** With centres and radii from the map, the new reader gives 44 levels in the test, with a median absolute error of 0.95 m and 52% within 1 m. This is no better than the earlier reader.
 - **Wall shadow.** The shadow of the wall on the roof was tried as a second sign of the level. It is free of other echoes only for roofs below 3.5 to 7.2 m in the test image, and in 8 of the 12 test errors over 3 m both the reading and the photo level lie above that. In Botlek the height preferred by the shadow was within 2 m of the photo in 44% of the readings, and in 49% when the photos of other tanks were used. The attempt was stopped by the rule written for it, and the test was not scored with it.
-- **Los Angeles.** The ICEYE image was taken in the mode SLEA (Spot Extended Area, 1 m). Its rings are about 17 dB weaker than in four other ICEYE images. Up to 13 dB of this can come from the coarser pixels (estimate). The pixel values also carry a constant offset: the darkest pixel in the middle of the image has 84% of the median value, against 8% in Europoort. The finder removes this offset and the level reader does not. Without it, 38 instead of 16 of the 95 open tanks get a level, and none of these levels is checked. The small aperture angle (1.8° against 11 to 17°) is a likely further cause. The numbers also depend on the shift chosen for the image, which gives between 6 and 30 levels. Seven Umbra images show clear rings on tanks of the same port, and the ICEYE image of Europoort reduced to the same resolution and number of looks still gives 49 of 82 levels. `tanks/level.py` gives no level for images in this mode.
+- **Los Angeles.** The ICEYE image was taken in the mode SLEA (Spot Extended Area, 1 m). Its rings are about 17 dB weaker than in four other ICEYE images. Up to 13 dB of this can come from the coarser pixels (estimate). The pixel values also carry a constant offset: the darkest pixel in the middle of the image has 84% of the median value, against 8% in Europoort. The finder removes this offset and the level reader does not. Without it, 38 instead of 16 of the 95 open tanks get a level, and none of these levels is checked. A likely further cause is the small angle over which the satellite sees each tank (1.8° against 11 to 17°). The numbers also depend on the shift chosen for the image, which gives between 6 and 30 levels. Seven Umbra images show clear rings on tanks of the same port, and the ICEYE image of Europoort reduced to the same resolution and the same averaging of pixels still gives 49 of 82 levels. `tanks/level.py` gives no level for images in this mode.
 - **Other ports.** With map positions and with wall heights fitted in the radar image, the reader gives a level for 20 of 27 open tanks in Durban (Dwell Fine, 0.68 x 0.50 m) and for 8 of 40 in Mailiao (Spot Precise, 0.31 x 0.25 m). Fine resolution is therefore not sufficient. No true levels exist in these ports, so the levels are not checked.
 - **Closed roofs.** In Durban the reader also gives a level for 18 of the 73 closed tanks when it is not told that they are closed. A level is only as good as the roof type in the list.
 
