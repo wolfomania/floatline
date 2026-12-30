@@ -1,4 +1,9 @@
-"""Prepare the pictures and numbers the page shows."""
+"""Prepare the pictures and numbers the page shows.
+
+python -m page.build --levels writes the tanks and their numbers again from
+results/levels_from_list.csv. Without it the pictures and circles are made again too, which needs
+the boxes of the finder in cache/.
+"""
 
 import argparse
 import hashlib
@@ -12,9 +17,10 @@ import pandas as pd
 import rasterio
 from PIL import Image
 
-from study import exam, fuse, scoring
-from tanks import patches, rings, score
+from study import exam, fuse, level_check, scoring
+from tanks import patches, score
 from tanks.frame import Frame
+from tanks.level import ROOF_INSET
 from tanks.render import render
 from tanks.terrain import Ground
 
@@ -36,6 +42,7 @@ LINKED = ("app.js", "draw.js", "motion.js", "style.css")
 ASSET_NAMES = ["story.json"] + [
     f"{name}-{year}.webp" for name in ("harbour", "tank") for year in ("2024", "2026")
 ]
+PICTURE_KEYS = ("size", "bearing", "example", "found", "last")
 EXAMPLE = "w43868301"
 YEARS = {
     "2024": "ICEYE_U14ZW3_20240904T003536Z_4228243_X38_SLEDP",
@@ -63,12 +70,11 @@ def picture(scene: pd.Series, name: str, view: Frame) -> Image.Image:
         return tone(image.read(1))
 
 
-def place(row, frame: pd.Series, outline: pd.Series) -> list[float]:
-    view = Frame(outline.lon, outline.lat, frame.bearing, 0, patches.SIZE, patches.PIXEL)
+def place(row, bearing: float, centre: pd.Series) -> list[float]:
+    view = Frame(centre.map_lon, centre.map_lat, bearing, 0, patches.SIZE, patches.PIXEL)
     middle = patches.SIZE / 2
     lon, lat = view.to_world(
-        middle - (row.shift_up + row.base) / patches.PIXEL,
-        middle + (row.shift_side + row.side) / patches.PIXEL,
+        middle - row.foot_up / patches.PIXEL, middle + row.foot_side / patches.PIXEL
     )
     y, x = MAP.to_pixel(lon, lat)
     return [round(float(x) - CROP[0], 1), round(float(y) - CROP[1], 1)]
@@ -151,26 +157,26 @@ def view_result(tanks: pd.DataFrame, found: pd.DataFrame, real: pd.DataFrame, in
     }
 
 
-def fixed_roofs() -> set[str]:
-    laser = pd.read_csv(RESULTS / "laser.csv")
-    return set(laser.loc[(laser["area"] == "Europoort") & ~laser["floating"], "osm_id"])
-
-
-def without_fixed(tanks: dict, fixed: set[str]) -> tuple[dict, int]:
-    kept, excluded = {}, 0
-    for name, tank in tanks.items():
-        if name in fixed:
-            excluded += any(tank.get(year, {}).get("roof") is not None for year in YEARS)
-            tank = tank | {year: tank[year] | {"roof": None} for year in YEARS if year in tank}
-        kept[name] = tank | {"floating": name not in fixed}
-    return kept, excluded
+def open_tanks(levels: pd.DataFrame, centres: pd.DataFrame, bearings: dict[str, float]) -> dict:
+    """The tanks with an open roof in the photos that an image shows, with their level in it."""
+    tanks: dict[str, dict] = {}
+    for year, scene in YEARS.items():
+        rows = levels[(levels["scene"] == scene) & (levels["top"] == "open")]
+        for row in rows.dropna(subset="foot_up").itertuples():
+            tank = tanks.setdefault(row.osm_id, {"radius": row.radius, "wall": round(row.wall, 2)})
+            tank[year] = {
+                "at": place(row, bearings[year], centres.loc[row.osm_id]),
+                "layover": row.layover,
+                "roof": round(row.level, 2) if row.status == "level" else None,
+            }
+    return tanks
 
 
 def litres(tank: dict, height: float) -> float:
-    return rings.volume(tank["radius"], height) * 1000
+    return float(np.pi * tank["radius"] ** 2 * height * 1000)
 
 
-def numbers(tanks: dict, example: str, laser_wall: float) -> dict:
+def numbers(tanks: dict, example: str) -> dict:
     tank = tanks[example]
     both = {
         year: {
@@ -180,43 +186,41 @@ def numbers(tanks: dict, example: str, laser_wall: float) -> dict:
         }
         for year in YEARS
     }
-    shown = [tank for tank in tanks.values() if "2026" in tank]
-    count = sum(tank["2026"]["roof"] is not None for tank in shown)
-    floating = [tank["2026"] for tank in shown if tank["floating"]]
-    near_top = sum(view["roof"] is None and view["near_top"] for view in floating)
+    shown = [tank["2026"]["roof"] for tank in tanks.values() if "2026" in tank]
+    count = sum(roof is not None for roof in shown)
+    return {"count": count, "open": len(shown), "wall": tank["wall"]} | both
+
+
+def tested() -> dict:
+    """How the levels of the 2024 image compare with aerial photos."""
+    test = level_check.saved().query("set == 'test' and given_new")
+    near = (test["level_new"] - test["level_photo"]).abs() < 1
+    return {"levels": len(test), "within_1_m": int(near.sum())}
+
+
+def level_data(frames: pd.DataFrame) -> dict:
+    levels = pd.read_csv(RESULTS / "levels_from_list.csv")
+    centres = pd.read_csv(DATA / "tank_list_rotterdam.csv", index_col="osm_id")
+    bearings = {year: frames.bearing[scene] for year, scene in YEARS.items()}
+    tanks = open_tanks(levels, centres, bearings)
     return {
-        "count": count,
-        "floating": len(floating),
-        "near_top": near_top,
-        "wall": tank["wall"],
-        "laser_wall": laser_wall,
-    } | both
+        "inset": ROOF_INSET,
+        "numbers": numbers(tanks, EXAMPLE) | {"test": tested()},
+        "tanks": tanks,
+    }
 
 
 def harbour(run: str, frames: pd.DataFrame) -> dict:
     outlines = pd.read_csv(DATA / "tanks.csv", index_col="osm_id")
     scenes = pd.read_csv(DATA / "scenes.csv", index_col="scene")
-    readings = pd.read_csv(RESULTS / "levels_europoort.csv")
     example = outlines.loc[EXAMPLE]
-    tanks: dict[str, dict] = {}
     for year, scene in YEARS.items():
-        bearing = frames.bearing[scene]
-        close = Frame(example.lon, example.lat, bearing, 0, CLOSE_SIZE, CLOSE_PIXEL)
+        close = Frame(example.lon, example.lat, frames.bearing[scene], 0, CLOSE_SIZE, CLOSE_PIXEL)
         for name, view, box, quality in (("harbour", MAP, CROP, 62), ("tank", close, CLOSE, 75)):
             target = ASSETS / f"{name}-{year}.webp"
             image = picture(scenes.loc[scene], f"{name}_{scene}", view)
             image.crop(box).save(target, quality=quality, method=6)
-        for row in readings[readings["scene"] == scene].itertuples():
-            tank = tanks.setdefault(row.osm_id, {"radius": row.radius, "wall": row.wall})
-            tank[year] = {
-                "at": place(row, frames.loc[scene], outlines.loc[row.osm_id]),
-                "layover": row.layover,
-                "roof": round(row.roof, 2) if row.shows_roof else None,
-                "near_top": row.wall - row.roof <= rings.RIM_BAND,
-            }
-    tanks, excluded = without_fixed(tanks, fixed_roofs())
     y, x = MAP.to_pixel(example.lon, example.lat)
-    laser = pd.read_csv(RESULTS / "laser.csv", index_col="osm_id")
     now = YEARS["2026"]
     return {
         "size": [CROP[2] - CROP[0], CROP[3] - CROP[1]],
@@ -226,12 +230,7 @@ def harbour(run: str, frames: pd.DataFrame) -> dict:
             "at": [float(x) - CROP[0], float(y) - CROP[1]],
             "metres": [(CLOSE[2] - CLOSE[0]) * CLOSE_PIXEL, (CLOSE[3] - CLOSE[1]) * CLOSE_PIXEL],
         },
-        "inset": rings.SHELL_INSET,
-        "ring": rings.ROOF_RING,
         "found": marks(sure(run, "check", now), frames.loc[now], MAP, CROP),
-        "excluded": excluded,
-        "numbers": numbers(tanks, EXAMPLE, float(laser.wall[EXAMPLE])),
-        "tanks": tanks,
     }
 
 
@@ -286,7 +285,8 @@ def last_scene(run: str, name: str, frames: pd.DataFrame, test_opened: bool) -> 
 
 
 def options(arguments: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Prepare the page.")
+    parser.add_argument("--levels", action="store_true", help="only the tanks and their numbers")
     parser.add_argument("--run", default=RUN, help="run name of the finds in cache/")
     parser.add_argument("--last", metavar="SCENE", help="scene of the last step")
     parser.add_argument("--show-last", action="store_true", help="put the last step on the page")
@@ -300,10 +300,15 @@ def options(arguments: list[str] | None = None) -> argparse.Namespace:
 def main(arguments: list[str] | None = None):
     chosen = options(arguments)
     frames = pd.read_csv(DATA / "frames.csv", index_col="scene")
-    if chosen.last:
-        last_scene(chosen.run, chosen.last, frames, chosen.test_opened)
-    story = harbour(chosen.run, frames) | {"last": chosen.show_last}
-    (ASSETS / "story.json").write_text(json.dumps(story))
+    target = ASSETS / "story.json"
+    if chosen.levels:
+        saved = json.loads(target.read_text())
+        story = {key: saved[key] for key in PICTURE_KEYS}
+    else:
+        if chosen.last:
+            last_scene(chosen.run, chosen.last, frames, chosen.test_opened)
+        story = harbour(chosen.run, frames) | {"last": chosen.show_last}
+    target.write_text(json.dumps(story | level_data(frames)))
     index = PAGE / "index.html"
     index.write_text(stamp(index.read_text(), version()))
 

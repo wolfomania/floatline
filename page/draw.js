@@ -32,7 +32,7 @@ export function drawRing(pen, story, tank, year, height, strength, label) {
   if (strength <= 0) return;
   const roof = label === "roof";
   const radius = roof ? tank.radius - story.inset : tank.radius;
-  const [x, y] = place(story, tank, year, roof ? height + story.ring : height);
+  const [x, y] = place(story, tank, year, height);
   const up = (story.bearing[year] * Math.PI) / 180 - Math.PI / 2;
   pen.lineWidth = thin(pen, roof ? 4 : 2.5);
   pen.strokeStyle = `rgba(${roof ? ORANGE : BONE}, .95)`;

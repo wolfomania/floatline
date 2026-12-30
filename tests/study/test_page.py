@@ -9,33 +9,23 @@ from study import scoring
 from tanks import score
 from tanks.frame import Frame
 
-INSET = 1.5
-
 
 def tank(radius, wall, before, after):
-    heights = {
-        year: {"roof": roof, "near_top": roof is None}
-        for year, roof in (("2024", before), ("2026", after))
-    }
-    return {"radius": radius, "wall": wall, "floating": True} | heights
+    return {"radius": radius, "wall": wall, "2024": {"roof": before}, "2026": {"roof": after}}
 
 
 def litres(radius, height):
-    return np.pi * (radius - INSET) ** 2 * height * 1000
+    return np.pi * radius**2 * height * 1000
 
 
 def test_numbers_give_the_count_and_one_tank_on_both_dates():
-    tanks = {"a": tank(11.5, 20, 10, 5), "b": tank(21.5, 20, None, 10)}
+    tanks = {"a": tank(10, 20, 10, 5), "b": tank(20, 20, None, 10), "c": tank(20, 20, 3, None)}
 
-    numbers = build.numbers(tanks, "a", 20.4)
+    numbers = build.numbers(tanks, "a")
 
-    assert numbers["count"] == 2
-    assert numbers["floating"] == 2
-    assert numbers["near_top"] == 0
-    assert numbers["wall"] == 20
-    assert numbers["laser_wall"] == 20.4
-    assert numbers["2024"] == {"roof": 10, "share": 0.5, "litres": pytest.approx(litres(11.5, 10))}
-    assert numbers["2026"] == {"roof": 5, "share": 0.25, "litres": pytest.approx(litres(11.5, 5))}
+    assert (numbers["count"], numbers["open"], numbers["wall"]) == (2, 3, 20)
+    assert numbers["2024"] == {"roof": 10, "share": 0.5, "litres": pytest.approx(litres(10, 10))}
+    assert numbers["2026"] == {"roof": 5, "share": 0.25, "litres": pytest.approx(litres(10, 5))}
 
 
 def test_the_page_data_holds_no_total_of_the_port():
@@ -45,29 +35,26 @@ def test_the_page_data_holds_no_total_of_the_port():
     assert not {"stored", "room", "before", "after"} & set(story["numbers"])
 
 
-def test_the_page_counts_the_floating_roofs_of_the_laser_survey():
-    laser = pd.read_csv(build.RESULTS / "laser.csv").query("area == 'Europoort' and floating")
-    levels = pd.read_csv(build.RESULTS / "levels_europoort.csv")
-    shown = levels[levels["scene"] == build.YEARS["2026"]]
-    floating = shown[shown["osm_id"].isin(laser["osm_id"])]
-    numbers = json.loads((build.ASSETS / "story.json").read_text())["numbers"]
+def test_the_page_shows_the_saved_levels_of_the_open_tanks():
+    levels = pd.read_csv(build.RESULTS / "levels_from_list.csv")
+    shown = levels[(levels["scene"] == build.YEARS["2026"]) & (levels["top"] == "open")]
+    shown = shown.dropna(subset="foot_up").set_index("osm_id")
+    story = json.loads((build.ASSETS / "story.json").read_text())
+    drawn = {name: tank["2026"] for name, tank in story["tanks"].items() if "2026" in tank}
 
-    assert numbers["floating"] == len(floating)
-    assert numbers["count"] == floating["shows_roof"].sum()
-    unread = floating[~floating["shows_roof"]]
-    assert numbers["near_top"] == (unread["wall"] - unread["roof"] <= 2.5).sum()
+    assert set(drawn) == set(shown.index)
+    assert story["numbers"]["open"] == len(shown)
+    assert story["numbers"]["count"] == (shown["status"] == "level").sum()
+    assert drawn[build.EXAMPLE]["roof"] == pytest.approx(shown.loc[build.EXAMPLE, "level"])
 
 
-def test_fixed_roofs_leave_every_total_and_are_counted_once():
-    tanks = {"a": tank(11.5, 20, 10, 5), "b": tank(21.5, 20, None, 10)}
+def test_the_level_data_of_the_page_is_that_of_the_repository():
+    frames = pd.read_csv(build.DATA / "frames.csv", index_col="scene")
+    story = json.loads((build.ASSETS / "story.json").read_text())
 
-    kept, excluded = build.without_fixed(tanks, {"b", "unread"})
+    fresh = json.loads(json.dumps(build.level_data(frames)))
 
-    assert excluded == 1
-    assert kept["b"]["2026"]["roof"] is None
-    assert build.numbers(kept, "a", 20.4)["count"] == 1
-    assert build.numbers(kept, "a", 20.4)["floating"] == 1
-    assert tanks["b"]["2026"]["roof"] == 10
+    assert {key: story[key] for key in fresh} == fresh
 
 
 def test_stamp_puts_one_version_on_every_link():

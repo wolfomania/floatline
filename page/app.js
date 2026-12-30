@@ -62,7 +62,7 @@ function beside(found) {
 const near = (year) => ({ x: story.example.at[0], y: story.example.at[1], width: 150, height: 150, angle: -turned(year) });
 
 const read = tanks.filter((tank) => clear(tank, "2026"));
-const unread = tanks.filter((tank) => tank["2026"] && tank.floating && !clear(tank, "2026"));
+const unread = tanks.filter((tank) => tank["2026"] && !clear(tank, "2026"));
 const spots = [...story.found, ...read.map((tank) => tank["2026"].at)];
 const port = framed(harbour, spots);
 const { numbers } = story;
@@ -70,7 +70,8 @@ const { numbers } = story;
 const words = (title, ...sentences) => `${title}<small>${sentences.join(" ")}</small>`;
 const circles = (found, map, time) => found.forEach((mark, index) => drawMark(pen, map, mark, map.year, ease(time * 1.2 - index / 60)));
 const percent = (year) => Math.round(100 * numbers[year].share);
-const height = (year) => Math.round(numbers[year].roof);
+const height = (year) => numbers[year].roof.toFixed(1);
+const wall = numbers.wall.toFixed(1);
 const volume = (year) => Math.round(numbers[year].litres / 1e6);
 
 function rings(year, foot, top, roof) {
@@ -92,24 +93,24 @@ const scenes = [
   },
   {
     camera: port,
-    text: words("Tanks found", "Models trained on other ports draw an orange circle around each tank they find."),
+    text: words("Tanks found", "The models of version 1.0, trained on other ports, draw an orange circle around each tank they find."),
     draw: (time) => circles(story.found, { ...story, year: "2026" }, time),
   },
   {
     camera: near("2026"),
     close: "2026",
-    text: words("One tank, measured", "The satellite is beyond the top of the picture.", "Radar shifts high points towards it, so the top edge and the roof appear moved upwards.", "The roof floats on the oil, and its shift gives the oil level.", "A public map gives the starting position and width."),
+    text: words("One tank, measured", "The satellite is beyond the top of the picture.", "Radar shifts high points towards it, so the top edge and the roof appear moved upwards.", "The roof floats on the oil, and its shift gives the oil level.", "Aerial photos give the place and the width of the tank, and a laser survey gives the height of its wall."),
     draw: (time) => {
       rings("2026", ease(time - 1.6), ease(time - 2.6), ease(time - 3.8));
       drawLabel(pen, story, example, "2026", 0, "foot", ease(time - 2.2));
       drawLabel(pen, story, example, "2026", example.wall, "top edge", ease(time - 3.2));
-      drawLabel(pen, story, example, "2026", example["2026"].roof + story.ring, "roof", ease(time - 4.4));
+      drawLabel(pen, story, example, "2026", example["2026"].roof, "roof", ease(time - 4.4));
     },
   },
   {
     camera: near("2026"),
     close: "2026",
-    text: words(`${percent("2026")}% full in August 2026`, `The roof is about ${height("2026")} m up a wall of ${numbers.wall} m, so the tank holds about ${volume("2026")} million litres.`, `A laser survey gives ${numbers.laser_wall} m for the same wall.`),
+    text: words(`${percent("2026")}% full in August 2026`, `The roof is about ${height("2026")} m up a wall of ${wall} m, so the tank holds about ${volume("2026")} million litres.`),
     draw: (time) => gauge("2026", time),
   },
   {
@@ -122,10 +123,10 @@ const scenes = [
   {
     camera: port,
     text: words(
-      `${numbers.count} of ${numbers.floating} oil levels in August 2026`,
+      `${numbers.count} of ${numbers.open} oil levels in August 2026`,
       "Each disc is filled as high as the oil stands in the tank.",
-      `A laser survey shows a floating roof on the ${numbers.floating - numbers.count} grey tanks too, but their level is not clear.`,
-      `${numbers.near_top} of them may be nearly full, with the roof too close to the top edge to tell the two apart.`,
+      `Aerial photos show an open roof on the ${numbers.open - numbers.count} grey tanks too, but the level in them cannot be read.`,
+      `The levels of 2026 are not checked. In the image of 2024, ${numbers.test.within_1_m} of ${numbers.test.levels} levels were within 1 m of aerial photos.`,
     ),
     draw: (time) => {
       unread.forEach((tank) => drawUnread(pen, story, tank, "2026", ease(time * 1.1 - 1.6)));
@@ -144,7 +145,7 @@ if (last) {
     text: last.unseen
       ? words(
           `${last.port}, unseen in training`,
-          "No model was trained on this port, and the circles are drawn without a map.",
+          "The models of version 1.0 were not trained on this port, and the circles are drawn without a map.",
           `Of the ${last.view.tanks} mapped tanks at least 20 m wide that show in the image, ${last.view.found} are found.`,
           `A vision-language model checked the circles that match no mapped tank and judged ${last.view.wrong} of them wrong.`,
           `On the ${last.test.images} test images ${last.test.found} of ${last.test.tanks} tanks are found.`,
