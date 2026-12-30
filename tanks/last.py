@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from tanks import compare, folds, held, score
-from tanks.scoring import ROOT, average_precision
+from tanks.scoring import ROOT
 
 RUNS = ROOT / "experiments" / "last_runs.csv"
 FLOOR = 0.05
@@ -33,8 +33,11 @@ class Model:
 
 @dataclass(frozen=True)
 class Graded(compare.Port):
+    """A port whose wrong boxes are sorted, with its counts at one cut-off."""
+
     found: int
     listed_wrong: int
+    levels: np.ndarray  # every wrong score of all ports, sorted
 
 
 def models(path: Path = RUNS) -> list[Model]:
@@ -72,26 +75,59 @@ def grade(places: pd.DataFrame, visible: pd.DataFrame, finds: pd.DataFrame, grou
         wrong = np.concatenate([port.wrong for port in others])
         area = sum(port.area_km2 for port in others)
         cut[name] = score.cut_off(wrong, area, CUT_OFF_BUDGET)
+    levels = np.sort(np.concatenate([port.wrong for port in ports]))
     return [
         Graded(
             port.hits,
-            port.wrong,
+            np.sort(port.wrong),
             port.area_km2,
             int((port.hits > cut[name]).sum()),
             int((port.wrong > cut[name]).sum()),
+            levels,
         )
         for port, name in zip(ports, group, strict=True)
     ]
 
 
+def above(ports: list[Graded], scores: np.ndarray) -> np.ndarray:
+    """The number of wrong boxes of the ports over each score."""
+    return sum(len(port.wrong) - np.searchsorted(port.wrong, scores, "right") for port in ports)
+
+
+def cut_offs(ports: list[Graded], budgets) -> np.ndarray:
+    """score.cut_offs of the joined wrong boxes, searched in the sorted boxes of each port."""
+    area = sum(port.area_km2 for port in ports)
+    allowed = np.floor(np.asarray(budgets) * area / 100).astype(int)
+    levels = ports[0].levels
+    low, high = np.zeros(len(allowed), int), np.full(len(allowed), len(levels))
+    while (low < high).any():
+        middle = (low + high) // 2
+        enough = above(ports, levels[np.minimum(middle, len(levels) - 1)]) <= allowed
+        open_ = low < high
+        high = np.where(open_ & enough, middle, high)
+        low = np.where(open_ & ~enough, middle + 1, low)
+    total = sum(len(port.wrong) for port in ports)
+    found = levels[np.minimum(low, len(levels) - 1)] if len(levels) else low
+    return np.where(total <= allowed, -np.inf, found)
+
+
 def measured(ports: list[Graded]) -> np.ndarray:
-    """The values of METRICS in percent."""
-    hits = np.concatenate([port.hits for port in ports])
-    wrong = np.concatenate([port.wrong for port in ports])
-    shares = compare.shares(ports)
+    """The values of METRICS in percent.
+
+    The same as compare.shares and scoring.average_precision, without sorting every wrong box
+    again in each draw of the bootstrap.
+    """
+    hits = np.sort(np.nan_to_num(np.concatenate([port.hits for port in ports]), nan=-np.inf))
+    cuts = cut_offs(ports, [*compare.BUDGETS, *compare.RANGE])
+    curve = (len(hits) - np.searchsorted(hits, cuts, "right")) / len(hits)
+    at, ranged = curve[: len(compare.BUDGETS)], curve[len(compare.BUDGETS) :]
+    seen = hits[hits > -np.inf][::-1]
+    right = np.arange(1, len(seen) + 1)
+    precision = right / (right + above(ports, seen))
+    area_under = np.maximum.accumulate(precision[::-1]).sum() / len(hits)
     found = sum(port.found for port in ports)
     boxes = found + sum(port.listed_wrong for port in ports)
-    values = [*shares[:3], shares[:3].mean(), shares[3], average_precision(hits, wrong)]
+    values = [*at, at.mean(), ranged.mean(), area_under]
     values += [found / boxes if boxes else np.nan, found / len(hits)]
     return 100 * np.array(values)
 
