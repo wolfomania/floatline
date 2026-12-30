@@ -1,6 +1,6 @@
 """Train the roof model of tanks/roof.py on one GPU.
 
-Usage: python kaggle/train_roof.py readings.npz weights/roof.pth
+Usage: python train/roof.py readings.npz weights/roof.pth
 
 readings.npz holds one row per tank and image: chips (tanks.roof.crop), radius, wall, layover,
 open (1 open, 0 closed), tank (an id) and iceye (true for an ICEYE image). Each satellite gets

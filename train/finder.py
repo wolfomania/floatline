@@ -3,7 +3,7 @@
 The tiles are the output of cloud.py::tile. Fetch them and train:
 
     uv run modal volume get floatline tiles_v5
-    uv run --with "rfdetr[train,augment]==1.14.1" python kaggle/train.py FINAL_s0_all \
+    uv run --with "rfdetr[train,augment]==1.14.1" python train/finder.py FINAL_s0_all \
         --tiles tiles_v5 --out weights
 """
 

@@ -74,7 +74,7 @@ uv run modal run cloud.py::tile --smallest 12 --share 0.5 --folder tiles_v5
 uv run modal run cloud.py::learn --name FINAL_s0_all
 ```
 
-`kaggle/train.py` trains the same model from the finished tiles on your own GPU.
+`train/finder.py` trains the same model from the finished tiles on your own GPU.
 
 ## Data
 
